@@ -11,13 +11,21 @@ function Spinner({ className }: { className?: string }) {
   );
 }
 
+type State =
+  | "idle"
+  | "searching"
+  | "none"
+  | "unavailable"
+  | "quiet";
+
 // When a city search returns almost nothing, ask the server to go look for
 // events in that city once, then refresh the page if it found some. The
 // server applies its own rate limits; the localStorage guard below just
 // avoids re-firing on every page view.
 export default function CrawlTrigger({ city, count }: { city: string; count: number }) {
   const router = useRouter();
-  const [state, setState] = useState<"idle" | "searching" | "done" | "quiet">("idle");
+  const [state, setState] = useState<State>("idle");
+  const [added, setAdded] = useState(0);
 
   useEffect(() => {
     const name = city.trim();
@@ -37,11 +45,23 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
     })
       .then((r) => r.json())
       .then((data) => {
-        if (data?.status === "added" && data.inserted > 0) {
-          setState("done");
-          router.refresh();
-        } else {
-          setState("quiet");
+        switch (data?.status) {
+          case "added":
+            setAdded(data.inserted ?? 0);
+            router.refresh();
+            setState("quiet");
+            break;
+          case "none_found":
+          case "no_source":
+          case "unknown_city":
+            setState("none");
+            break;
+          case "unavailable":
+            setState("unavailable");
+            break;
+          default:
+            // cooldown / rate_limited / busy: checked recently, stay silent
+            setState("quiet");
         }
       })
       .catch(() => setState("quiet"));
@@ -51,8 +71,24 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
     return (
       <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-zinc-400">
         <Spinner className="w-4 h-4 text-[#C62744]" />
-        Looking for more events in {city}…
+        Searching for more events in {city}…
       </div>
+    );
+  }
+
+  if (state === "none") {
+    return (
+      <p className="mt-4 text-sm text-zinc-500">
+        No more events found in {city} right now. New events are added every day, so check back soon.
+      </p>
+    );
+  }
+
+  if (state === "unavailable") {
+    return (
+      <p className="mt-4 text-sm text-zinc-500">
+        Live search for new cities is briefly paused. New events are added every day.
+      </p>
     );
   }
 

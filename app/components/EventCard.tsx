@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { eventImage, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
+import SaveEventButton from "./SaveEventButton";
 
 const GRADIENTS = [
   "from-rose-500/80 to-amber-400/80",
@@ -18,10 +19,12 @@ export default function EventCard({ event }: { event: any }) {
   const gradient = GRADIENTS[(event.name?.length ?? 0) % GRADIENTS.length];
 
   return (
-    <Link
-      href={`/events/${event.id}`}
-      className="group block overflow-hidden rounded-2xl border border-white/10 bg-[#14141F] hover:border-fuchsia-400/40 hover:shadow-lg hover:shadow-fuchsia-500/10 transition"
-    >
+    <div className="relative">
+      <SaveEventButton eventId={event.id} />
+      <Link
+        href={`/events/${event.id}`}
+        className="group block overflow-hidden rounded-2xl border border-white/10 bg-[#14141F] hover:border-fuchsia-400/40 hover:shadow-lg hover:shadow-fuchsia-500/10 transition"
+      >
       <div className="relative h-44 w-full overflow-hidden">
         {image ? (
           <img
@@ -63,6 +66,7 @@ export default function EventCard({ event }: { event: any }) {
           </div>
         )}
       </div>
-    </Link>
+      </Link>
+    </div>
   );
 }
