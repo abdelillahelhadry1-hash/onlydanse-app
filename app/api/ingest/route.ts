@@ -21,10 +21,18 @@ export async function GET(req: Request) {
   const supabase = supabaseAdmin();
   const { typeIds, styleIds } = await loadTaxonomy(supabase);
 
+  // Hobby-plan functions die at 60s, so work within a budget and rotate:
+  // oldest-fetched sources first, and stop starting new work past the
+  // budget. Tomorrow's run picks up where this one stopped.
+  const started = Date.now();
+  const BUDGET_MS = 45_000;
+  let deferred = 0;
+
   const { data: sources, error: sourcesError } = await supabase
     .from("event_sources")
     .select("id, url, city_id")
-    .eq("enabled", true);
+    .eq("enabled", true)
+    .order("last_fetched_at", { ascending: true, nullsFirst: true });
 
   if (sourcesError) {
     return NextResponse.json({ error: sourcesError.message }, { status: 500 });
@@ -32,6 +40,10 @@ export async function GET(req: Request) {
 
   const perSource = [];
   for (const source of sources ?? []) {
+    if (Date.now() - started > BUDGET_MS) {
+      deferred += 1;
+      continue;
+    }
     perSource.push(await ingestSource(supabase, source, typeIds, styleIds));
     await supabase
       .from("event_sources")
@@ -45,11 +57,19 @@ export async function GET(req: Request) {
   const covered = new Set((sources ?? []).map((s: any) => s.city_id));
   const newCities = [];
   for (const city of searched) {
+    if (Date.now() - started > BUDGET_MS) {
+      deferred += 1;
+      break;
+    }
     if (covered.has(city.id)) continue;
     const built = await ensureSourcesForCity(supabase, city);
     if (built.length === 0) continue;
     newCities.push(city.city_name);
     for (const source of built) {
+      if (Date.now() - started > BUDGET_MS) {
+        deferred += 1;
+        break;
+      }
       perSource.push(await ingestSource(supabase, source, typeIds, styleIds));
     }
   }
@@ -57,6 +77,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     ok: true,
     sources: perSource.length,
+    deferred,
     new_cities: newCities,
     results: perSource,
   });
