@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { eventImage, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
 import SaveEventButton from "./SaveEventButton";
+import EventPrice from "./EventPrice";
 
 const GRADIENTS = [
   "from-rose-500/80 to-amber-400/80",
@@ -41,15 +42,16 @@ export default function EventCard({ event }: { event: any }) {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         {price && (
-          <span className="absolute bottom-3 right-3 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-            {price}
-          </span>
+          <EventPrice
+            event={event}
+            className="absolute bottom-3 right-3 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold text-white backdrop-blur"
+          />
         )}
       </div>
 
       <div className="p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-fuchsia-400">
-          {formatEventDate(event.start_time, event.timezone)}
+          {formatEventDate(event.start_time, event.cities?.timezone)}
         </p>
         <h3 className="mt-1.5 font-semibold text-white leading-snug line-clamp-2">{event.name}</h3>
         <p className="mt-1 text-sm text-zinc-500 line-clamp-1">
