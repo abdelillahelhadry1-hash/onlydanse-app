@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { supabaseBrowserClient } from "@/lib/supabaseClient";
 
 type UserRole = {
   role: string;
@@ -9,12 +11,16 @@ type UserRole = {
 };
 
 export default function Header() {
+  const router = useRouter();
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [primaryRole, setPrimaryRole] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
 
   useEffect(() => {
+    const supabase = supabaseBrowserClient();
+    let mounted = true;
+
     async function loadRoles() {
       try {
         const res = await fetch("/api/get-roles", { credentials: "include" });
@@ -22,16 +28,45 @@ export default function Header() {
 
         if (data.roles && data.roles.length > 0) {
           setRoles(data.roles);
-          setLoggedIn(true);
           const primary = data.roles.find((r: UserRole) => r.is_primary) ?? data.roles[0];
           setPrimaryRole(primary.role);
         }
       } catch {
-        // logged out
+        // roles unavailable; the role switcher just stays hidden
       }
     }
-    loadRoles();
+
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!mounted) return;
+      setLoggedIn(!!user);
+      if (user) loadRoles();
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setLoggedIn(!!session?.user);
+      if (session?.user) {
+        loadRoles();
+      } else {
+        setRoles([]);
+        setPrimaryRole(null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
+
+  async function handleLogout() {
+    const supabase = supabaseBrowserClient();
+    await supabase.auth.signOut();
+    setOpen(false);
+    router.push("/");
+    router.refresh();
+  }
 
   async function switchRole(role: string) {
     await fetch("/api/switch-role", {
@@ -97,7 +132,14 @@ export default function Header() {
             </div>
           )}
 
-          {!loggedIn && (
+          {loggedIn ? (
+            <button
+              onClick={handleLogout}
+              className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 hover:border-fuchsia-400/50 hover:text-white transition"
+            >
+              Log out
+            </button>
+          ) : (
             <>
               <Link href="/auth" className="hidden sm:inline text-sm font-medium text-zinc-300 hover:text-white transition-colors">
                 Log in
