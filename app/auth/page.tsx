@@ -53,42 +53,52 @@ export default function AuthPage() {
     router.push("/auth/check-email");
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-fuchsia-400/60";
+
   return (
-    <div className="max-w-md mx-auto py-16 px-6">
-      <h1 className="text-3xl font-semibold mb-6 text-center">
-        {mode === "login" ? "Log in" : "Create your account"}
+    <div className="mx-auto max-w-md px-6 py-16">
+      <p className="text-center text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-400">
+        OnlyDanse
+      </p>
+      <h1 className="mb-8 mt-2 text-center text-3xl font-black text-white">
+        {mode === "login" ? "Welcome back" : "Create your account"}
       </h1>
 
-      <div className="space-y-3 mb-8">
+      <div className="mb-8 space-y-3">
         <button
           onClick={() => signInWithProvider("google")}
-          className="w-full p-3 border rounded bg-white"
+          className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
         >
           Continue with Google
         </button>
 
         <button
           onClick={() => signInWithProvider("facebook")}
-          className="w-full p-3 border rounded bg-white"
+          className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
         >
           Continue with Facebook
         </button>
 
         <button
           onClick={() => signInWithProvider("apple")}
-          className="w-full p-3 border rounded bg-white"
+          className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
         >
           Continue with Apple
         </button>
       </div>
 
-      <div className="text-center text-gray-500 my-4">or</div>
+      <div className="my-6 flex items-center gap-3 text-xs text-zinc-600">
+        <span className="h-px flex-1 bg-white/10" />
+        or
+        <span className="h-px flex-1 bg-white/10" />
+      </div>
 
       <form onSubmit={handleEmailAuth} className="space-y-4">
         <input
           type="email"
           placeholder="Email"
-          className="w-full p-3 border rounded"
+          className={inputClass}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -96,28 +106,28 @@ export default function AuthPage() {
         <input
           type="password"
           placeholder="Password"
-          className="w-full p-3 border rounded"
+          className={inputClass}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        {error && <p className="text-red-500 text-sm">{error}</p>}
+        {error && <p className="text-sm text-rose-400">{error}</p>}
 
         <button
           type="submit"
-          className="w-full p-3 bg-black text-white rounded"
+          className="w-full rounded-xl bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 p-3 text-sm font-semibold text-white transition hover:opacity-90"
         >
           {mode === "login" ? "Log in" : "Sign up"}
         </button>
       </form>
 
-      <div className="text-center mt-6">
+      <div className="mt-6 text-center text-sm text-zinc-500">
         {mode === "login" ? (
           <p>
-            Don’t have an account?{" "}
+            Don&apos;t have an account?{" "}
             <button
               onClick={() => setMode("signup")}
-              className="text-blue-600 underline"
+              className="font-medium text-fuchsia-400 hover:text-fuchsia-300"
             >
               Sign up
             </button>
@@ -127,7 +137,7 @@ export default function AuthPage() {
             Already have an account?{" "}
             <button
               onClick={() => setMode("login")}
-              className="text-blue-600 underline"
+              className="font-medium text-fuchsia-400 hover:text-fuchsia-300"
             >
               Log in
             </button>

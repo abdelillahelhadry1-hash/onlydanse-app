@@ -3,42 +3,41 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 
-export default function SearchBar({ compact = false }) {
+type Option = { id: string; name: string; slug: string };
+
+export default function SearchBar({ hero = false }: { hero?: boolean }) {
   const router = useRouter();
 
   const [city, setCity] = useState("");
-  const [style_id, setStyleId] = useState("");
-  const [event_type_id, setEventTypeId] = useState("");
+  const [styleId, setStyleId] = useState("");
+  const [eventTypeId, setEventTypeId] = useState("");
   const [showDatePicker, setShowDatePicker] = useState<false | "menu" | "custom">(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [styles, setStyles] = useState<Option[]>([]);
+  const [eventTypes, setEventTypes] = useState<Option[]>([]);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  const danceStyles = [
-    { name: "Bachata", id: "bachata" },
-    { name: "Salsa", id: "salsa" },
-    { name: "Kizomba", id: "kizomba" },
-    { name: "Zouk", id: "zouk" },
-    { name: "Tango", id: "tango" },
-    { name: "Ballroom", id: "ballroom" },
-    { name: "Hip-Hop", id: "hiphop" },
-    { name: "K-Pop", id: "kpop" },
-    { name: "Afro", id: "afro" },
-    { name: "Other", id: "other" }
-  ];
-
-  const eventTypes = [
-    { name: "Event", id: "event" },
-    { name: "Workshop", id: "workshop" },
-    { name: "Class", id: "class" },
-    { name: "Festival", id: "festival" }
-  ];
-
+  // Dance styles and event types come from the database
   useEffect(() => {
-    fetch("https://ipapi.co/json/")
+    fetch("/api/taxonomy")
       .then((res) => res.json())
-      .then((data) => setCity(data.city || ""))
+      .then((data) => {
+        setStyles(data.styles ?? []);
+        setEventTypes(data.eventTypes ?? []);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Default city from the visitor's IP (server-side, matched against known cities)
+  useEffect(() => {
+    fetch("/api/ip-autofill")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.matched?.formatted_name) setCity(data.matched.formatted_name);
+        else if (data?.city) setCity(data.city);
+      })
       .catch(() => {});
   }, []);
 
@@ -46,7 +45,6 @@ export default function SearchBar({ compact = false }) {
     const today = new Date();
     const nextWeek = new Date();
     nextWeek.setDate(today.getDate() + 7);
-
     setFrom(today.toISOString().split("T")[0]);
     setTo(nextWeek.toISOString().split("T")[0]);
   }, []);
@@ -67,12 +65,12 @@ export default function SearchBar({ compact = false }) {
       setSuggestions([]);
       return;
     }
-
     const controller = new AbortController();
-
     async function fetchCities() {
       try {
-        const res = await fetch(`/api/places?input=${city}`, { signal: controller.signal });
+        const res = await fetch(`/api/places?input=${encodeURIComponent(city)}`, {
+          signal: controller.signal,
+        });
         if (!res.ok) return setSuggestions([]);
         const data = await res.json();
         setSuggestions(data.predictions || []);
@@ -80,111 +78,81 @@ export default function SearchBar({ compact = false }) {
         if (err.name !== "AbortError") setSuggestions([]);
       }
     }
-
     fetchCities();
     return () => controller.abort();
   }, [city]);
 
   const handleSearch = () => {
     const params = new URLSearchParams();
-
-    if (style_id) params.set("style_id", style_id);
-    if (event_type_id) params.set("event_type_id", event_type_id);
-
-    if (city) {
-      const normalizedCity = city.trim().toLowerCase();
-      params.set("city", normalizedCity);
-    }
-
+    if (styleId) params.set("style_id", styleId);
+    if (eventTypeId) params.set("event_type_id", eventTypeId);
+    if (city) params.set("city", city.trim().toLowerCase());
     if (from) params.set("from", from);
     if (to) params.set("to", to);
-
     router.push(`/events?${params.toString()}`);
   };
 
+  const fieldClass =
+    "w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white placeholder-zinc-500 outline-none focus:border-fuchsia-400/60 transition";
+
   return (
     <div
-      className="w-full border-b bg-white relative z-40 transition-all duration-300 overflow-visible"
       ref={dropdownRef}
+      className={`w-full relative z-30 ${
+        hero
+          ? "rounded-2xl border border-white/10 bg-[#14141F]/80 backdrop-blur-xl p-3 shadow-2xl shadow-black/50"
+          : "border-b border-white/10 bg-[#0A0A12]"
+      }`}
     >
-      <div className="mx-auto max-w-7xl px-6 py-4 flex flex-col md:flex-row gap-3 items-center justify-center">
-
-        <select
-          value={style_id}
-          onChange={(e) => setStyleId(e.target.value)}
-          className="border rounded-lg p-3 text-gray-700 w-full md:w-40 bg-gray-50"
-        >
+      <div className={`${hero ? "" : "mx-auto max-w-7xl px-4 sm:px-6 py-3"} flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-center`}>
+        <select value={styleId} onChange={(e) => setStyleId(e.target.value)} className={`${fieldClass} md:w-44`}>
           <option value="">Dance style</option>
-          {danceStyles.map((style) => (
-            <option key={style.id} value={style.id}>{style.name}</option>
+          {styles.map((s) => (
+            <option key={s.id} value={s.id} className="bg-[#14141F]">{s.name}</option>
           ))}
         </select>
 
-        <select
-          value={event_type_id}
-          onChange={(e) => setEventTypeId(e.target.value)}
-          className="border rounded-lg p-3 text-gray-700 w-full md:w-40 bg-gray-50"
-        >
+        <select value={eventTypeId} onChange={(e) => setEventTypeId(e.target.value)} className={`${fieldClass} md:w-40`}>
           <option value="">Event type</option>
-          {eventTypes.map((type) => (
-            <option key={type.id} value={type.id}>{type.name}</option>
+          {eventTypes.map((t) => (
+            <option key={t.id} value={t.id} className="bg-[#14141F]">{t.name}</option>
           ))}
         </select>
 
-        <div className="relative w-full md:w-40 z-50">
+        <div className="relative w-full md:w-40">
           <button
             onClick={() => setShowDatePicker(showDatePicker === "menu" ? false : "menu")}
-            className="border rounded-lg p-3 text-gray-700 w-full text-left bg-gray-50"
+            className={`${fieldClass} text-left`}
           >
-            Dates
+            {from && to ? `${from.slice(5)} → ${to.slice(5)}` : "Dates"}
           </button>
 
           {showDatePicker === "menu" && (
-            <div className="absolute top-full translate-y-2 z-50 bg-white shadow-lg rounded-lg p-2 w-48">
+            <div className="absolute top-full translate-y-2 z-50 w-48 rounded-xl border border-white/10 bg-[#14141F] p-2 shadow-xl shadow-black/50">
+              {[
+                { label: "Today", days: 0 },
+                { label: "Tomorrow", days: 1 },
+                { label: "This week", days: 7 },
+              ].map((preset) => (
+                <div
+                  key={preset.label}
+                  className="cursor-pointer rounded-lg p-2 text-sm text-zinc-300 hover:bg-white/10"
+                  onClick={() => {
+                    const start = new Date();
+                    start.setDate(start.getDate() + (preset.days === 7 ? 0 : preset.days));
+                    const end = new Date();
+                    end.setDate(end.getDate() + preset.days);
+                    setFrom(start.toISOString().split("T")[0]);
+                    setTo(end.toISOString().split("T")[0]);
+                    setShowDatePicker(false);
+                  }}
+                >
+                  {preset.label}
+                </div>
+              ))}
+              <div className="my-1.5 border-t border-white/10" />
               <div
-                className="p-2 hover:bg-gray-100 cursor-pointer rounded"
-                onClick={() => {
-                  const today = new Date().toISOString().split("T")[0];
-                  setFrom(today);
-                  setTo(today);
-                  setShowDatePicker(false);
-                }}
-              >
-                Today
-              </div>
-
-              <div
-                className="p-2 hover:bg-gray-100 cursor-pointer rounded"
-                onClick={() => {
-                  const tomorrow = new Date();
-                  tomorrow.setDate(tomorrow.getDate() + 1);
-                  const iso = tomorrow.toISOString().split("T")[0];
-                  setFrom(iso);
-                  setTo(iso);
-                  setShowDatePicker(false);
-                }}
-              >
-                Tomorrow
-              </div>
-
-              <div
-                className="p-2 hover:bg-gray-100 cursor-pointer rounded"
-                onClick={() => {
-                  const today = new Date();
-                  const nextWeek = new Date();
-                  nextWeek.setDate(today.getDate() + 7);
-                  setFrom(today.toISOString().split("T")[0]);
-                  setTo(nextWeek.toISOString().split("T")[0]);
-                  setShowDatePicker(false);
-                }}
-              >
-                This week
-              </div>
-
-              <div className="border-t my-2"></div>
-
-              <div
-                className="p-2 hover:bg-gray-100 cursor-pointer rounded"
+                className="cursor-pointer rounded-lg p-2 text-sm text-zinc-300 hover:bg-white/10"
                 onClick={() => setShowDatePicker("custom")}
               >
                 Choose dates…
@@ -193,26 +161,14 @@ export default function SearchBar({ compact = false }) {
           )}
 
           {showDatePicker === "custom" && (
-            <div className="absolute top-full translate-y-2 z-50 bg-white shadow-lg rounded-lg p-4 w-64">
-              <label className="text-sm text-gray-600">From</label>
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                className="border rounded-lg p-2 w-full mb-3"
-              />
-
-              <label className="text-sm text-gray-600">To</label>
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                className="border rounded-lg p-2 w-full"
-              />
-
+            <div className="absolute top-full translate-y-2 z-50 w-64 rounded-xl border border-white/10 bg-[#14141F] p-4 shadow-xl shadow-black/50">
+              <label className="text-xs text-zinc-400">From</label>
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={`${fieldClass} mb-3 [color-scheme:dark]`} />
+              <label className="text-xs text-zinc-400">To</label>
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={`${fieldClass} [color-scheme:dark]`} />
               <button
                 onClick={() => setShowDatePicker(false)}
-                className="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg"
+                className="mt-3 w-full rounded-lg bg-fuchsia-600 py-2 text-sm font-semibold text-white hover:bg-fuchsia-500"
               >
                 Done
               </button>
@@ -220,17 +176,16 @@ export default function SearchBar({ compact = false }) {
           )}
         </div>
 
-        <div className="relative w-full md:w-40 z-50 overflow-visible">
+        <div className="relative w-full md:w-48">
           <input
             type="text"
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="City"
-            className="border rounded-lg p-3 text-gray-700 w-full bg-gray-50"
+            className={fieldClass}
           />
-
           {suggestions.length > 0 && (
-            <div className="absolute top-full translate-y-2 left-0 w-full bg-white shadow-lg rounded-lg z-50">
+            <div className="absolute top-full translate-y-2 left-0 w-full rounded-xl border border-white/10 bg-[#14141F] shadow-xl shadow-black/50 z-50 overflow-hidden">
               {suggestions.map((item: any, index: number) => (
                 <div
                   key={index}
@@ -238,7 +193,7 @@ export default function SearchBar({ compact = false }) {
                     setCity(item.description);
                     setSuggestions([]);
                   }}
-                  className="p-3 hover:bg-gray-100 cursor-pointer text-gray-700"
+                  className="cursor-pointer p-3 text-sm text-zinc-300 hover:bg-white/10"
                 >
                   {item.description}
                 </div>
@@ -249,11 +204,10 @@ export default function SearchBar({ compact = false }) {
 
         <button
           onClick={handleSearch}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold w-full md:w-auto"
+          className="rounded-xl bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-6 py-3 text-sm font-bold text-white hover:opacity-90 transition md:w-auto w-full"
         >
-          🔍 Search
+          Search
         </button>
-
       </div>
     </div>
   );

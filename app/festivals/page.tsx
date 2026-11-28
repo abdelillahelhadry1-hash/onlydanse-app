@@ -1,8 +1,28 @@
-export default function FestivalsPage() {
+export const dynamic = "force-dynamic";
+
+import EventCard from "../components/EventCard";
+import { getEvents } from "@/lib/events";
+
+export default async function FestivalsPage() {
+  const events = await getEvents({ type_slug: "festival", limit: 48 });
+
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      <h1 className="text-2xl font-semibold mb-4">Festivals</h1>
-      <p className="text-gray-600">Explore dance festivals around the world.</p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Festivals</h1>
+      <p className="mt-2 text-sm text-zinc-500">Dance festivals and congresses around the world.</p>
+
+      {events.length === 0 ? (
+        <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
+          <p className="text-lg font-semibold text-white">No festivals listed yet</p>
+          <p className="mt-2 text-sm text-zinc-500">Festival season is coming. Check back soon.</p>
+        </div>
+      ) : (
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {events.map((event: any) => (
+            <EventCard key={event.id} event={event} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

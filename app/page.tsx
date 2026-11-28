@@ -1,156 +1,173 @@
 export const dynamic = "force-dynamic";
 
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { createServerClient } from "@supabase/auth-helpers-nextjs";
-
+import { headers } from "next/headers";
+import Link from "next/link";
+import { geoFromHeaders } from "@/lib/geo";
+import { getEvents } from "@/lib/events";
+import { supabaseRead } from "@/lib/supabaseRead";
+import SearchBar from "./components/SearchBar";
 import HorizontalScroller from "./components/HorizontalScroller";
 import FeaturedEventCard from "./components/FeaturedEventCard";
-import FeaturedInstructorCard from "./components/FeaturedInstructorCard";
-import FeaturedStudioCard from "./components/FeaturedStudioCard";
-import FeaturedProductCard from "./components/FeaturedProductCard";
-import FeaturedBlogCard from "./components/FeaturedBlogCard";
 
-async function getEvents(city: string) {
-  const base = process.env.NEXT_PUBLIC_BASE_URL ?? "";
-  const url = `${base}/api/events?city=${city}`;
-
-  try {
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) return [];
-
-    const data = await res.json();
-    return Array.isArray(data) ? data.filter((e) => e?.id) : [];
-  } catch (err) {
-    console.error("Error fetching events:", err);
-    return [];
-  }
-}
+const STYLE_GRADIENTS = [
+  "from-rose-500 to-amber-400",
+  "from-fuchsia-500 to-indigo-500",
+  "from-violet-500 to-fuchsia-400",
+  "from-orange-500 to-pink-500",
+  "from-amber-400 to-rose-500",
+  "from-indigo-500 to-fuchsia-500",
+];
 
 export default async function HomePage() {
-  const cookieStore = cookies();
+  const geo = geoFromHeaders(headers());
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value;
-        },
-      },
-    }
-  );
+  const supabase = supabaseRead();
+  const [{ data: styles }, { data: studios }] = await Promise.all([
+    supabase.from("styles").select("id, name, slug").order("name"),
+    supabase.from("studios").select("user_id, studio_name, city_id").limit(8),
+  ]);
 
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  // If logged in but missing roles → onboarding
-  if (session) {
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id);
-
-    if (!roles || roles.length === 0) {
-      redirect("/onboarding/step3-roles");
-    }
+  // City-specific events first, fall back to anything upcoming
+  let cityLabel: string | null = null;
+  let events: any[] = [];
+  if (geo.city) {
+    const { data: cityRows } = await supabase
+      .from("cities")
+      .select("formatted_name")
+      .or(`city_name.ilike.${geo.city},formatted_name.ilike.%${geo.city}%`)
+      .limit(1);
+    events = await getEvents({ city: geo.city, limit: 12 });
+    if (events.length && cityRows?.[0]) cityLabel = cityRows[0].formatted_name;
+  }
+  if (!events.length) {
+    events = await getEvents({ limit: 12 });
+    cityLabel = null;
   }
 
-  // Public homepage content
-  const city = "Toronto";
-  const events = await getEvents(city);
-
-  const instructors = [
-    { id: "i1", name: "Test Instructor" },
-    { id: "i2", name: "Another Instructor" },
-  ];
-
-  const studios = [
-    { id: "s1", name: "Downtown Dance Studio" },
-    { id: "s2", name: "Urban Moves Studio" },
-  ];
-
-  const products = [
-    { id: "p1", name: "Latin Dance Shoes" },
-    { id: "p2", name: "Practice Wear Set" },
-  ];
-
-  const posts = [
-    {
-      slug: "how-to-choose-your-dance-style",
-      title: "How to Choose Your Dance Style",
-      excerpt: "A quick guide to finding your groove.",
-    },
-    {
-      slug: "5-festivals-you-cant-miss",
-      title: "5 Festivals You Can’t Miss",
-      excerpt: "From Europe to Latin America, here’s where to go.",
-    },
-  ];
+  const festivals = await getEvents({ type_slug: "festival", limit: 8 });
 
   return (
     <div className="pb-10">
-      <HorizontalScroller title="Trending events near you" seeAllHref="/events">
-        {events.map((event: any) => (
-          <FeaturedEventCard key={event.id} event={event} />
-        ))}
-      </HorizontalScroller>
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-fuchsia-600/25 blur-[140px]" />
+        <div className="pointer-events-none absolute top-20 left-1/4 h-72 w-72 rounded-full bg-rose-500/20 blur-[120px]" />
+        <div className="pointer-events-none absolute top-24 right-1/4 h-72 w-72 rounded-full bg-amber-400/15 blur-[120px]" />
 
-      <HorizontalScroller
-        title="Popular dance styles in your city"
-        seeAllHref="/classes"
-      >
-        <div className="min-w-[200px] bg-white rounded-xl shadow p-4">Salsa</div>
-        <div className="min-w-[200px] bg-white rounded-xl shadow p-4">Bachata</div>
-        <div className="min-w-[200px] bg-white rounded-xl shadow p-4">Kizomba</div>
-      </HorizontalScroller>
+        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 pt-16 pb-14 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-fuchsia-400">
+            Classes · Socials · Festivals
+          </p>
+          <h1 className="mt-4 text-4xl sm:text-6xl font-black tracking-tight text-white leading-[1.05]">
+            Find your{" "}
+            <span className="bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 bg-clip-text text-transparent">
+              dance floor
+            </span>
+            .
+          </h1>
+          <p className="mt-5 text-base sm:text-lg text-zinc-400 max-w-xl mx-auto">
+            Every salsa social, bachata class and kizomba festival in your city,
+            in one place.
+          </p>
 
-      <HorizontalScroller
-        title="Upcoming festivals this month"
-        seeAllHref="/festivals"
-      >
-        {events.slice(0, 5).map((event: any) => (
-          <FeaturedEventCard key={event.id} event={event} />
-        ))}
-      </HorizontalScroller>
+          <div className="mt-8 text-left">
+            <SearchBar hero />
+          </div>
 
-      <HorizontalScroller
-        title="Top instructors in your region"
-        seeAllHref="/instructors"
-      >
-        {instructors.map((instructor) => (
-          <FeaturedInstructorCard key={instructor.id} instructor={instructor} />
-        ))}
-      </HorizontalScroller>
+          {styles && styles.length > 0 && (
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              {styles.slice(0, 8).map((s) => (
+                <Link
+                  key={s.id}
+                  href={`/events?style_id=${s.id}`}
+                  className="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-fuchsia-400/50 hover:text-white transition"
+                >
+                  {s.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
-      <HorizontalScroller title="Studios you might like" seeAllHref="/studios">
-        {studios.map((studio) => (
-          <FeaturedStudioCard key={studio.id} studio={studio} />
-        ))}
-      </HorizontalScroller>
+      {/* Trending */}
+      {events.length > 0 && (
+        <HorizontalScroller
+          title={cityLabel ? `Trending in ${cityLabel}` : "Upcoming dance events"}
+          seeAllHref="/events"
+        >
+          {events.map((event: any) => (
+            <FeaturedEventCard key={event.id} event={event} />
+          ))}
+        </HorizontalScroller>
+      )}
 
-      <HorizontalScroller
-        title="Events similar to your search history"
-        seeAllHref="/events"
-      >
-        {events.slice(0, 5).map((event: any) => (
-          <FeaturedEventCard key={event.id} event={event} />
-        ))}
-      </HorizontalScroller>
+      {/* Festivals */}
+      {festivals.length > 0 && (
+        <HorizontalScroller title="Festivals worth the trip" seeAllHref="/festivals">
+          {festivals.map((event: any) => (
+            <FeaturedEventCard key={event.id} event={event} />
+          ))}
+        </HorizontalScroller>
+      )}
 
-      <HorizontalScroller title="Trending dancing gear" seeAllHref="/shop">
-        {products.map((product) => (
-          <FeaturedProductCard key={product.id} product={product} />
-        ))}
-      </HorizontalScroller>
+      {/* Browse by style */}
+      {styles && styles.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white mb-5">
+            Browse by style
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {styles.map((s, i) => (
+              <Link
+                key={s.id}
+                href={`/events?style_id=${s.id}`}
+                className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${STYLE_GRADIENTS[i % STYLE_GRADIENTS.length]} p-[1px] group`}
+              >
+                <div className="rounded-2xl bg-[#0A0A12]/85 px-4 py-6 group-hover:bg-[#0A0A12]/60 transition">
+                  <p className="font-bold text-white">{s.name}</p>
+                  <p className="text-xs text-zinc-500 mt-1">Events & classes →</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <HorizontalScroller title="Handpicked blog posts" seeAllHref="/blog">
-        {posts.map((post) => (
-          <FeaturedBlogCard key={post.slug} post={post} />
-        ))}
-      </HorizontalScroller>
+      {/* For organizers */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-fuchsia-600/20 via-[#14141F] to-amber-500/10 p-8 sm:p-12 text-center">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Run a studio, teach, or organize events?
+          </h2>
+          <p className="mt-3 text-zinc-400 max-w-lg mx-auto">
+            List your classes and events on OnlyDanse and reach dancers in your city.
+          </p>
+          <Link
+            href="/auth"
+            className="mt-6 inline-block rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-8 py-3 text-sm font-bold text-white hover:opacity-90 transition"
+          >
+            List your event
+          </Link>
+        </div>
+      </section>
+
+      {/* Studios */}
+      {studios && studios.length > 0 && (
+        <HorizontalScroller title="Studios to check out" seeAllHref="/studios">
+          {studios.map((studio: any) => (
+            <div
+              key={studio.user_id}
+              className="min-w-[240px] rounded-2xl border border-white/10 bg-[#14141F] p-4"
+            >
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-fuchsia-500 to-amber-400 flex items-center justify-center font-bold text-white">
+                {studio.studio_name?.[0]?.toUpperCase() ?? "S"}
+              </div>
+              <p className="mt-3 font-semibold text-white">{studio.studio_name}</p>
+            </div>
+          ))}
+        </HorizontalScroller>
+      )}
     </div>
   );
 }
