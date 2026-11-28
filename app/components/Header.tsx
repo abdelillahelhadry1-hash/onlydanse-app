@@ -97,15 +97,6 @@ export default function Header() {
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => document.dispatchEvent(new Event("openSearchModal"))}
-            aria-label="Search"
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-300 hover:bg-white/10 transition"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <span className="hidden sm:inline">Search</span>
-          </button>
-
           {loggedIn && primaryRole && (
             <div className="relative">
               <button

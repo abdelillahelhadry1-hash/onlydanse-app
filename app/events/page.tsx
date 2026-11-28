@@ -2,8 +2,10 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import EventCard from "../components/EventCard";
+import CrawlTrigger from "../components/CrawlTrigger";
 import { getEvents } from "@/lib/events";
 import { supabaseRead } from "@/lib/supabaseRead";
+import { logCitySearch } from "@/lib/logCitySearch";
 
 export default async function EventsPage({
   searchParams,
@@ -17,6 +19,8 @@ export default async function EventsPage({
   };
 }) {
   const { style_id, event_type_id, city, from, to } = searchParams;
+
+  await logCitySearch(city);
 
   const events = await getEvents({
     style_id: style_id ?? null,
@@ -45,6 +49,8 @@ export default async function EventsPage({
       <p className="mt-2 text-sm text-zinc-500">
         {events.length} {events.length === 1 ? "event" : "events"} found
       </p>
+
+      {city && <CrawlTrigger city={city} count={events.length} />}
 
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
