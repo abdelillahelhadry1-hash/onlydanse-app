@@ -33,15 +33,25 @@ export async function GET(req: Request) {
   }
 
   const supabase = supabaseRead();
-  const { data } = await supabase
+  let { data: matched } = await supabase
     .from("cities")
     .select("*")
-    .or(`city_name.ilike.${city},formatted_name.ilike.%${city}%`)
-    .limit(1);
+    .or(`city_name.ilike.${city},formatted_name.ilike.${city}`)
+    .limit(1)
+    .maybeSingle();
+  if (!matched) {
+    const { data: partial } = await supabase
+      .from("cities")
+      .select("*")
+      .ilike("formatted_name", `%${city}%`)
+      .limit(1)
+      .maybeSingle();
+    matched = partial;
+  }
 
   return Response.json({
     city,
     country: country ?? null,
-    matched: data?.[0] ?? null,
+    matched: matched ?? null,
   });
 }
