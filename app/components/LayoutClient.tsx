@@ -19,25 +19,20 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === "/";
+  const isAuth = pathname.startsWith("/auth") || pathname.startsWith("/onboarding");
 
   useEffect(() => {
     async function checkProfile() {
       const { data: { user } } = await supabase.auth.getUser();
-
-      // Not logged in → do nothing
       if (!user) return;
-
-      // If user is already in onboarding, don't redirect again
       if (pathname.startsWith("/onboarding")) return;
 
-      // Check if profile exists
       const { data: profile } = await supabase
         .from("profiles")
         .select("*")
         .eq("user_id", user.id)
         .single();
 
-      // If no profile → create one and redirect
       if (!profile) {
         await supabase.from("profiles").insert({
           user_id: user.id,
@@ -45,11 +40,9 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           currency: "EUR",
         });
-
         router.push("/onboarding/step1-city");
       }
     }
-
     checkProfile();
   }, [pathname, router]);
 
@@ -58,17 +51,11 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
       <Header />
       <SearchModal />
 
-      <div className={`transition-all duration-300 ${isHome ? "mt-6" : "mt-6"}`}>
-        <div className={isHome ? "scale-100 opacity-100" : "scale-95 opacity-95"}>
-          <SearchBar compact={!isHome} />
-        </div>
-      </div>
+      {!isHome && !isAuth && <SearchBar />}
+      {!isAuth && <CategoryNav />}
 
-      <main className="pt-10 px-4">
-        {children}
-      </main>
+      <main className="min-h-[60vh]">{children}</main>
 
-      <CategoryNav />
       <Footer />
     </>
   );

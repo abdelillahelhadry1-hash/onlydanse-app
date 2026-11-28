@@ -1,19 +1,47 @@
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  try {
-    const res = await fetch("https://ipapi.co/json/");
-    const data = await res.json();
+import { geoFromHeaders } from "@/lib/geo";
+import { supabaseRead } from "@/lib/supabaseRead";
 
-    if (!data?.city || !data?.country_name) {
-      return Response.json({ city: null, country: null });
+// Suggests the visitor's city for the search bar.
+// 1. Vercel edge geo headers (accurate, free, no third-party call from the browser).
+// 2. Fallback: ipapi.co server-side with the real client IP.
+// Then matches the detected city against the cities table so search can use it directly.
+export async function GET(req: Request) {
+  let { city, country } = geoFromHeaders(req.headers);
+
+  if (!city) {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    if (ip) {
+      try {
+        const res = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {
+          signal: AbortSignal.timeout(4000),
+        });
+        const data = await res.json();
+        if (data?.city) {
+          city = data.city;
+          country = country ?? data.country_name ?? null;
+        }
+      } catch {
+        // ignore, handled below
+      }
     }
-
-    return Response.json({
-      city: data.city,
-      country: data.country_name,
-    });
-  } catch (error) {
-    return Response.json({ city: null, country: null });
   }
+
+  if (!city) {
+    return Response.json({ city: null, country: null, matched: null });
+  }
+
+  const supabase = supabaseRead();
+  const { data } = await supabase
+    .from("cities")
+    .select("*")
+    .or(`city_name.ilike.${city},formatted_name.ilike.%${city}%`)
+    .limit(1);
+
+  return Response.json({
+    city,
+    country: country ?? null,
+    matched: data?.[0] ?? null,
+  });
 }

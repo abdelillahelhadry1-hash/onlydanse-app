@@ -4,8 +4,9 @@ import "./globals.css";
 import LayoutClient from "@/app/components/LayoutClient";
 
 export const metadata: Metadata = {
-  title: "OnlyDanse",
-  description: "Find dance events worldwide",
+  title: "OnlyDanse | Find dance events, classes and festivals",
+  description:
+    "Discover salsa, bachata, kizomba and more: dance classes, socials, workshops and festivals in your city.",
 };
 
 export default function RootLayout({
@@ -15,10 +16,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="antialiased bg-gray-50">
-        <LayoutClient>
-          {children}
-        </LayoutClient>
+      <body className="antialiased">
+        <LayoutClient>{children}</LayoutClient>
       </body>
     </html>
   );

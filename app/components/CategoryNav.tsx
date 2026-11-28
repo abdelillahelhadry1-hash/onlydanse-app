@@ -16,17 +16,18 @@ export default function CategoryNav() {
   ];
 
   return (
-    <nav className="w-full border-b bg-white sticky top-0 z-30 mt-8">
-      <div className="mx-auto max-w-7xl px-6 h-14 flex items-center justify-center gap-6 overflow-x-auto">
+    <nav className="w-full border-b border-white/10 bg-[#0A0A12]/90 backdrop-blur sticky top-16 z-30">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 h-12 flex items-center justify-center gap-6 overflow-x-auto">
         {categories.map((cat) => {
           const active = pathname.startsWith(cat.href);
-
           return (
             <Link
               key={cat.href}
               href={cat.href}
               className={`text-sm font-medium whitespace-nowrap transition-colors ${
-                active ? "text-black border-b-2 border-black pb-1" : "text-gray-600 hover:text-black"
+                active
+                  ? "text-transparent bg-gradient-to-r from-rose-400 to-amber-300 bg-clip-text border-b-2 border-fuchsia-400 pb-0.5"
+                  : "text-zinc-500 hover:text-white"
               }`}
             >
               {cat.name}
