@@ -4,6 +4,7 @@ export const revalidate = 0;
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getEventById, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
+import EventPrice from "@/app/components/EventPrice";
 
 export async function generateMetadata(props: {
   params: { id: string };
@@ -67,7 +68,7 @@ export default async function EventDetailPage({
             <h1 className="text-2xl sm:text-3xl font-bold text-white">{event.name}</h1>
             <p className="mt-1 text-zinc-300">
               {event.cities?.formatted_name ?? "Location TBA"} ·{" "}
-              {formatEventDate(event.start_time, event.timezone)}
+              {formatEventDate(event.start_time, event.cities?.timezone)}
             </p>
           </div>
         </div>
@@ -90,8 +91,8 @@ export default async function EventDetailPage({
 
         <div className="rounded-2xl border border-white/10 bg-[#14141F] p-5 space-y-3 text-sm">
           <p className="text-white font-medium">
-            {formatEventDate(event.start_time, event.timezone)}
-            {event.end_time ? ` → ${formatEventDate(event.end_time, event.timezone)}` : ""}
+            {formatEventDate(event.start_time, event.cities?.timezone)}
+            {event.end_time ? ` → ${formatEventDate(event.end_time, event.cities?.timezone)}` : ""}
           </p>
           <p className="text-zinc-400">
             <span className="text-zinc-200 font-medium">City:</span>{" "}
@@ -118,7 +119,8 @@ export default async function EventDetailPage({
           )}
           {price && (
             <p className="text-zinc-400">
-              <span className="text-zinc-200 font-medium">Price:</span> {price}
+              <span className="text-zinc-200 font-medium">Price:</span>{" "}
+              <EventPrice event={event} />
             </p>
           )}
           {event.external_url && (

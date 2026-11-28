@@ -120,6 +120,8 @@ export function eventStyles(event: any): { id: string; name: string; slug: strin
     .filter((s: any) => s?.id);
 }
 
+// Renders in the event's own city timezone (with the zone label) when the
+// city row carries one; otherwise in the viewer's/server's timezone.
 export function formatEventDate(startIso: string, timeZone?: string | null) {
   try {
     return new Intl.DateTimeFormat("en-GB", {
@@ -129,6 +131,7 @@ export function formatEventDate(startIso: string, timeZone?: string | null) {
       hour: "2-digit",
       minute: "2-digit",
       timeZone: timeZone ?? undefined,
+      timeZoneName: "short",
     }).format(new Date(startIso));
   } catch {
     return "";

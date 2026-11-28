@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import { setPreferredCurrency } from "@/app/components/EventPrice";
 
 import DancerDashboard from "./dancer/DancerDashboard";
 import InstructorDashboard from "./instructor/page";
@@ -13,11 +14,13 @@ type Role = { role: string; is_primary: boolean };
 
 type Props = {
   user: { email: string | null };
-  profile: { name: string | null; city: string | null };
+  profile: { name: string | null; city: string | null; currency: string | null };
   roles: Role[];
   upcoming: any[];
   recommended: any[];
 };
+
+const CURRENCIES = ["EUR", "USD", "GBP", "BRL", "CHF", "SEK", "DKK", "PLN", "AUD", "CAD", "JPY"];
 
 export default function DashboardWrapper({ user, profile, roles, upcoming, recommended }: Props) {
   const router = useRouter();
@@ -33,6 +36,26 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
   }
 
   const firstName = profile.name?.trim().split(/\s+/)[0] ?? null;
+
+  const [currency, setCurrency] = useState(profile.currency ?? "");
+
+  // Keep the browser-side preference in sync with the profile so event
+  // prices everywhere on the site follow the same choice.
+  useEffect(() => {
+    setPreferredCurrency(profile.currency ?? "");
+  }, [profile.currency]);
+
+  async function handleCurrencyChange(code: string) {
+    setCurrency(code);
+    setPreferredCurrency(code);
+    const supabase = supabaseBrowserClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return;
+    await supabase
+      .from("profiles")
+      .update({ currency: code || null })
+      .eq("user_id", data.user.id);
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10">
@@ -50,12 +73,30 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
               : user.email ?? ""}
           </p>
         </div>
-        <button
-          onClick={handleLogout}
-          className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white"
-        >
-          Log out
-        </button>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2 text-xs text-zinc-500">
+            Prices in
+            <select
+              value={currency}
+              onChange={(e) => handleCurrencyChange(e.target.value)}
+              className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 [&>option]:bg-[#14141F]"
+              aria-label="Display currency"
+            >
+              <option value="">Original</option>
+              {CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            onClick={handleLogout}
+            className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white"
+          >
+            Log out
+          </button>
+        </div>
       </div>
 
       {roles.length > 1 && (

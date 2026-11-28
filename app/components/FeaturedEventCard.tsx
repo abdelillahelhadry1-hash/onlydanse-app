@@ -20,7 +20,7 @@ export default function FeaturedEventCard({ event }: { event: any }) {
       </div>
       <div className="p-3.5">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-fuchsia-400">
-          {formatEventDate(event.start_time, event.timezone)}
+          {formatEventDate(event.start_time, event.cities?.timezone)}
         </p>
         <h3 className="mt-1 text-sm font-semibold text-white leading-snug line-clamp-2">{event.name}</h3>
         <p className="mt-1 text-xs text-zinc-500 line-clamp-1">{event.cities?.formatted_name ?? ""}</p>

@@ -67,7 +67,7 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("name, city")
+    .select("name, city, currency")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -81,7 +81,7 @@ export default async function DashboardPage() {
   return (
     <DashboardWrapper
       user={{ email: user.email ?? null }}
-      profile={{ name: profile?.name ?? null, city }}
+      profile={{ name: profile?.name ?? null, city, currency: profile?.currency ?? null }}
       roles={roles}
       upcoming={upcoming}
       recommended={recommended}
