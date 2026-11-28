@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/auth-helpers-nextjs";
 import DashboardWrapper from "./DashboardWrapper";
+import { getEvents } from "@/lib/events";
 
 export default async function DashboardPage() {
   const cookieStore = cookies();
@@ -51,16 +52,39 @@ export default async function DashboardPage() {
 
   const { data: rolesData } = await supabase
     .from("user_roles")
-    .select("role")
+    .select("role, is_primary")
     .eq("user_id", user.id);
 
   const roles = Array.isArray(rolesData)
-    ? rolesData.map((r) => r.role).filter(Boolean)
+    ? rolesData
+        .filter((r) => r?.role)
+        .map((r) => ({ role: r.role as string, is_primary: !!r.is_primary }))
     : [];
 
   if (!roles || roles.length === 0) {
     redirect("/onboarding/step3-roles");
   }
 
-  return <DashboardWrapper user={user} roles={roles} />;
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("name, city")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const city = profile?.city ?? null;
+
+  const [upcoming, recommended] = await Promise.all([
+    city ? getEvents({ city, limit: 6 }) : Promise.resolve([]),
+    getEvents({ limit: 6 }),
+  ]);
+
+  return (
+    <DashboardWrapper
+      user={{ email: user.email ?? null }}
+      profile={{ name: profile?.name ?? null, city }}
+      roles={roles}
+      upcoming={upcoming}
+      recommended={recommended}
+    />
+  );
 }

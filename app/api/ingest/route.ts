@@ -3,8 +3,8 @@ export const maxDuration = 60;
 
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { extractEventsFromHtml } from "@/lib/ingest/extract";
-import { detectStyleSlugs, detectTypeSlug } from "@/lib/ingest/taxonomy";
+import { extractEventsFromHtml, type ExtractedEvent } from "@/lib/ingest/extract";
+import { detectStyleSlugs, detectTypeSlug, isDanceEvent } from "@/lib/ingest/taxonomy";
 
 // Event ingestion pipeline.
 // Fetches pages listed in the event_sources table, extracts schema.org Event
@@ -37,6 +37,33 @@ async function fetchPage(url: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+// Directory pages often carry date-only start values ("2026-12-02"). The
+// event's own page has the full datetime, so re-extract from it and merge.
+async function enrichEvent(e: ExtractedEvent): Promise<ExtractedEvent> {
+  if (!e.url) return e;
+  const html = await fetchPage(e.url);
+  if (!html) return e;
+  const inner = extractEventsFromHtml(html, e.url);
+  const match =
+    inner.find((x) => x.name === e.name) ?? inner.find((x) => x.url === e.url) ?? inner[0];
+  if (!match) return e;
+  return {
+    ...e,
+    start: match.start ?? e.start,
+    end: match.end ?? e.end,
+    description: match.description ?? e.description,
+    image: match.image ?? e.image,
+    venueName: match.venueName ?? e.venueName,
+    address: match.address ?? e.address,
+    price: match.price ?? e.price,
+    currency: match.currency ?? e.currency,
+  };
+}
+
+function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
 }
 
 async function upsertEvent(
@@ -152,10 +179,19 @@ async function run(req: Request) {
 
     let inserted = 0;
     let failed = 0;
-    for (const e of extracted.slice(0, 50)) {
+    let skipped = 0;
+    // Cap per source so a daily cron run fits the function duration limit;
+    // remaining events are picked up by the next run.
+    for (const raw of extracted.slice(0, 25)) {
+      const e = await enrichEvent(raw);
+      if (!isDanceEvent(e.name, e.description)) {
+        skipped++;
+        continue;
+      }
       const r = await upsertEvent(supabase, source.city_id, e, source.url, typeIds, styleIds);
       if (r.ok) inserted++;
       else failed++;
+      await sleep(250);
     }
 
     if (source.id !== "adhoc") {
@@ -165,7 +201,7 @@ async function run(req: Request) {
         .eq("id", source.id);
     }
 
-    results.push({ url: source.url, fetched: true, found: extracted.length, inserted, failed });
+    results.push({ url: source.url, fetched: true, found: extracted.length, inserted, skipped_non_dance: skipped, failed });
   }
 
   return NextResponse.json({ ok: true, results });

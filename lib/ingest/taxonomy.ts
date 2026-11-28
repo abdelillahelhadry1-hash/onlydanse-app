@@ -45,6 +45,61 @@ export function detectStyleSlugs(name: string, description?: string | null): str
   return detectSlugs(`${name} ${description ?? ""}`, STYLE_KEYWORDS);
 }
 
+// Positive dance signals: general dance vocabulary that marks an event as
+// dance-related even when no specific style keyword appears.
+const DANCE_SIGNALS = [
+  "dance",
+  "dança",
+  "danca",
+  "dancing",
+  "baile",
+  "bailar",
+  "bailando",
+  "choreography",
+  "coreografia",
+  "zumba",
+  "ecstatic",
+  "5rhythms",
+  "roller disco",
+  "roller dance",
+  "bellydance",
+  "belly dance",
+];
+
+// Clear non-dance junk that shows up on dance-tagged directory pages.
+const BLOCKLIST = [
+  "pub crawl",
+  "pubcrawl",
+  "bar crawl",
+  "boat party",
+  "boat tour",
+  "sunset boat",
+  "wine tasting",
+  "speed dating",
+  "singles event",
+  "comedy",
+  "stand-up",
+  "stand up",
+  "theater",
+  "theatre",
+  "toy factory",
+  "cabaret",
+  "dinner show",
+  "quiz night",
+  "karaoke",
+  "paint and sip",
+  "walking tour",
+  "clubbing",
+];
+
+// Gate: keep only events that look like actual dance events.
+export function isDanceEvent(name: string, description?: string | null): boolean {
+  const hay = ` ${name} ${description ?? ""} `.toLowerCase();
+  if (BLOCKLIST.some((k) => hay.includes(k))) return false;
+  if (DANCE_SIGNALS.some((k) => hay.includes(k))) return true;
+  return detectStyleSlugs(name, description).length > 0;
+}
+
 export function detectTypeSlug(name: string, description?: string | null): string {
   const text = `${name} ${description ?? ""}`;
   const found = detectSlugs(text, TYPE_KEYWORDS);
