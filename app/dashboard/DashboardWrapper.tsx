@@ -14,7 +14,13 @@ type Role = { role: string; is_primary: boolean };
 
 type Props = {
   user: { email: string | null };
-  profile: { name: string | null; city: string | null; currency: string | null };
+  profile: {
+    name: string | null;
+    city: string | null;
+    currency: string | null;
+    country: string | null;
+    language: string | null;
+  };
   roles: Role[];
   upcoming: any[];
   recommended: any[];
@@ -34,8 +40,6 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
     router.push("/");
     router.refresh();
   }
-
-  const firstName = profile.name?.trim().split(/\s+/)[0] ?? null;
 
   const [currency, setCurrency] = useState(profile.currency ?? "");
 
@@ -57,6 +61,45 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
       .eq("user_id", data.user.id);
   }
 
+  const [editProfile, setEditProfile] = useState(false);
+  const [nameInput, setNameInput] = useState(profile.name ?? "");
+  const [cityInput, setCityInput] = useState(profile.city ?? "");
+  const [countryInput, setCountryInput] = useState(profile.country ?? "");
+  const [languageInput, setLanguageInput] = useState(profile.language ?? "");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savedProfile, setSavedProfile] = useState(false);
+  const [shownName, setShownName] = useState(profile.name ?? "");
+  const [shownCity, setShownCity] = useState(profile.city ?? "");
+
+  async function handleProfileSave() {
+    setSavingProfile(true);
+    setSavedProfile(false);
+    const supabase = supabaseBrowserClient();
+    const { data } = await supabase.auth.getUser();
+    if (data.user) {
+      const next = {
+        name: nameInput.trim() || null,
+        city: cityInput.trim() || null,
+        country: countryInput.trim() || null,
+        language: languageInput.trim() || null,
+      };
+      const { error } = await supabase
+        .from("profiles")
+        .update(next)
+        .eq("user_id", data.user.id);
+      if (!error) {
+        setShownName(next.name ?? "");
+        setShownCity(next.city ?? "");
+        setSavedProfile(true);
+        setEditProfile(false);
+        router.refresh();
+      }
+    }
+    setSavingProfile(false);
+  }
+
+  const firstName = shownName?.trim().split(/\s+/)[0] ?? null;
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -68,8 +111,8 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
             Hey{firstName ? `, ${firstName}` : ""}
           </h1>
           <p className="mt-1.5 text-sm text-zinc-500">
-            {profile.city
-              ? `Your dance scene in ${profile.city}`
+            {shownCity
+              ? `Your dance scene in ${shownCity}`
               : user.email ?? ""}
           </p>
         </div>
@@ -97,6 +140,94 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
             Log out
           </button>
         </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-zinc-400">
+              Your profile
+            </h2>
+            <p className="mt-1 text-sm text-zinc-500">
+              {shownName || "No name set"}
+              {shownCity ? ` · ${shownCity}` : ""}
+              {profile.country ? `, ${profile.country}` : ""}
+            </p>
+          </div>
+          {!editProfile && (
+            <button
+              onClick={() => setEditProfile(true)}
+              className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white"
+            >
+              Edit profile
+            </button>
+          )}
+        </div>
+        {editProfile && (
+          <form
+            className="mt-4 grid gap-4 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleProfileSave();
+            }}
+          >
+            <label className="block text-xs text-zinc-500">
+              Display name
+              <input
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Your name"
+                className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-fuchsia-400/50 focus:outline-none"
+              />
+            </label>
+            <label className="block text-xs text-zinc-500">
+              Home city
+              <input
+                value={cityInput}
+                onChange={(e) => setCityInput(e.target.value)}
+                placeholder="Lisbon"
+                className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-fuchsia-400/50 focus:outline-none"
+              />
+            </label>
+            <label className="block text-xs text-zinc-500">
+              Country
+              <input
+                value={countryInput}
+                onChange={(e) => setCountryInput(e.target.value)}
+                placeholder="Portugal"
+                className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-fuchsia-400/50 focus:outline-none"
+              />
+            </label>
+            <label className="block text-xs text-zinc-500">
+              Language
+              <input
+                value={languageInput}
+                onChange={(e) => setLanguageInput(e.target.value)}
+                placeholder="English"
+                className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-fuchsia-400/50 focus:outline-none"
+              />
+            </label>
+            <div className="flex items-center gap-3 sm:col-span-2">
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white transition disabled:opacity-50"
+              >
+                {savingProfile ? "Saving…" : "Save"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditProfile(false)}
+                className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:text-white"
+              >
+                Cancel
+              </button>
+              {savedProfile && (
+                <span className="text-xs text-emerald-400">Saved</span>
+              )}
+            </div>
+          </form>
+        )}
       </div>
 
       {roles.length > 1 && (
