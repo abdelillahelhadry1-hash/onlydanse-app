@@ -94,8 +94,18 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
       .catch(() => {});
   }, []);
 
-  // City on load: the visitor's own saved choice wins; otherwise IP detection.
+  // City on load: the city in the URL (a search in progress) wins; then the
+  // visitor's own saved choice; otherwise IP detection.
   useEffect(() => {
+    const urlCity = new URLSearchParams(window.location.search)
+      .get("city")
+      ?.trim();
+    if (urlCity) {
+      setCity(urlCity);
+      cityChosenManually.current = true;
+      saveCity(urlCity);
+      return;
+    }
     const saved = getSavedCity();
     if (saved) {
       setCity(saved);
