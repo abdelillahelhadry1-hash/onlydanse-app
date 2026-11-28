@@ -2,9 +2,12 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { getEvents } from "@/lib/events";
+import { logCitySearch } from "@/lib/logCitySearch";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
+
+  await logCitySearch(searchParams.get("city"));
 
   const events = await getEvents({
     city: searchParams.get("city"),

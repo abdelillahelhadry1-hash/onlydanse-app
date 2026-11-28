@@ -1,0 +1,163 @@
+// Shared ingestion pipeline used by the daily cron (/api/ingest) and the
+// rate-limited on-demand city crawl (/api/crawl-city).
+
+import { extractEventsFromHtml, type ExtractedEvent } from "./extract";
+import { detectStyleSlugs, detectTypeSlug, isDanceEvent } from "./taxonomy";
+
+export async function fetchPage(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (compatible; OnlyDanseBot/1.0; +https://onlydanse.com)",
+        accept: "text/html,application/xhtml+xml",
+      },
+      signal: AbortSignal.timeout(15000),
+      redirect: "follow",
+    });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    return null;
+  }
+}
+
+// Directory pages often carry date-only start values ("2026-12-02"). The
+// event's own page has the full datetime, so re-extract from it and merge.
+async function enrichEvent(e: ExtractedEvent): Promise<ExtractedEvent> {
+  if (!e.url) return e;
+  const html = await fetchPage(e.url);
+  if (!html) return e;
+  const inner = extractEventsFromHtml(html, e.url);
+  const match =
+    inner.find((x) => x.name === e.name) ?? inner.find((x) => x.url === e.url) ?? inner[0];
+  if (!match) return e;
+  return {
+    ...e,
+    start: match.start ?? e.start,
+    end: match.end ?? e.end,
+    description: match.description ?? e.description,
+    image: match.image ?? e.image,
+    venueName: match.venueName ?? e.venueName,
+    address: match.address ?? e.address,
+    price: match.price ?? e.price,
+    currency: match.currency ?? e.currency,
+  };
+}
+
+function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+export async function loadTaxonomy(supabase: any) {
+  const [{ data: types }, { data: styles }] = await Promise.all([
+    supabase.from("event_types").select("id, slug"),
+    supabase.from("styles").select("id, slug"),
+  ]);
+  return {
+    typeIds: new Map<string, string>((types ?? []).map((t: any) => [t.slug, t.id])),
+    styleIds: new Map<string, string>((styles ?? []).map((s: any) => [s.slug, s.id])),
+  };
+}
+
+async function upsertEvent(
+  supabase: any,
+  cityId: string,
+  e: ExtractedEvent,
+  sourceUrl: string,
+  typeIds: Map<string, string>,
+  styleIds: Map<string, string>
+) {
+  const externalUrl = e.url ?? `${sourceUrl}#${encodeURIComponent(e.name)}-${e.start}`;
+  const typeSlug = detectTypeSlug(e.name, e.description);
+
+  const { data: event, error } = await supabase
+    .from("events")
+    .upsert(
+      {
+        name: e.name,
+        description: e.description,
+        start_time: e.start,
+        end_time: e.end,
+        external_url: externalUrl,
+        source: "ingest",
+        city_id: cityId,
+        event_type_id: typeIds.get(typeSlug) ?? null,
+        price_min: e.price,
+        price_max: e.price,
+        currency: e.currency ?? "EUR",
+      },
+      { onConflict: "external_url" }
+    )
+    .select("id")
+    .single();
+
+  if (error || !event) return { ok: false, error: error?.message };
+
+  await supabase.from("event_images").delete().eq("event_id", event.id);
+  if (e.image) {
+    await supabase.from("event_images").insert({ event_id: event.id, image_url: e.image });
+  }
+
+  await supabase.from("event_styles").delete().eq("event_id", event.id);
+  const slugs = detectStyleSlugs(e.name, e.description);
+  for (const slug of slugs) {
+    const styleId = styleIds.get(slug);
+    if (styleId) {
+      await supabase.from("event_styles").insert({ event_id: event.id, style_id: styleId });
+    }
+  }
+
+  return { ok: true };
+}
+
+export type IngestResult = {
+  url: string;
+  fetched: boolean;
+  found?: number;
+  inserted?: number;
+  skipped_non_dance?: number;
+  failed?: number;
+};
+
+// enrichCap bounds per-event page fetches so a run fits the function duration
+// limit; remaining events are enriched by the next run.
+export async function ingestSource(
+  supabase: any,
+  source: { url: string; city_id: string },
+  typeIds: Map<string, string>,
+  styleIds: Map<string, string>,
+  enrichCap = 25
+): Promise<IngestResult> {
+  const html = await fetchPage(source.url);
+  if (!html) return { url: source.url, fetched: false };
+
+  const now = new Date();
+  const extracted = extractEventsFromHtml(html, source.url).filter(
+    (e) => new Date(e.end ?? e.start) >= now
+  );
+
+  let inserted = 0;
+  let failed = 0;
+  let skipped = 0;
+  for (const raw of extracted.slice(0, enrichCap)) {
+    const e = await enrichEvent(raw);
+    if (!isDanceEvent(e.name, e.description)) {
+      skipped++;
+      continue;
+    }
+    const r = await upsertEvent(supabase, source.city_id, e, source.url, typeIds, styleIds);
+    if (r.ok) inserted++;
+    else failed++;
+    await sleep(250);
+  }
+
+  return {
+    url: source.url,
+    fetched: true,
+    found: extracted.length,
+    inserted,
+    skipped_non_dance: skipped,
+    failed,
+  };
+}
