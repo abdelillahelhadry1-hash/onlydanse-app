@@ -1,12 +1,14 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { createClient } from "@supabase/supabase-js";
 
 // Contact form. Every message is stored in the contact_messages table so
-// nothing is lost. When CONTACT_EMAIL (one env var, set in Vercel project
-// settings) and RESEND_API_KEY are configured, each message is also emailed
-// to that address via Resend.
+// nothing is lost. Inserts use the anon key: the table has an insert-only
+// public policy (nobody can read rows through the API), so this route needs
+// no secrets to accept messages. When CONTACT_EMAIL (one env var, set in
+// Vercel project settings) and RESEND_API_KEY are configured, each message
+// is also emailed to that address via Resend.
 
 export async function POST(req: Request) {
 
@@ -34,7 +36,12 @@ export async function POST(req: Request) {
   }
 
   // store first: no message is ever lost
-  const { error: dbError } = await supabaseAdmin()
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false } }
+  );
+  const { error: dbError } = await supabase
     .from("contact_messages")
     .insert({ name, email, topic, message });
   if (dbError) {

@@ -14,3 +14,8 @@ create table if not exists public.contact_messages (
 
 alter table public.contact_messages enable row level security;
 -- no policies on purpose: only the service role can read or write
+
+-- anyone (even signed-out visitors) can submit a message; nobody can read them
+create policy "anyone can send a contact message"
+  on public.contact_messages for insert
+  with check (true);
