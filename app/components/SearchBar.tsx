@@ -258,7 +258,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </div>
 
         {/* Dance style */}
-        <div className="lg:w-40 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
+        <div className="lg:w-36 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
           <select
             value={styleId}
             onChange={(e) => setStyleId(e.target.value)}
@@ -275,7 +275,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </div>
 
         {/* Event type */}
-        <div className="lg:w-36 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
+        <div className="lg:w-32 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
           <select
             value={eventTypeId}
             onChange={(e) => setEventTypeId(e.target.value)}
@@ -322,7 +322,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </div>
 
         {/* Date */}
-        <div className="hidden md:flex lg:w-40 items-center gap-3 px-4">
+        <div className="hidden xl:flex xl:w-36 items-center gap-3 px-4">
           <CalendarIcon className={iconClass} />
           <input
             type="date"
