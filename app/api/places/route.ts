@@ -1,115 +1,71 @@
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { supabaseServerClient } from "@/lib/supabaseServer";
-import { formatCity } from "@/lib/formatCity";
+import { supabaseRead } from "@/lib/supabaseRead";
 
+// City type-ahead. Answers from 1 character.
+// 1. Our own cities table (fast, curated, has ids for filtering).
+// 2. OpenStreetMap Nominatim for any world city we don't list yet.
+// The Google fallback from the original template was removed: no key is
+// configured and Nominatim covers the same need without one.
 export async function GET(req: Request) {
-  const supabase = supabaseServerClient();
-
   const { searchParams } = new URL(req.url);
-  const input = searchParams.get("input");
+  const input = (searchParams.get("input") ?? "").trim();
 
   if (!input) {
     return NextResponse.json({ predictions: [] });
   }
 
-  // 1. Try local DB first
+  const supabase = supabaseRead();
   const { data: dbCities } = await supabase
     .from("cities")
-    .select("*")
+    .select("city_name, state_code, country_name, formatted_name, lat, lng")
     .ilike("formatted_name", `%${input}%`)
-    .limit(5);
+    .limit(6);
 
-  if (dbCities?.length) {
-    return NextResponse.json({
-      predictions: dbCities.map((c) => ({
-        description: c.formatted_name,
-        city_name: c.city_name,
-        state_code: c.state_code,
-        country_name: c.country_name,
-        lat: c.lat,
-        lng: c.lng,
-        google_place_id: c.google_place_id,
-      })),
-    });
+  let predictions = (dbCities ?? []).map((c) => ({
+    description: c.formatted_name,
+    city_name: c.city_name,
+    country_name: c.country_name,
+    lat: c.lat,
+    lng: c.lng,
+  }));
+
+  if (predictions.length < 5) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+          input
+        )}&format=jsonv2&featuretype=city&addressdetails=1&limit=5`,
+        {
+          headers: { "user-agent": "OnlyDanse/1.0 (https://onlydanse.com)" },
+          signal: AbortSignal.timeout(5000),
+          next: { revalidate: 86400 },
+        }
+      );
+      const nom = await res.json();
+      const seen = new Set(predictions.map((p) => p.description.toLowerCase()));
+      for (const r of nom ?? []) {
+        const city =
+          r.address?.city ?? r.address?.town ?? r.address?.village ?? r.name;
+        const country = r.address?.country;
+        if (!city || !country) continue;
+        const description = `${city}, ${country}`;
+        if (seen.has(description.toLowerCase())) continue;
+        seen.add(description.toLowerCase());
+        predictions.push({
+          description,
+          city_name: city,
+          country_name: country,
+          lat: r.lat ? Number(r.lat) : null,
+          lng: r.lon ? Number(r.lon) : null,
+        });
+        if (predictions.length >= 6) break;
+      }
+    } catch {
+      // Nominatim unreachable: DB results (if any) still returned
+    }
   }
 
-  // 2. Google Places fallback
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: "Missing Google Maps API key" },
-      { status: 500 }
-    );
-  }
-
-  const url = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(
-    input
-  )}&types=(cities)&key=${apiKey}`;
-
-  const googleRes = await fetch(url);
-  const googleData = await googleRes.json();
-
-  if (!googleData.predictions?.length) {
-    return NextResponse.json({ predictions: [] });
-  }
-
-  const first = googleData.predictions[0];
-
-  // 3. Fetch place details
-  const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${first.place_id}&key=${apiKey}`;
-  const detailsRes = await fetch(detailsUrl);
-  const detailsData = await detailsRes.json();
-
-  const components = detailsData.result.address_components;
-
-  const city =
-    components.find((c: any) => c.types.includes("locality"))?.long_name ||
-    components.find((c: any) =>
-      c.types.includes("administrative_area_level_2")
-    )?.long_name;
-
-  const state_code = components.find((c: any) =>
-    c.types.includes("administrative_area_level_1")
-  )?.short_name;
-
-  const country = components.find((c: any) =>
-    c.types.includes("country")
-  )?.long_name;
-
-  const lat = detailsData.result.geometry.location.lat;
-  const lng = detailsData.result.geometry.location.lng;
-
-  let city_name = city;
-  if (country === "United States" && state_code) {
-    city_name = `${city}, ${state_code}`;
-  }
-
-  const formatted_name = formatCity(city, state_code, country);
-
-  // 4. Insert into DB
-  await supabase.from("cities").insert({
-    city_name: city_name.toLowerCase(),
-    state_code: state_code || null,
-    country_name: country.toLowerCase(),
-    formatted_name,
-    google_place_id: first.place_id,
-    lat,
-    lng,
-  });
-
-  return NextResponse.json({
-    predictions: [
-      {
-        description: formatted_name,
-        city_name,
-        state_code,
-        country_name: country,
-        lat,
-        lng,
-        google_place_id: first.place_id,
-      },
-    ],
-  });
+  return NextResponse.json({ predictions });
 }

@@ -23,22 +23,33 @@ export async function POST(req: Request) {
 
   const supabase = supabaseRead();
 
-  // Resolve the city the same way /api/events does: exact match first, then
-  // prefix, so user-entered names like "Porto" or "Lisbon" land on a real row.
-  let { data: city } = await supabase
-    .from("cities")
-    .select("id, city_name, country_name")
-    .eq("city_name", name)
-    .limit(1)
-    .maybeSingle();
-  if (!city) {
-    const { data: partial } = await supabase
+  // Resolve the city: picked suggestions look like "Madrid, Spain", typed
+  // input like "madrid". Try the full string and its first comma segment
+  // against both the short and the formatted name.
+  const candidates = [...new Set([name, name.split(",")[0].trim()])];
+  let city = null;
+  for (const c of candidates) {
+    if (!c) continue;
+    const { data } = await supabase
       .from("cities")
       .select("id, city_name, country_name")
-      .ilike("city_name", `${name}%`)
+      .or(`city_name.ilike.${c},formatted_name.ilike.${c}`)
       .limit(1)
       .maybeSingle();
-    city = partial;
+    if (data) {
+      city = data;
+      break;
+    }
+    const { data: prefixed } = await supabase
+      .from("cities")
+      .select("id, city_name, country_name")
+      .ilike("formatted_name", `${c},%`)
+      .limit(1)
+      .maybeSingle();
+    if (prefixed) {
+      city = prefixed;
+      break;
+    }
   }
   if (!city) return NextResponse.json({ status: "unknown_city" });
 

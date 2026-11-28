@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import EventCard from "@/app/components/EventCard";
+import SavedEvents from "./SavedEvents";
 
 function Section({
   title,
@@ -56,6 +57,8 @@ export default function DancerDashboard({
 }) {
   return (
     <div className="flex flex-col gap-10">
+      <SavedEvents />
+
       <Section
         title={city ? `Upcoming in ${city}` : "Upcoming dance events"}
         subtitle="From your city's scene"

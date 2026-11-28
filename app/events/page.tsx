@@ -11,23 +11,30 @@ export default async function EventsPage({
   searchParams,
 }: {
   searchParams: {
+    query?: string;
     style_id?: string;
     event_type_id?: string;
     city?: string;
+    date?: string;
     from?: string;
     to?: string;
   };
 }) {
-  const { style_id, event_type_id, city, from, to } = searchParams;
+  const { query, style_id, event_type_id, city, date, from, to } = searchParams;
 
   await logCitySearch(city);
 
+  // A single picked date means "that whole day".
+  const dayFrom = date ? `${date}T00:00:00` : null;
+  const dayTo = date ? `${date}T23:59:59` : null;
+
   const events = await getEvents({
+    query: query ?? null,
     style_id: style_id ?? null,
     event_type_id: event_type_id ?? null,
     city: city ?? null,
-    from: from ?? null,
-    to: to ?? null,
+    from: from ?? dayFrom,
+    to: to ?? dayTo,
   });
 
   let styleName: string | null = null;

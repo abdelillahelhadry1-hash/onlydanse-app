@@ -39,10 +39,18 @@ interface SearchBarProps {
   hero?: boolean;
 }
 
-type Suggestion = {
-  type: "city" | "category";
-  label: string;
-  detail?: string;
+type Option = { id: string; name: string; slug: string };
+
+type TextSuggestion = {
+  kind: "style" | "type";
+  id: string;
+  name: string;
+};
+
+type CitySuggestion = {
+  description: string;
+  city_name: string;
+  country_name?: string | null;
 };
 
 const SAVED_CITY_KEY = "od_city";
@@ -62,96 +70,131 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("");
   const [date, setDate] = useState("");
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [styles, setStyles] = useState<Option[]>([]);
+  const [eventTypes, setEventTypes] = useState<Option[]>([]);
+  const [styleId, setStyleId] = useState("");
+  const [eventTypeId, setEventTypeId] = useState("");
+  const [textSuggestions, setTextSuggestions] = useState<TextSuggestion[]>([]);
+  const [citySuggestions, setCitySuggestions] = useState<CitySuggestion[]>([]);
   const [activeField, setActiveField] = useState<"query" | "city" | null>(null);
   const [locating, setLocating] = useState(false);
-  const suggestionsRef = useRef<HTMLDivElement>(null);
+  // A city the visitor picked or typed themselves sticks across visits; an
+  // IP-autofilled guess does not (so detection re-runs next visit).
+  const cityChosenManually = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // Pre-fill the city: visitor's saved choice wins; otherwise fall back to an
-  // IP-based guess. Changing the city saves the new choice automatically.
+  // Dance styles + event types for the dropdowns and query suggestions
+  useEffect(() => {
+    fetch("/api/taxonomy")
+      .then((res) => res.json())
+      .then((data) => {
+        setStyles(data.styles ?? []);
+        setEventTypes(data.eventTypes ?? []);
+      })
+      .catch(() => {});
+  }, []);
+
+  // City on load: the visitor's own saved choice wins; otherwise IP detection.
   useEffect(() => {
     const saved = getSavedCity();
     if (saved) {
       setCity(saved);
+      cityChosenManually.current = true;
       return;
     }
     const controller = new AbortController();
     fetch("/api/ip-autofill", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (data?.city) setCity(data.city);
+        const detected = data?.matched?.formatted_name ?? data?.city;
+        if (detected && !cityChosenManually.current) setCity(detected);
       })
       .catch(() => {});
     return () => controller.abort();
   }, []);
 
-  // Fetch suggestions from the API
+  // Text-query suggestions: matching dance styles and event types
   useEffect(() => {
-    const searchTerm = activeField === "city" ? city : query;
-    if (!searchTerm || searchTerm.length < 2) {
-      setSuggestions([]);
+    if (activeField !== "query" || query.trim().length < 2) {
+      setTextSuggestions([]);
       return;
     }
+    const q = query.trim().toLowerCase();
+    const styleHits: TextSuggestion[] = styles
+      .filter((s) => s.name.toLowerCase().includes(q))
+      .slice(0, 4)
+      .map((s) => ({ kind: "style", id: s.id, name: s.name }));
+    const typeHits: TextSuggestion[] = eventTypes
+      .filter((t) => t.name.toLowerCase().includes(q))
+      .slice(0, 4)
+      .map((t) => ({ kind: "type", id: t.id, name: t.name }));
+    setTextSuggestions([...typeHits, ...styleHits].slice(0, 6));
+  }, [query, activeField, styles, eventTypes]);
 
+  // City suggestions from 1 letter
+  useEffect(() => {
+    if (activeField !== "city" || city.trim().length < 1) {
+      setCitySuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/places?query=${encodeURIComponent(searchTerm)}`);
+        const res = await fetch(`/api/places?input=${encodeURIComponent(city.trim())}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return setCitySuggestions([]);
         const data = await res.json();
-        if (data.predictions) {
-          const newSuggestions: Suggestion[] = data.predictions.map((p: any) => ({
-            type: p.types?.includes("locality") ? "city" : "category",
-            label: p.structured_formatting?.main_text || p.description,
-            detail: p.structured_formatting?.secondary_text,
-          }));
-          setSuggestions(newSuggestions);
-          setShowSuggestions(true);
-        }
-      } catch (error) {
-        console.error("Error fetching suggestions:", error);
+        setCitySuggestions(data.predictions ?? []);
+      } catch {
+        // aborted or offline
       }
-    }, 300);
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [city, activeField]);
 
-    return () => clearTimeout(timer);
-  }, [query, city, activeField]);
-
-  // Close suggestions on click outside
+  // Close dropdowns on click outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (suggestionsRef.current && !suggestionsRef.current.contains(event.target as Node)) {
-        setShowSuggestions(false);
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setActiveField(null);
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const handleSearch = () => {
-    saveCity(city.trim());
+    if (cityChosenManually.current) saveCity(city.trim());
     const params = new URLSearchParams();
     if (query.trim()) params.append("query", query.trim());
+    if (styleId) params.append("style_id", styleId);
+    if (eventTypeId) params.append("event_type_id", eventTypeId);
     if (city.trim()) params.append("city", city.trim());
     if (date) params.append("date", date);
-
     router.push(`/events?${params.toString()}`);
-    setShowSuggestions(false);
+    setActiveField(null);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      handleSearch();
-    }
+    if (e.key === "Enter") handleSearch();
   };
 
-  const handleSuggestionClick = (suggestion: Suggestion) => {
-    if (suggestion.type === "city") {
-      setCity(suggestion.label);
-      saveCity(suggestion.label);
-    } else {
-      setQuery(suggestion.label);
-    }
-    setShowSuggestions(false);
+  const pickCity = (s: CitySuggestion) => {
+    setCity(s.description);
+    cityChosenManually.current = true;
+    saveCity(s.description);
+    setActiveField(null);
+  };
+
+  const pickTextSuggestion = (s: TextSuggestion) => {
+    if (s.kind === "style") setStyleId(s.id);
+    else setEventTypeId(s.id);
+    setQuery("");
+    setActiveField(null);
   };
 
   const useMyLocation = () => {
@@ -168,10 +211,11 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           const data = await res.json();
           if (data?.city) {
             setCity(data.city);
+            cityChosenManually.current = true;
             saveCity(data.city);
           }
         } catch {
-          // location lookup failed; leave the field as-is
+          // lookup failed; leave the field as-is
         } finally {
           setLocating(false);
         }
@@ -181,14 +225,24 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
     );
   };
 
+  const inputClass = `w-full bg-transparent border-none focus:outline-none text-white placeholder-white/50 ${
+    hero ? "text-base py-3" : "text-sm py-2"
+  }`;
+  const iconClass = `${hero ? "w-5 h-5" : "w-4 h-4"} text-[#C62744] flex-shrink-0`;
+  const selectClass = `bg-transparent border-none focus:outline-none text-white ${
+    hero ? "text-base py-3" : "text-sm py-2"
+  } w-full [&>option]:bg-[#151515] [&>option]:text-white`;
+
   return (
-    <div className="relative w-full max-w-4xl mx-auto">
-      <div className={`flex items-center bg-white/10 backdrop-blur-xl border border-white/20 rounded-full shadow-2xl shadow-black/30 transition-all hover:bg-white/15 hover:border-white/30 ${
-        hero ? "p-2" : "p-1.5"
-      }`}>
-        {/* Search Query */}
-        <div className="flex-1 flex items-center gap-3 px-4 border-r border-white/10">
-          <SearchIcon className={`${hero ? "w-5 h-5" : "w-4 h-4"} text-[#C62744] flex-shrink-0`} />
+    <div ref={containerRef} className="relative w-full max-w-5xl mx-auto">
+      <div
+        className={`flex flex-wrap lg:flex-nowrap items-stretch lg:items-center bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl lg:rounded-full shadow-2xl shadow-black/30 transition-all hover:bg-white/15 hover:border-white/30 ${
+          hero ? "p-2" : "p-1.5"
+        }`}
+      >
+        {/* Text query */}
+        <div className="flex-1 min-w-[160px] flex items-center gap-3 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
+          <SearchIcon className={iconClass} />
           <input
             type="text"
             value={query}
@@ -198,29 +252,60 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
             }}
             onFocus={() => setActiveField("query")}
             onKeyPress={handleKeyPress}
-            placeholder="What are you looking for?"
-            className={`w-full bg-transparent border-none focus:outline-none text-white placeholder-white/50 ${
-              hero ? "text-base py-3" : "text-sm py-2"
-            }`}
+            placeholder="Style, class, festival…"
+            className={inputClass}
           />
         </div>
 
+        {/* Dance style */}
+        <div className="lg:w-40 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
+          <select
+            value={styleId}
+            onChange={(e) => setStyleId(e.target.value)}
+            className={selectClass}
+            aria-label="Dance style"
+          >
+            <option value="">Dance style</option>
+            {styles.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Event type */}
+        <div className="lg:w-36 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
+          <select
+            value={eventTypeId}
+            onChange={(e) => setEventTypeId(e.target.value)}
+            className={selectClass}
+            aria-label="Event type"
+          >
+            <option value="">Event type</option>
+            {eventTypes.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/* City */}
-        <div className="flex-1 flex items-center gap-3 px-4 border-r border-white/10 relative">
-          <MapPinIcon className={`${hero ? "w-5 h-5" : "w-4 h-4"} text-[#C62744] flex-shrink-0`} />
+        <div className="flex-1 min-w-[150px] flex items-center gap-3 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
+          <MapPinIcon className={iconClass} />
           <input
             type="text"
             value={city}
             onChange={(e) => {
               setCity(e.target.value);
+              cityChosenManually.current = true;
               setActiveField("city");
             }}
             onFocus={() => setActiveField("city")}
             onKeyPress={handleKeyPress}
             placeholder="Choose a city"
-            className={`w-full bg-transparent border-none focus:outline-none text-white placeholder-white/50 ${
-              hero ? "text-base py-3" : "text-sm py-2"
-            }`}
+            className={inputClass}
           />
           <button
             type="button"
@@ -230,28 +315,28 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
             aria-label="Use my current location"
             className="flex-shrink-0 text-white/50 hover:text-[#C62744] transition-colors disabled:opacity-40"
           >
-            <NavigationIcon className={`${hero ? "w-4 h-4" : "w-3.5 h-3.5"} ${locating ? "animate-pulse" : ""}`} />
+            <NavigationIcon
+              className={`${hero ? "w-4 h-4" : "w-3.5 h-3.5"} ${locating ? "animate-pulse" : ""}`}
+            />
           </button>
         </div>
 
         {/* Date */}
-        <div className="hidden md:flex flex-1 items-center gap-3 px-4">
-          <CalendarIcon className={`${hero ? "w-5 h-5" : "w-4 h-4"} text-[#C62744] flex-shrink-0`} />
+        <div className="hidden md:flex lg:w-40 items-center gap-3 px-4">
+          <CalendarIcon className={iconClass} />
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             onKeyPress={handleKeyPress}
-            className={`w-full bg-transparent border-none focus:outline-none text-white placeholder-white/50 [color-scheme:dark] ${
-              hero ? "text-base py-3" : "text-sm py-2"
-            }`}
+            className={`${inputClass} [color-scheme:dark]`}
           />
         </div>
 
-        {/* Search Button */}
+        {/* Search */}
         <button
           onClick={handleSearch}
-          className={`bg-[#C62744] hover:bg-[#a01f38] text-white rounded-full font-semibold transition-all hover:scale-105 shadow-lg shadow-[#C62744]/50 ${
+          className={`bg-[#C62744] hover:bg-[#a01f38] text-white rounded-full font-semibold transition-all hover:scale-105 shadow-lg shadow-[#C62744]/50 m-1 ${
             hero ? "px-8 py-3 text-base" : "px-6 py-2 text-sm"
           }`}
         >
@@ -259,29 +344,36 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </button>
       </div>
 
-      {/* Suggestions Dropdown */}
-      {showSuggestions && suggestions.length > 0 && (
-        <div
-          ref={suggestionsRef}
-          className="absolute top-full left-0 right-0 mt-2 bg-[#151515]/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden z-50"
-        >
-          {suggestions.map((suggestion, index) => (
+      {/* Query suggestions (styles + event types) */}
+      {activeField === "query" && textSuggestions.length > 0 && (
+        <div className="absolute top-full left-0 right-0 mt-2 bg-[#151515]/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden z-50">
+          {textSuggestions.map((s) => (
             <button
-              key={index}
-              onClick={() => handleSuggestionClick(suggestion)}
-              className="w-full px-6 py-4 flex items-start gap-3 hover:bg-white/5 transition-colors text-left border-b border-white/10 last:border-0"
+              key={`${s.kind}-${s.id}`}
+              onClick={() => pickTextSuggestion(s)}
+              className="w-full px-6 py-3.5 flex items-center gap-3 hover:bg-white/5 transition-colors text-left border-b border-white/10 last:border-0"
             >
-              {suggestion.type === "city" ? (
-                <MapPinIcon className="w-4 h-4 text-[#C62744] mt-0.5 flex-shrink-0" />
-              ) : (
-                <SearchIcon className="w-4 h-4 text-[#C62744] mt-0.5 flex-shrink-0" />
-              )}
-              <div className="flex-1 min-w-0">
-                <div className="text-white font-medium truncate">{suggestion.label}</div>
-                {suggestion.detail && (
-                  <div className="text-white/50 text-sm truncate">{suggestion.detail}</div>
-                )}
-              </div>
+              <SearchIcon className="w-4 h-4 text-[#C62744] flex-shrink-0" />
+              <span className="text-white font-medium flex-1 truncate">{s.name}</span>
+              <span className="text-white/40 text-xs uppercase tracking-wide">
+                {s.kind === "style" ? "Style" : "Event type"}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* City suggestions */}
+      {activeField === "city" && citySuggestions.length > 0 && (
+        <div className="absolute top-full left-0 right-0 mt-2 bg-[#151515]/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden z-50">
+          {citySuggestions.map((s, i) => (
+            <button
+              key={`${s.description}-${i}`}
+              onClick={() => pickCity(s)}
+              className="w-full px-6 py-3.5 flex items-center gap-3 hover:bg-white/5 transition-colors text-left border-b border-white/10 last:border-0"
+            >
+              <MapPinIcon className="w-4 h-4 text-[#C62744] flex-shrink-0" />
+              <span className="text-white font-medium truncate">{s.description}</span>
             </button>
           ))}
         </div>

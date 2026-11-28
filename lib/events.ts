@@ -1,6 +1,7 @@
 import { supabaseRead } from "./supabaseRead";
 
 export type EventQuery = {
+  query?: string | null;
   city?: string | null;
   city_id?: string | null;
   style_id?: string | null;
@@ -64,6 +65,11 @@ export async function getEvents(q: EventQuery) {
 
   if (cityId) query = query.eq("city_id", cityId);
   if (typeId) query = query.eq("event_type_id", typeId);
+
+  const text = q.query?.trim();
+  if (text) {
+    query = query.or(`name.ilike.%${text}%,description.ilike.%${text}%`);
+  }
 
   const from = q.from ?? (q.upcomingOnly === false ? null : new Date().toISOString());
   if (from) query = query.gte("start_time", from);
