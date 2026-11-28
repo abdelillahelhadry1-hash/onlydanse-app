@@ -34,7 +34,7 @@ export default async function HomePage() {
     const { data: cityRows } = await supabase
       .from("cities")
       .select("formatted_name")
-      .or(`city_name.ilike.${geo.city},formatted_name.ilike.%${geo.city}%`)
+      .or(`city_name.ilike.${geo.city},formatted_name.ilike.${geo.city}`)
       .limit(1);
     events = await getEvents({ city: geo.city, limit: 12 });
     if (events.length && cityRows?.[0]) cityLabel = cityRows[0].formatted_name;
