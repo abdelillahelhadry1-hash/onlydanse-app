@@ -5,6 +5,7 @@ import { extractEventsFromHtml, extractEventsFromIcs, type ExtractedEvent } from
 import { findDuplicateEvent, backfillEvent } from "./dedupe";
 import { detectStyleSlugs, detectTypeSlug, isBlockedEvent, isDanceEvent } from "./taxonomy";
 import { eventInCity } from "./locality";
+import { makeEventCityResolver } from "./eventCity";
 import { fetchTicketmasterEvents, isTicketmasterSource } from "./ticketmaster";
 import { safeFetchText } from "@/lib/ssrf";
 
@@ -136,7 +137,7 @@ async function resolveOrganizerId(
 
 async function upsertEvent(
   supabase: any,
-  cityId: string,
+  resolveCityId: (e: ExtractedEvent) => Promise<string>,
   e: ExtractedEvent,
   sourceUrl: string,
   typeIds: Map<string, string>,
@@ -144,6 +145,10 @@ async function upsertEvent(
 ) {
   const externalUrl = e.url ?? `${sourceUrl}#${encodeURIComponent(e.name)}-${e.start}`;
   const typeSlug = detectTypeSlug(e.name, e.description);
+
+  // A source covers a whole area; the event itself belongs to its own city
+  // (see eventCity.ts). Metro search then groups it back under the hub city.
+  const cityId = await resolveCityId(e);
 
   const [venueId, organizerId] = await Promise.all([
     resolveVenueId(supabase, cityId, e),
@@ -233,9 +238,15 @@ export async function ingestSource(
   if (isTicketmasterSource(source.url)) {
     const { data: geo } = await supabase
       .from("cities")
-      .select("lat, lng")
+      .select("city_name, lat, lng")
       .eq("id", source.city_id)
       .maybeSingle();
+    const resolveCityId = makeEventCityResolver(supabase, {
+      id: source.city_id,
+      city_name: geo?.city_name ?? "",
+      lat: geo?.lat ?? null,
+      lng: geo?.lng ?? null,
+    });
     const now = new Date();
     const extracted = (await fetchTicketmasterEvents(geo ?? {})).filter(
       (e) => new Date(e.end ?? e.start) >= now
@@ -251,7 +262,7 @@ export async function ingestSource(
         skipped++;
         continue;
       }
-      const r = await upsertEvent(supabase, source.city_id, e, source.url, typeIds, styleIds);
+      const r = await upsertEvent(supabase, resolveCityId, e, source.url, typeIds, styleIds);
       if (r.deduped) deduped++;
       else if (r.ok) inserted++;
       else failed++;
@@ -285,6 +296,12 @@ export async function ingestSource(
     .select("city_name, lat, lng")
     .eq("id", source.city_id)
     .maybeSingle();
+  const resolveCityId = makeEventCityResolver(supabase, {
+    id: source.city_id,
+    city_name: cityRow?.city_name ?? "",
+    lat: cityRow?.lat ?? null,
+    lng: cityRow?.lng ?? null,
+  });
   const inArea = extracted.filter((e) =>
     eventInCity(e, cityRow ?? { city_name: "" }, source.url)
   );
@@ -304,7 +321,7 @@ export async function ingestSource(
       skipped++;
       continue;
     }
-    const r = await upsertEvent(supabase, source.city_id, e, source.url, typeIds, styleIds);
+    const r = await upsertEvent(supabase, resolveCityId, e, source.url, typeIds, styleIds);
     if (r.deduped) deduped++;
     else if (r.ok) inserted++;
     else failed++;
