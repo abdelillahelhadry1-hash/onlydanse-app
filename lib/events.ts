@@ -28,21 +28,10 @@ export async function resolveCityId(city: string): Promise<string | null> {
   const clean = city.trim();
   if (!clean) return null;
 
-  // Exact (case-insensitive) match on the short or formatted name first:
-  // a bare substring search can pick "Porto Alegre" over "Porto".
-  const { data: exact } = await supabase
-    .from("cities")
-    .select("id")
-    .or(`city_name.ilike.${clean},formatted_name.ilike.${clean}`)
-    .limit(1);
-  if (exact?.[0]) return exact[0].id;
-
-  const { data } = await supabase
-    .from("cities")
-    .select("id")
-    .ilike("formatted_name", `%${clean}%`)
-    .limit(1);
-
+  // Exact > prefix > fuzzy/alias match (typo-tolerant, multilingual) against
+  // the curated cities table. Exact matches rank first, so a bare "Porto"
+  // never resolves to "Porto Alegre".
+  const { data } = await supabase.rpc("find_city", { p_query: clean, p_limit: 1 });
   return data?.[0]?.id ?? null;
 }
 

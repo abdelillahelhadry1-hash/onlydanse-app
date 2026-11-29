@@ -17,11 +17,26 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function candidateUrls(city: { city_name: string; country_name: string | null }): string[] {
+function candidateUrls(city: {
+  city_name: string;
+  country_name: string | null;
+  state_code?: string | null;
+}): string[] {
   const country = slugify(city.country_name ?? "");
   const citySlug = slugify(city.city_name);
   if (!country || !citySlug) return [];
-  return [`https://www.eventbrite.com/d/${country}--${citySlug}/dance-events/`];
+  const urls: string[] = [];
+  // US Eventbrite directories are keyed by state, not country:
+  // /d/usa--san-diego/ 301s to /d/ca--san-diego/. Go straight there.
+  const state = city.state_code?.trim().toLowerCase();
+  if (country === "united-states" && state) {
+    urls.push(`https://www.eventbrite.com/d/${state}--${citySlug}/dance-events/`);
+  }
+  urls.push(`https://www.eventbrite.com/d/${country}--${citySlug}/dance-events/`);
+  // allevents.in city pages carry schema.org Event JSON-LD and robots-allow
+  // these listing URLs.
+  urls.push(`https://allevents.in/${citySlug}/dance`);
+  return urls;
 }
 
 // Returns the city's enabled sources, creating them on first request.
@@ -30,7 +45,8 @@ function candidateUrls(city: { city_name: string; country_name: string | null })
 // it for 7 days.
 export async function ensureSourcesForCity(
   supabase: any,
-  city: { id: string; city_name: string; country_name: string | null }
+  city: { id: string; city_name: string; country_name: string | null; state_code?: string | null },
+  opts: { force?: boolean } = {}
 ): Promise<{ id: string; url: string; city_id: string }[]> {
   const { data: existing } = await supabase
     .from("event_sources")
@@ -40,9 +56,12 @@ export async function ensureSourcesForCity(
   const enabled = (existing ?? []).filter((s: any) => s.enabled);
   if (enabled.length > 0) return enabled;
 
-  // Back off a city whose candidates recently failed (max one retry / 7 days).
+  // Back off a city whose candidates recently failed (max one retry / 7
+  // days). A user-triggered crawl (force) skips the backoff: a person is
+  // waiting on the result right now.
   const any = (existing ?? [])[0];
   if (
+    !opts.force &&
     any?.last_attempted_at &&
     new Date(any.last_attempted_at) > new Date(Date.now() - 7 * 86400000) &&
     (any.fail_count ?? 0) >= 1
@@ -90,7 +109,7 @@ export async function citiesSearchedRecently(supabase: any, days = 7) {
   if (ids.length === 0) return [];
   const { data: cities } = await supabase
     .from("cities")
-    .select("id, city_name, country_name")
+    .select("id, city_name, country_name, state_code")
     .in("id", ids);
   return cities ?? [];
 }

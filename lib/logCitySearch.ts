@@ -1,4 +1,5 @@
 import { supabaseRead } from "./supabaseRead";
+import { findCity } from "./cities";
 
 // Records that someone searched for a city. The daily ingest job refreshes
 // sources for recently searched cities, so this is what tells the crawler
@@ -8,12 +9,7 @@ export async function logCitySearch(cityName: string | null | undefined) {
   if (!name) return;
   try {
     const supabase = supabaseRead();
-    const { data: city } = await supabase
-      .from("cities")
-      .select("id")
-      .ilike("city_name", `${name}%`)
-      .limit(1)
-      .maybeSingle();
+    const city = await findCity(supabase, name.split(",")[0].trim());
     if (!city) return;
     await supabase.from("city_searches").insert({ city_id: city.id });
   } catch {
