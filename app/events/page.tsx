@@ -38,14 +38,19 @@ export default async function EventsPage({
   const dayFrom = date ? `${date}T00:00:00` : null;
   const dayTo = date ? `${date}T23:59:59` : null;
 
-  const events = await getEvents({
+  const filters = {
     query: query ?? null,
     style_id: style_id ?? null,
     event_type_id: event_type_id ?? null,
     city: city ?? null,
-    from: from ?? dayFrom,
-    to: to ?? dayTo,
-  });
+  };
+  const inRange = await getEvents({ ...filters, from: from ?? dayFrom, to: to ?? dayTo });
+  // Nothing in the chosen dates (the default is "this week"): show the
+  // city's next upcoming events instead of a dead end, clearly labelled.
+  const hadRange = !!(from || to || date);
+  const later = inRange.length === 0 && hadRange && city ? await getEvents({ ...filters, from: null, to: null }) : [];
+  const widened = later.length > 0;
+  const events = widened ? later : inRange;
 
   let styleName: string | null = null;
   if (style_id) {
@@ -73,6 +78,12 @@ export default async function EventsPage({
       </p>
 
       {city && <CrawlTrigger key={city.toLowerCase()} city={city} count={events.length} />}
+
+      {widened && city && (
+        <p className="mt-4 rounded-xl border border-white/10 bg-[#14141F] px-4 py-3 text-sm text-zinc-300">
+          {translate(lang, "ev_widened", { city: city.trim().replace(/\b\w/g, (c) => c.toUpperCase()) })}
+        </p>
+      )}
 
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
