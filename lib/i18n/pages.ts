@@ -9,6 +9,8 @@ import { PAGE_DICTS_AUTH } from "./pages-auth";
 import { PAGE_DICTS_MISC } from "./pages-misc";
 import { PAGE_DICTS_DASH } from "./pages-dash";
 import { PAGE_DICTS_ORG } from "./pages-organizer";
+import { PAGE_DICTS_LEGAL_TERMS } from "./pages-legal-terms";
+import { PAGE_DICTS_LEGAL_PRIV } from "./pages-legal-priv";
 
 const en: Record<string, string> = {
   ev_style_events: "{style} events",
@@ -384,5 +386,11 @@ for (const [l, d] of Object.entries(PAGE_DICTS_DASH)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
 for (const [l, d] of Object.entries(PAGE_DICTS_ORG)) {
+  PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
+}
+for (const [l, d] of Object.entries(PAGE_DICTS_LEGAL_TERMS)) {
+  PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
+}
+for (const [l, d] of Object.entries(PAGE_DICTS_LEGAL_PRIV)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
