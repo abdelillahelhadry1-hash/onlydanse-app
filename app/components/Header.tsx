@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import TabLink from "./TabLink";
 import LanguagePicker from "./LanguagePicker";
 import { useLang } from "./LangProvider";
 
@@ -89,10 +90,10 @@ export default function Header() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-400">
-            <Link href="/events" className="hover:text-white transition-colors">{t("nav_events")}</Link>
-            <Link href="/classes" className="hover:text-white transition-colors">{t("nav_classes")}</Link>
-            <Link href="/festivals" className="hover:text-white transition-colors">{t("nav_festivals")}</Link>
-            <Link href="/studios" className="hover:text-white transition-colors">{t("nav_studios")}</Link>
+            <TabLink href="/events" className="hover:text-white transition-colors">{t("nav_events")}</TabLink>
+            <TabLink href="/classes" className="hover:text-white transition-colors">{t("nav_classes")}</TabLink>
+            <TabLink href="/festivals" className="hover:text-white transition-colors">{t("nav_festivals")}</TabLink>
+            <TabLink href="/studios" className="hover:text-white transition-colors">{t("nav_studios")}</TabLink>
             {loggedIn && (
               <Link href="/dashboard" className="hover:text-white transition-colors">{t("nav_dashboard")}</Link>
             )}
