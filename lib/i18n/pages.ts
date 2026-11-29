@@ -6,6 +6,7 @@ import { PAGE_DICTS_ZH_JA } from "./pages-zh-ja";
 import { PAGE_DICTS_KO_DE } from "./pages-ko-de";
 import { PAGE_DICTS_EXTRA } from "./pages-extra";
 import { PAGE_DICTS_AUTH } from "./pages-auth";
+import { PAGE_DICTS_MISC } from "./pages-misc";
 
 const en: Record<string, string> = {
   ev_style_events: "{style} events",
@@ -372,5 +373,8 @@ for (const [l, d] of Object.entries(PAGE_DICTS_EXTRA)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
 for (const [l, d] of Object.entries(PAGE_DICTS_AUTH)) {
+  PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
+}
+for (const [l, d] of Object.entries(PAGE_DICTS_MISC)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
