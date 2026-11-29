@@ -67,7 +67,7 @@ export default function Step2Settings() {
         <input
           value={timezone}
           onChange={(e) => setTimezone(e.target.value)}
-          className="w-full p-3 border rounded mt-1"
+          className="w-full p-3 border rounded mt-1 bg-transparent"
         />
       </label>
 
@@ -76,7 +76,7 @@ export default function Step2Settings() {
         <input
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
-          className="w-full p-3 border rounded mt-1"
+          className="w-full p-3 border rounded mt-1 bg-transparent"
         />
       </label>
 
