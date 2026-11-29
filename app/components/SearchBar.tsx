@@ -244,7 +244,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   } w-full [&>option]:bg-[#151515] [&>option]:text-white`;
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-5xl mx-auto">
+    <div ref={containerRef} className="relative w-full max-w-6xl mx-auto">
       <div
         className={`flex flex-wrap lg:flex-nowrap items-stretch lg:items-center bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl lg:rounded-full shadow-2xl shadow-black/30 transition-all hover:bg-white/15 hover:border-white/30 ${
           hero ? "p-2" : "p-1.5"
@@ -268,7 +268,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </div>
 
         {/* Dance style */}
-        <div className="lg:w-36 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
+        <div className="lg:w-36 flex-shrink-0 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
           <select
             value={styleId}
             onChange={(e) => setStyleId(e.target.value)}
@@ -285,7 +285,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </div>
 
         {/* Event type */}
-        <div className="lg:w-32 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
+        <div className="lg:w-32 flex-shrink-0 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
           <select
             value={eventTypeId}
             onChange={(e) => setEventTypeId(e.target.value)}
@@ -337,7 +337,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </div>
 
         {/* Date */}
-        <div className="hidden xl:flex xl:w-36 items-center gap-3 px-4">
+        <div className="flex w-full lg:w-40 flex-shrink-0 items-center gap-3 px-4 border-t lg:border-t-0 border-white/10">
           <CalendarIcon className={iconClass} />
           <input
             type="date"
@@ -351,7 +351,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         {/* Search */}
         <button
           onClick={handleSearch}
-          className={`bg-[#C62744] hover:bg-[#a01f38] text-white rounded-full font-semibold transition-all hover:scale-105 shadow-lg shadow-[#C62744]/50 m-1 ${
+          className={`flex-shrink-0 bg-[#C62744] hover:bg-[#a01f38] text-white rounded-full font-semibold transition-all hover:scale-105 shadow-lg shadow-[#C62744]/50 m-1 ${
             hero ? "px-8 py-3 text-base" : "px-6 py-2 text-sm"
           }`}
         >
