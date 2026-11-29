@@ -312,7 +312,12 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
               cityChosenManually.current = true;
               setActiveField("city");
             }}
-            onFocus={() => setActiveField("city")}
+            onFocus={(e) => {
+              setActiveField("city");
+              // Select the detected/saved city so typing replaces it directly,
+              // no manual deleting needed.
+              e.currentTarget.select();
+            }}
             onKeyPress={handleKeyPress}
             placeholder="Choose a city"
             className={inputClass}
