@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 import LayoutClient from "@/app/components/LayoutClient";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "OnlyDanse | Find dance events, classes and festivals",
   description:
     "Discover salsa, bachata, kizomba and more: dance classes, socials, workshops and festivals in your city.",

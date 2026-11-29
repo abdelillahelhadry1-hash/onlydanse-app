@@ -4,8 +4,11 @@ export const revalidate = 0;
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getEventById, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
+import { sourceCredit } from "@/lib/sourceCredit";
+import { SITE_URL } from "@/lib/site";
 import EventPrice from "@/app/components/EventPrice";
 import ReportButton from "@/app/components/ReportButton";
+import SaveEventButton from "@/app/components/SaveEventButton";
 
 export async function generateMetadata(props: {
   params: { id: string };
@@ -14,9 +17,32 @@ export async function generateMetadata(props: {
   if (!event) {
     return { title: "Event not found | OnlyDanse" };
   }
+  const city = event.cities?.formatted_name ?? null;
+  const when = formatEventDate(event.start_time, event.cities?.timezone);
+  const title = `${event.name}${city ? ` in ${city}` : ""} | OnlyDanse`;
+  const description =
+    event.description?.slice(0, 160) ??
+    [event.name, city, when].filter(Boolean).join(" · ");
+  const image = event.event_images?.[0]?.image_url ?? null;
+  const canonical = `${SITE_URL}/events/${event.id}`;
   return {
-    title: `${event.name} | OnlyDanse`,
-    description: event.description?.slice(0, 160) ?? "",
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: "OnlyDanse",
+      type: "website",
+      ...(image ? { images: [{ url: image }] } : {}),
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
   };
 }
 
@@ -47,9 +73,54 @@ export default async function EventDetailPage({
   const heroImage = images[0] ?? null;
   const styles = eventStyles(event);
   const price = formatEventPrice(event);
+  const credit = sourceCredit(event.external_url);
+
+  const jsonLd: Record<string, any> = {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: event.name,
+    startDate: event.start_time,
+    url: `${SITE_URL}/events/${event.id}`,
+    ...(event.end_time ? { endDate: event.end_time } : {}),
+    ...(event.description ? { description: event.description.slice(0, 500) } : {}),
+    ...(images.length ? { image: images } : {}),
+    ...(event.external_url ? { sameAs: event.external_url } : {}),
+    location: {
+      "@type": "Place",
+      name: event.venues?.name ?? event.cities?.formatted_name ?? "TBA",
+      ...(event.venues?.address ? { address: event.venues.address } : {}),
+      ...(event.venues?.lat != null && event.venues?.lng != null
+        ? {
+            geo: {
+              "@type": "GeoCoordinates",
+              latitude: event.venues.lat,
+              longitude: event.venues.lng,
+            },
+          }
+        : {}),
+    },
+    ...(event.organizers?.name
+      ? { organizer: { "@type": "Organization", name: event.organizers.name } }
+      : {}),
+    ...(price
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: event.price_max ?? event.price_min ?? 0,
+            priceCurrency: event.currency ?? "EUR",
+            availability: "https://schema.org/InStock",
+            ...(event.external_url ? { url: event.external_url } : {}),
+          },
+        }
+      : {}),
+  };
 
   return (
     <div className="pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="max-w-3xl mx-auto px-4 pt-6">
         <Link href="/events" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">
           ← Back to events
@@ -57,13 +128,14 @@ export default async function EventDetailPage({
       </div>
 
       <div
-        className="mt-4 w-full h-72 bg-cover bg-center flex items-end"
+        className="relative mt-4 w-full h-72 bg-cover bg-center flex items-end"
         style={{
           backgroundImage: heroImage
             ? `url(${heroImage})`
             : "linear-gradient(to bottom right, #d946ef55, #f59e0b44)",
         }}
       >
+        <SaveEventButton eventId={event.id} />
         <div className="w-full bg-gradient-to-t from-black/80 to-transparent px-4 py-8">
           <div className="max-w-3xl mx-auto">
             <h1 className="text-2xl sm:text-3xl font-bold text-white">{event.name}</h1>
@@ -124,14 +196,20 @@ export default async function EventDetailPage({
               <EventPrice event={event} />
             </p>
           )}
+          {credit && (
+            <p className="text-zinc-500 text-xs pt-1 border-t border-white/5">
+              Source: {credit.name}
+              {credit.license ? ` · Content licensed ${credit.license}` : ""}
+            </p>
+          )}
           {event.external_url && (
             <a
               href={event.external_url}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="mt-2 inline-block rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-6 py-2.5 text-sm font-bold text-white hover:opacity-90 transition"
             >
-              Visit event page →
+              Get tickets / View original →
             </a>
           )}
         </div>
