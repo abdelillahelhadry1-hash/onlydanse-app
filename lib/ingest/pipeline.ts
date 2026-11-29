@@ -3,22 +3,20 @@
 
 import { extractEventsFromHtml, extractEventsFromIcs, type ExtractedEvent } from "./extract";
 import { detectStyleSlugs, detectTypeSlug, isDanceEvent } from "./taxonomy";
+import { safeFetchText } from "@/lib/ssrf";
 
+// Every server-side fetch goes through safeFetchText: public IPs only
+// (checked per connection and per redirect hop), http/https on standard
+// ports, 10s timeout, 5MB cap, at most 3 redirects.
 export async function fetchPage(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, {
-      headers: {
-        "user-agent":
-          "Mozilla/5.0 (compatible; OnlyDanseBot/1.0; +https://onlydanse.com)",
-        accept: "text/html,application/xhtml+xml",
-      },
-      signal: AbortSignal.timeout(15000),
-      redirect: "follow",
+    return await safeFetchText(url, {
+      "user-agent":
+        "Mozilla/5.0 (compatible; OnlyDanseBot/1.0; +https://onlydanse.com)",
+      accept: "text/html,application/xhtml+xml,text/calendar,text/plain;q=0.8,*/*;q=0.5",
     });
-    if (!res.ok) return null;
-    return await res.text();
   } catch {
-    return null;
+    return null; // includes SsrfBlock: a blocked target is a failed fetch here
   }
 }
 

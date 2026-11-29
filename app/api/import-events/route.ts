@@ -1,10 +1,43 @@
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 export const maxDuration = 30;
 
 import { NextResponse } from "next/server";
 import { supabaseServerClient } from "@/lib/supabaseServer";
-import { fetchPage } from "@/lib/ingest/pipeline";
+import { safeFetchText, SsrfBlock } from "@/lib/ssrf";
 import { extractEventsFromHtml, extractEventsFromIcs } from "@/lib/ingest/extract";
+
+const IMPORT_HEADERS = {
+  "user-agent": "Mozilla/5.0 (compatible; OnlyDanseBot/1.0; +https://onlydanse.com)",
+  accept: "text/html,application/xhtml+xml,text/calendar,text/plain;q=0.8,*/*;q=0.5",
+};
+
+// Like fetchPage but keeps the SSRF distinction so the organizer gets a
+// clear answer instead of a generic failure for a disallowed target.
+async function importFetch(url: string): Promise<{ text: string | null; blocked: boolean }> {
+  try {
+    return { text: await safeFetchText(url, IMPORT_HEADERS), blocked: false };
+  } catch (e) {
+    if (e instanceof SsrfBlock) return { text: null, blocked: true };
+    return { text: null, blocked: false };
+  }
+}
+
+// Per-user rate limit (best effort: in-memory, per serverless instance).
+const RATE_LIMIT = 20; // imports per hour per organizer
+const hits = new Map<string, number[]>();
+function rateLimited(userId: string): boolean {
+  const now = Date.now();
+  const windowStart = now - 60 * 60 * 1000;
+  const list = (hits.get(userId) ?? []).filter((t) => t > windowStart);
+  if (list.length >= RATE_LIMIT) {
+    hits.set(userId, list);
+    return true;
+  }
+  list.push(now);
+  hits.set(userId, list);
+  return false;
+}
 
 // Organizer "import from a link": fetch a public page or iCal feed the
 // organizer gives us (their own site, a public festival page, a calendar
@@ -52,6 +85,22 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "sign in required" }, { status: 401 });
 
+  // Organizers only: this endpoint fetches arbitrary organizer-supplied URLs
+  // (hardened against SSRF in lib/ssrf.ts), so it is not open to every
+  // signed-in user.
+  const { data: roles } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id);
+  const isOrganizer = (roles ?? []).some((r: any) => r.role === "organizer");
+  if (!isOrganizer) {
+    return NextResponse.json({ error: "organizer role required" }, { status: 403 });
+  }
+
+  if (rateLimited(user.id)) {
+    return NextResponse.json({ error: "rate limited, try again later" }, { status: 429 });
+  }
+
   let body: { url?: string };
   try {
     body = await req.json();
@@ -67,15 +116,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid url" }, { status: 400 });
   }
 
-  const robotsTxt = await fetchPage(`${url.origin}/robots.txt`);
-  if (!robotsAllow(robotsTxt, url.pathname)) {
+  const robots = await importFetch(`${url.origin}/robots.txt`);
+  if (robots.blocked) {
+    return NextResponse.json({ status: "blocked_target", events: [] });
+  }
+  if (!robotsAllow(robots.text, url.pathname)) {
     return NextResponse.json({
       status: "blocked_by_robots",
       events: [],
     });
   }
 
-  const html = await fetchPage(url.toString());
+  const page = await importFetch(url.toString());
+  if (page.blocked) {
+    return NextResponse.json({ status: "blocked_target", events: [] });
+  }
+  const html = page.text;
   if (!html) {
     return NextResponse.json({ status: "fetch_failed", events: [] });
   }
