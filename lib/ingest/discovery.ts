@@ -1,0 +1,234 @@
+// Studio-website discovery: when the known platforms have no events for a
+// city, search the web for the city's own dance-scene sites (studios,
+// organizers, local calendars) and register the ones that publish structured
+// events (schema.org JSON-LD) or an iCal feed as regular sources. They then
+// flow through the same validate / enable / back-off machinery as every
+// other source and get refreshed by the daily crawl.
+//
+// Gated on TAVILY_API_KEY (Tavily free tier, 1,000 searches/month, no card).
+// Without the key the whole step is inert, exactly like the Ticketmaster
+// source.
+//
+// Only public pages are read, one or two per domain, robots.txt honored.
+
+import { extractEventsFromHtml, extractEventsFromIcs } from "./extract";
+import { robotsAllow } from "./robots";
+import { safeFetchText } from "@/lib/ssrf";
+
+const TAVILY_ENDPOINT = "https://api.tavily.com/search";
+const ATTEMPT_MARKER_PREFIX = "discovery:";
+const RETRY_AFTER_MS = 30 * 86400000; // one discovery attempt per city per 30 days
+const MAX_DOMAINS = 8;
+const MAX_PAGES_PER_DOMAIN = 2;
+
+export function tavilyConfigured(): boolean {
+  return !!process.env.TAVILY_API_KEY;
+}
+
+const QUERY_STYLES = ["salsa", "bachata", "kizomba", "zouk", "swing", "tango"];
+
+// Platforms we already ingest first-party, sites that disallow automated
+// reading, and noise domains that never carry a studio's own schedule.
+const SKIP_DOMAINS = [
+  "eventbrite.com",
+  "allevents.in",
+  "sabaki.dance",
+  "socialmap.dance",
+  "socialdance.info",
+  "ticketmaster.com",
+  "facebook.com",
+  "instagram.com",
+  "meetup.com",
+  "ra.co",
+  "10times.com",
+  "shotgun.live",
+  "latindancecalendar.com",
+  "songkick.com",
+  "bandsintown.com",
+  "skiddle.com",
+  "dice.fm",
+  "feverup.com",
+  "eventfrog.ch",
+  "seatgeek.com",
+  "posh.vip",
+  "youtube.com",
+  "vimeo.com",
+  "tripadvisor.com",
+  "tripadvisor.co.uk",
+  "yelp.com",
+  "reddit.com",
+  "quora.com",
+  "pinterest.com",
+  "twitter.com",
+  "x.com",
+  "linkedin.com",
+  "tiktok.com",
+  "wikipedia.org",
+  "google.com",
+  "bing.com",
+  "duckduckgo.com",
+  "apple.com",
+  "spotify.com",
+  "onlydanse.com",
+];
+
+const FETCH_HEADERS = {
+  "user-agent": "OnlyDanseBot/1.0 (+https://onlydanse.com)",
+  accept: "text/html,application/xhtml+xml,text/calendar,text/plain;q=0.8,*/*;q=0.5",
+};
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).host.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
+function skipDomain(host: string): boolean {
+  return SKIP_DOMAINS.some((d) => host === d || host.endsWith("." + d));
+}
+
+async function fetchText(url: string): Promise<string | null> {
+  try {
+    return await safeFetchText(url, FETCH_HEADERS);
+  } catch {
+    return null;
+  }
+}
+
+async function tavilySearch(query: string): Promise<string[]> {
+  const key = process.env.TAVILY_API_KEY;
+  if (!key) return [];
+  try {
+    const res = await fetch(TAVILY_ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        api_key: key,
+        query,
+        max_results: 10,
+        search_depth: "basic",
+      }),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const results = data?.results ?? [];
+    return results.map((r: any) => r?.url).filter((u: any) => typeof u === "string");
+  } catch {
+    return [];
+  }
+}
+
+function hasFutureEvent(events: { start: string; end: string | null }[]): boolean {
+  const now = new Date();
+  return events.some((e) => new Date(e.end ?? e.start) >= now);
+}
+
+// A page wins when it carries at least one future event in JSON-LD, or links
+// to a valid iCal feed with at least one future event.
+async function validatePage(pageUrl: string, robots: string | null): Promise<string | null> {
+  let path = "/";
+  try {
+    path = new URL(pageUrl).pathname;
+  } catch {
+    return null;
+  }
+  if (!robotsAllow(robots, path)) return null;
+
+  const html = await fetchText(pageUrl);
+  if (!html) return null;
+
+  const isIcs = /\.ics($|\?)/i.test(path) || html.trimStart().startsWith("BEGIN:VCALENDAR");
+  if (isIcs) {
+    return hasFutureEvent(extractEventsFromIcs(html, pageUrl)) ? pageUrl : null;
+  }
+  if (hasFutureEvent(extractEventsFromHtml(html, pageUrl))) return pageUrl;
+
+  const icsHref = html.match(/href=["']([^"']+\.ics(?:\?[^"']*)?)["']/i)?.[1];
+  if (icsHref) {
+    let abs: string | null = null;
+    try {
+      abs = new URL(icsHref, pageUrl).toString();
+    } catch {
+      abs = null;
+    }
+    if (abs && robotsAllow(robots, new URL(abs).pathname)) {
+      const ics = await fetchText(abs);
+      if (ics?.trimStart().startsWith("BEGIN:VCALENDAR") && hasFutureEvent(extractEventsFromIcs(ics, abs))) {
+        return abs;
+      }
+    }
+  }
+  return null;
+}
+
+// Runs after the platform candidates yielded nothing for a city. Registers
+// winners as enabled sources and records a marker row so a city is not
+// re-searched for 30 days.
+export async function discoverSourcesForCity(
+  supabase: any,
+  city: { id: string; city_name: string; country_name: string | null }
+): Promise<{ id: string; url: string; city_id: string }[]> {
+  if (!tavilyConfigured()) return [];
+
+  const markerUrl = `${ATTEMPT_MARKER_PREFIX}${city.id}`;
+  const { data: marker } = await supabase
+    .from("event_sources")
+    .select("last_attempted_at")
+    .eq("url", markerUrl)
+    .maybeSingle();
+  if (
+    marker?.last_attempted_at &&
+    new Date(marker.last_attempted_at) > new Date(Date.now() - RETRY_AFTER_MS)
+  ) {
+    return [];
+  }
+
+  const queries = QUERY_STYLES.map((s) => `${city.city_name} ${s} dance classes events`);
+  const urls: string[] = [];
+  for (const q of queries) {
+    urls.push(...(await tavilySearch(q)));
+    // Stay well under the free tier rate limit.
+    await new Promise((r) => setTimeout(r, 1100));
+  }
+
+  const byDomain = new Map<string, string[]>();
+  for (const u of urls) {
+    const h = hostOf(u);
+    if (!h || skipDomain(h)) continue;
+    const arr = byDomain.get(h);
+    if (arr) {
+      if (arr.length < MAX_PAGES_PER_DOMAIN && !arr.includes(u)) arr.push(u);
+    } else if (byDomain.size < MAX_DOMAINS) {
+      byDomain.set(h, [u]);
+    }
+  }
+
+  const found: { id: string; url: string; city_id: string }[] = [];
+  const nowIso = new Date().toISOString();
+  for (const [host, pages] of byDomain) {
+    const robots = await fetchText(`https://${host}/robots.txt`);
+    let winner: string | null = null;
+    for (const page of pages) {
+      winner = await validatePage(page, robots);
+      if (winner) break;
+    }
+    if (!winner) continue;
+    const { data: row, error } = await supabase
+      .from("event_sources")
+      .upsert(
+        { url: winner, city_id: city.id, enabled: true, last_attempted_at: nowIso, fail_count: 0 },
+        { onConflict: "url" }
+      )
+      .select("id, url, city_id")
+      .single();
+    if (row && !error) found.push(row);
+  }
+
+  await supabase.from("event_sources").upsert(
+    { url: markerUrl, city_id: city.id, enabled: false, last_attempted_at: nowIso, fail_count: 0 },
+    { onConflict: "url" }
+  );
+  return found;
+}

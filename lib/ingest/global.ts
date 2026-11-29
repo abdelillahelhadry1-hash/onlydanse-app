@@ -10,6 +10,7 @@
 
 import type { ExtractedEvent } from "./extract";
 import { safeFetchText } from "@/lib/ssrf";
+import { EventDedupeIndex } from "./dedupe";
 
 type RawFestival = ExtractedEvent & {
   cityName: string | null;
@@ -173,6 +174,7 @@ export type GlobalIngestResult = {
   found: number;
   upserted: number;
   cities_created: number;
+  deduped?: number;
   failed?: number;
 };
 
@@ -292,9 +294,34 @@ export async function ingestGlobalFestivals(
       })
       .filter(Boolean) as any[];
 
-    for (let i = 0; i < rows.length; i += 100) {
+    // Cross-source dedupe: same city + same UTC day + matching normalized
+    // name means another source (or this feed itself) already listed the
+    // event; the first listing wins.
+    const idx = new EventDedupeIndex();
+    const rowCityIds = [...new Set(rows.map((r: any) => r.city_id))] as string[];
+    const cutoff = new Date(Date.now() - 90 * 86400000).toISOString();
+    for (let i = 0; i < rowCityIds.length; i += 50) {
+      const { data: existing } = await supabase
+        .from("events")
+        .select("name, start_time, city_id")
+        .in("city_id", rowCityIds.slice(i, i + 50))
+        .gte("start_time", cutoff)
+        .limit(5000);
+      for (const ev of existing ?? []) idx.add(ev.city_id, ev.start_time, ev.name);
+    }
+    const keptRows: any[] = [];
+    for (const r of rows) {
+      if (idx.has(r.city_id, r.start_time, r.name)) {
+        result.deduped = (result.deduped ?? 0) + 1;
+        continue;
+      }
+      idx.add(r.city_id, r.start_time, r.name);
+      keptRows.push(r);
+    }
+
+    for (let i = 0; i < keptRows.length; i += 100) {
       if (Date.now() > deadlineMs) break;
-      const chunk = rows.slice(i, i + 100);
+      const chunk = keptRows.slice(i, i + 100);
       const { data: upserted, error } = await supabase
         .from("events")
         .upsert(

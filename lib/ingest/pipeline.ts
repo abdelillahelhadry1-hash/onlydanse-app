@@ -2,6 +2,7 @@
 // rate-limited on-demand city crawl (/api/crawl-city).
 
 import { extractEventsFromHtml, extractEventsFromIcs, type ExtractedEvent } from "./extract";
+import { findDuplicateEvent, backfillEvent } from "./dedupe";
 import { detectStyleSlugs, detectTypeSlug, isBlockedEvent, isDanceEvent } from "./taxonomy";
 import { fetchTicketmasterEvents, isTicketmasterSource } from "./ticketmaster";
 import { safeFetchText } from "@/lib/ssrf";
@@ -70,6 +71,14 @@ async function upsertEvent(
   const externalUrl = e.url ?? `${sourceUrl}#${encodeURIComponent(e.name)}-${e.start}`;
   const typeSlug = detectTypeSlug(e.name, e.description);
 
+  // Cross-source dedupe: the same real-world event listed by another source
+  // (same city, same UTC day, matching name) wins; backfill what it lacks.
+  const twin = await findDuplicateEvent(supabase, cityId, e.name, e.start, externalUrl);
+  if (twin) {
+    await backfillEvent(supabase, twin.id, e);
+    return { ok: true, deduped: true };
+  }
+
   const { data: event, error } = await supabase
     .from("events")
     .upsert(
@@ -115,6 +124,7 @@ export type IngestResult = {
   fetched: boolean;
   found?: number;
   inserted?: number;
+  deduped?: number;
   skipped_non_dance?: number;
   failed?: number;
 };
@@ -144,6 +154,7 @@ export async function ingestSource(
     if (extracted.length === 0) return { url: source.url, fetched: true, found: 0 };
 
     let inserted = 0;
+    let deduped = 0;
     let failed = 0;
     let skipped = 0;
     for (const e of extracted.slice(0, enrichCap)) {
@@ -152,7 +163,8 @@ export async function ingestSource(
         continue;
       }
       const r = await upsertEvent(supabase, source.city_id, e, source.url, typeIds, styleIds);
-      if (r.ok) inserted++;
+      if (r.deduped) deduped++;
+      else if (r.ok) inserted++;
       else failed++;
     }
     return {
@@ -160,6 +172,7 @@ export async function ingestSource(
       fetched: true,
       found: extracted.length,
       inserted,
+      deduped,
       skipped_non_dance: skipped,
       failed,
     };
@@ -177,6 +190,7 @@ export async function ingestSource(
   ).filter((e) => new Date(e.end ?? e.start) >= now);
 
   let inserted = 0;
+  let deduped = 0;
   let failed = 0;
   let skipped = 0;
   for (const raw of extracted.slice(0, enrichCap)) {
@@ -188,7 +202,8 @@ export async function ingestSource(
       continue;
     }
     const r = await upsertEvent(supabase, source.city_id, e, source.url, typeIds, styleIds);
-    if (r.ok) inserted++;
+    if (r.deduped) deduped++;
+    else if (r.ok) inserted++;
     else failed++;
     await sleep(250);
   }
@@ -198,6 +213,7 @@ export async function ingestSource(
     fetched: true,
     found: extracted.length,
     inserted,
+    deduped,
     skipped_non_dance: skipped,
     failed,
   };
