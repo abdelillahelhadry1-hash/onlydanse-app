@@ -118,12 +118,49 @@ export async function ensureSourcesForCity(
   if (enabled.length >= 3) return enabled;
 
   if (enabled.length > 0) {
-    const { discoverSourcesForCity } = await import("./discovery");
     const g = await supabase
       .from("cities")
       .select("lat, lng")
       .eq("id", city.id)
       .maybeSingle();
+    const cityRef = { city_name: city.city_name, lat: g.data?.lat ?? null, lng: g.data?.lng ?? null };
+
+    // Re-validate candidates that failed a while ago: one empty week or a
+    // transient block must not shelve a working directory forever. Bounded
+    // so a crawl stays within the function time budget.
+    const stale = (existing ?? [])
+      .filter(
+        (s: any) =>
+          !s.enabled &&
+          !s.url.startsWith("discovery:") &&
+          !isTicketmasterSource(s.url) &&
+          (!s.last_attempted_at ||
+            new Date(s.last_attempted_at) < new Date(Date.now() - 7 * 86400000))
+      )
+      .slice(0, 2);
+    for (const s of stale as any[]) {
+      const html = await fetchPage(s.url);
+      const events = html ? extractEventsFromHtml(html, s.url) : [];
+      const ok = events.some((e) => eventInCity(e, cityRef, s.url));
+      const { data: row, error } = await supabase
+        .from("event_sources")
+        .upsert(
+          {
+            url: s.url,
+            city_id: city.id,
+            enabled: ok,
+            last_attempted_at: new Date().toISOString(),
+            fail_count: ok ? 0 : (s.fail_count ?? 0) + 1,
+          },
+          { onConflict: "url" }
+        )
+        .select("id, url, city_id")
+        .single();
+      if (ok && row && !error) enabled.push(row);
+    }
+    if (enabled.length >= 3) return enabled;
+
+    const { discoverSourcesForCity } = await import("./discovery");
     const extra = await discoverSourcesForCity(supabase, {
       ...city,
       lat: g.data?.lat ?? null,
