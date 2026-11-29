@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadTaxonomy, ingestSource } from "@/lib/ingest/pipeline";
 import { ensureSourcesForCity, citiesSearchedRecently } from "@/lib/ingest/sources";
+import { ingestGlobalFestivals } from "@/lib/ingest/global";
 
 // Daily crawl of enabled event sources, plus first-time sourcing for cities
 // people have recently searched for. Called by Vercel Cron; protected with a
@@ -74,11 +75,24 @@ export async function GET(req: Request) {
     }
   }
 
+  // Global festival feeds (socialmap.dance open data, socialdance.info):
+  // worldwide, bulk-mapped to cities, no per-event page fetches.
+  let globalResults: any[] = [];
+  if (Date.now() - started <= BUDGET_MS) {
+    globalResults = await ingestGlobalFestivals(
+      supabase,
+      typeIds,
+      styleIds,
+      started + BUDGET_MS
+    );
+  }
+
   return NextResponse.json({
     ok: true,
     sources: perSource.length,
     deferred,
     new_cities: newCities,
     results: perSource,
+    global: globalResults,
   });
 }
