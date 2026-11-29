@@ -182,7 +182,8 @@ export default function OrganizerDashboard() {
         venue_id: venueId,
         timezone: city.timezone,
         source: "organizer",
-        organizer_id: userId,
+        // organizer_id is a foreign key to the organizers directory (used by
+        // crawled listings), not to auth users — ownership is created_by.
         created_by: userId,
       })
       .select("id")
