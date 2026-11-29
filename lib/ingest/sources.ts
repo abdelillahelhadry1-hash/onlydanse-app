@@ -112,7 +112,25 @@ export async function ensureSourcesForCity(
     if (ok && row && !error) enabled.push(row);
   }
 
-  if (enabled.length > 0) return enabled;
+  // Enough healthy sources: done. Below the bar, keep looking - a city with
+  // one thin directory deserves its local sites too (studio/organizer
+  // schedules, city agendas). Discovery self-limits to one run / city / 30d.
+  if (enabled.length >= 3) return enabled;
+
+  if (enabled.length > 0) {
+    const { discoverSourcesForCity } = await import("./discovery");
+    const g = await supabase
+      .from("cities")
+      .select("lat, lng")
+      .eq("id", city.id)
+      .maybeSingle();
+    const extra = await discoverSourcesForCity(supabase, {
+      ...city,
+      lat: g.data?.lat ?? null,
+      lng: g.data?.lng ?? null,
+    });
+    return [...enabled, ...extra];
+  }
 
   // Back off a city whose candidates recently failed (max one retry / 7
   // days). A user-triggered crawl (force) skips the backoff: a person is
