@@ -77,6 +77,44 @@ function extractPrice(offers: any): { price: number | null; currency: string | n
   return { price: null, currency: null };
 }
 
+
+// Source pages often HTML-escape their JSON-LD strings, sometimes twice
+// ("&amp;#8211;"). Decode named and numeric entities until stable.
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  ndash: "\u2013", mdash: "\u2014", hellip: "\u2026",
+  rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201D", ldquo: "\u201C",
+};
+export function decodeEntities(value: string): string {
+  let out = value;
+  for (let i = 0; i < 3; i++) {
+    const next = out.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (m, body) => {
+      if (body[0] === "#") {
+        const code =
+          body[1] === "x" || body[1] === "X"
+            ? parseInt(body.slice(2), 16)
+            : parseInt(body.slice(1), 10);
+        if (Number.isFinite(code) && code > 0 && code <= 0x10ffff) {
+          try {
+            return String.fromCodePoint(code);
+          } catch {
+            return m;
+          }
+        }
+        return m;
+      }
+      return NAMED_ENTITIES[body] ?? m;
+    });
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+function clean(value: string | null): string | null {
+  return value == null ? null : decodeEntities(value).trim();
+}
+
 function absoluteUrl(url: string | null, base: string): string | null {
   if (!url) return null;
   try {
@@ -132,15 +170,15 @@ export function extractEventsFromHtml(html: string, baseUrl: string): ExtractedE
       const lng = geo?.longitude != null ? parseFloat(String(geo.longitude)) : null;
 
       out.push({
-        name: String(item.name).slice(0, 200),
+        name: clean(String(item.name))!.slice(0, 200),
         url: absoluteUrl(item.url ?? null, baseUrl),
         start,
         end: toIso(item.endDate),
-        description: item.description ? String(item.description).slice(0, 2000) : null,
+        description: item.description ? clean(String(item.description))!.slice(0, 2000) : null,
         image: absoluteUrl(firstImage(item.image), baseUrl),
-        venueName: flattenText(location) ,
-        address: addressText,
-        organizerName: organizerName ? organizerName.slice(0, 200) : null,
+        venueName: clean(flattenText(location)),
+        address: clean(addressText),
+        organizerName: organizerName ? clean(organizerName)!.slice(0, 200) : null,
         price,
         currency,
         lat: lat != null && Number.isFinite(lat) ? lat : null,
@@ -224,16 +262,16 @@ export function extractEventsFromIcs(text: string, baseUrl: string): ExtractedEv
         const name = cur.SUMMARY;
         if (name && start) {
           out.push({
-            name: name.slice(0, 200),
+            name: clean(name)!.slice(0, 200),
             url: absoluteUrl(cur.URL ?? null, baseUrl),
             start,
             end: cur.DTEND ? icsDate(cur.DTEND, cur.DTEND_TZID) : null,
             description: cur.DESCRIPTION
-              ? cur.DESCRIPTION.replace(/\\n/g, "\n").replace(/\\,/g, ",").slice(0, 2000)
+              ? clean(cur.DESCRIPTION.replace(/\\n/g, "\n").replace(/\\,/g, ","))!.slice(0, 2000)
               : null,
             image: null,
-            venueName: cur.LOCATION ?? null,
-            address: cur.LOCATION ?? null,
+            venueName: clean(cur.LOCATION ?? null),
+            address: clean(cur.LOCATION ?? null),
             organizerName: cur.ORGANIZER_CN
               ? cur.ORGANIZER_CN.slice(0, 200)
               : cur.ORGANIZER && !cur.ORGANIZER.toLowerCase().startsWith("mailto:")
