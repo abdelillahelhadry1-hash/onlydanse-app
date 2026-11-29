@@ -71,6 +71,12 @@ export default function OrganizerDashboard() {
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
 
+  // iCal subscription state
+  const [icalUrl, setIcalUrl] = useState("");
+  const [icalCity, setIcalCity] = useState("");
+  const [icalBusy, setIcalBusy] = useState(false);
+  const [icalNote, setIcalNote] = useState<string | null>(null);
+
   // import state
   const [importUrl, setImportUrl] = useState("");
   const [importing, setImporting] = useState(false);
@@ -301,6 +307,41 @@ export default function OrganizerDashboard() {
     loadMine();
   }
 
+  async function handleIcalSubmit() {
+    setIcalNote(null);
+    if (!icalUrl.trim() || !icalCity.trim()) {
+      setIcalNote("Add both the feed link and its city.");
+      return;
+    }
+    setIcalBusy(true);
+    const res = await fetch("/api/sources/submit-ical", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url: icalUrl.trim(), city: icalCity.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setIcalBusy(false);
+    if (data.status === "subscribed") {
+      setIcalNote(
+        `Subscribed! ${data.upcoming} upcoming event${data.upcoming === 1 ? "" : "s"} in ${data.city} — ${data.inserted} published now, and we re-read the feed every day.`
+      );
+      setIcalUrl("");
+      setIcalCity("");
+    } else if (data.status === "blocked_by_robots") {
+      setIcalNote("That site disallows automated reading (robots.txt), so we can't subscribe to it.");
+    } else if (data.status === "blocked_target") {
+      setIcalNote("That address can't be reached from here.");
+    } else if (data.status === "not_ical") {
+      setIcalNote(data.message ?? "That link is not an iCal feed.");
+    } else if (data.status === "no_future_events") {
+      setIcalNote(data.message ?? "The feed works but has no upcoming events.");
+    } else if (data.status === "unknown_city") {
+      setIcalNote("Couldn't place that city. Try the nearest larger city.");
+    } else {
+      setIcalNote(data.error ?? "Couldn't load that feed. Check the link and try again.");
+    }
+  }
+
   async function handleDelete(id: string, eventName: string) {
     if (!window.confirm(`Remove "${eventName}"? This takes it off the site immediately.`)) return;
     await supabase.from("events").delete().eq("id", id);
@@ -511,6 +552,38 @@ export default function OrganizerDashboard() {
             </button>
           </div>
         )}
+      </section>
+
+      {/* Subscribe an iCal feed */}
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="text-lg font-bold text-white">Keep your calendar synced automatically</h2>
+        <p className="mt-1 text-xs text-zinc-500">
+          Paste a public iCal feed (.ics) with your events — for example your public Google
+          Calendar's "Secret address in iCal format" or your studio site's calendar feed. We read it
+          now and re-read it every day, so new events appear on OnlyDanse by themselves.
+        </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_220px_auto]">
+          <input
+            value={icalUrl}
+            onChange={(e) => setIcalUrl(e.target.value)}
+            className={inputCls}
+            placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
+          />
+          <input
+            value={icalCity}
+            onChange={(e) => setIcalCity(e.target.value)}
+            className={inputCls}
+            placeholder="City (e.g. Lisbon)"
+          />
+          <button
+            onClick={handleIcalSubmit}
+            disabled={icalBusy}
+            className="rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white transition disabled:opacity-50"
+          >
+            {icalBusy ? "Checking…" : "Subscribe"}
+          </button>
+        </div>
+        {icalNote && <p className="mt-2 text-xs text-zinc-400">{icalNote}</p>}
       </section>
 
       {/* My events */}
