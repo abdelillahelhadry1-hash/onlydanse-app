@@ -232,6 +232,47 @@ export async function ensureSourcesForCity(
 
 // Cities people have searched for in the last N days — the daily job keeps
 // these refreshed.
+// Popular world dance cities (salsa / bachata / kizomba / tango scenes),
+// ordered roughly by scene size. The daily crawl seeds a few of these per
+// day so coverage grows even before anyone searches them.
+export const POPULAR_DANCE_CITIES = [
+  "London", "Paris", "Madrid", "Barcelona", "Berlin", "New York",
+  "Los Angeles", "Miami", "Toronto", "Amsterdam", "Rome", "Milan",
+  "Warsaw", "Prague", "Tokyo", "Seoul", "Sydney", "Melbourne",
+  "São Paulo", "Rio de Janeiro", "Buenos Aires", "Mexico City", "Havana",
+  "Cali", "Medellín", "Bogotá", "Singapore", "Hong Kong", "Bangkok",
+  "Shanghai", "Munich", "Zurich", "Brussels", "Stockholm", "Copenhagen",
+  "Dublin", "Vienna", "Budapest", "Athens", "Istanbul", "Dubai",
+  "Cape Town", "Montreal", "Chicago", "San Francisco", "Porto", "Manchester",
+];
+
+// Up to `limit` popular dance cities that have no sources yet (never
+// attempted), in list order. Skips anything already attempted - the weekly
+// re-validation of disabled sources handles those.
+export async function popularCitiesNeedingSources(supabase: any, limit = 2) {
+  const [{ data: cities }, { data: sourced }] = await Promise.all([
+    supabase.from("cities").select("id, city_name, country_name, state_code, aliases"),
+    supabase.from("event_sources").select("city_id").not("city_id", "is", null),
+  ]);
+  const attempted = new Set((sourced ?? []).map((r: any) => r.city_id));
+  const byName = new Map<string, any>();
+  for (const c of cities ?? []) {
+    byName.set(String(c.city_name).toLowerCase(), c);
+    for (const a of (c.aliases as string[] | null) ?? []) {
+      byName.set(String(a).toLowerCase(), c);
+    }
+  }
+  const out: any[] = [];
+  for (const name of POPULAR_DANCE_CITIES) {
+    const city = byName.get(name.toLowerCase());
+    if (!city || attempted.has(city.id)) continue;
+    if (out.some((x) => x.id === city.id)) continue;
+    out.push(city);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 export async function citiesSearchedRecently(supabase: any, days = 7) {
   const since = new Date(Date.now() - days * 86400000).toISOString();
   const { data } = await supabase
