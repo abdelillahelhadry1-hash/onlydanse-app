@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import AppPromo from "@/app/components/AppPromo";
+import { HAS_APP_LINKS } from "@/lib/appLinks";
 
 function HeartIcon({ filled, className }: { filled: boolean; className?: string }) {
   return (
@@ -27,6 +29,7 @@ export default function SaveEventButton({ eventId }: { eventId: string }) {
   const [saved, setSaved] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showAppPromo, setShowAppPromo] = useState(false);
 
   useEffect(() => {
     const supabase = supabaseBrowserClient();
@@ -48,7 +51,13 @@ export default function SaveEventButton({ eventId }: { eventId: string }) {
     e.stopPropagation();
     if (busy) return;
     if (!userId) {
-      router.push("/login");
+      // Once the apps exist (store links configured), suggest the app first;
+      // until then go straight to sign up / log in as before.
+      if (HAS_APP_LINKS) {
+        setShowAppPromo(true);
+      } else {
+        router.push("/login");
+      }
       return;
     }
     setBusy(true);
@@ -64,9 +73,19 @@ export default function SaveEventButton({ eventId }: { eventId: string }) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
+    <>
+      {showAppPromo && (
+        <AppPromo
+          onContinue={() => {
+            setShowAppPromo(false);
+            router.push("/login");
+          }}
+          onDismiss={() => setShowAppPromo(false)}
+        />
+      )}
+      <button
+        type="button"
+        onClick={toggle}
       disabled={busy}
       aria-label={saved ? "Remove from saved events" : "Save this event"}
       title={saved ? "Saved" : "Save for later"}
@@ -76,7 +95,8 @@ export default function SaveEventButton({ eventId }: { eventId: string }) {
           : "bg-black/40 text-white/80 hover:bg-black/60 hover:text-white"
       } disabled:opacity-50`}
     >
-      <HeartIcon filled={saved} className="h-4 w-4" />
-    </button>
+        <HeartIcon filled={saved} className="h-4 w-4" />
+      </button>
+    </>
   );
 }

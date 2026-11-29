@@ -49,11 +49,8 @@ export default function AuthPage() {
 
     if (error) return setError(error.message);
 
-    await fetch("/api/auth/send-confirmation", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    });
-
+    // Supabase sends the confirmation email through our custom SMTP
+    // (Resend, from no-reply@onlydanse.com).
     router.push("/auth/check-email");
   }
 
