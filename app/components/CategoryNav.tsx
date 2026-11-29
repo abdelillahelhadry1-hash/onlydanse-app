@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useLang } from "./LangProvider";
+import type { DictKey } from "@/lib/i18n";
 
 // Filters that make sense on every tab. The chosen city (and any style,
 // date or text filters) rides along when switching between Events, Classes,
@@ -11,6 +13,7 @@ const CARRIED_PARAMS = ["city", "style_id", "date", "from", "to", "query"];
 export default function CategoryNav() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLang();
 
   const carried = new URLSearchParams();
   for (const key of CARRIED_PARAMS) {
@@ -19,13 +22,13 @@ export default function CategoryNav() {
   }
   const qs = carried.toString();
 
-  const categories = [
-    { name: "Events", href: "/events" },
-    { name: "Classes", href: "/classes" },
-    { name: "Workshops", href: "/workshops" },
-    { name: "Festivals", href: "/festivals" },
-    { name: "Instructors", href: "/instructors" },
-    { name: "Studios", href: "/studios" },
+  const categories: { key: DictKey; href: string }[] = [
+    { key: "nav_events", href: "/events" },
+    { key: "nav_classes", href: "/classes" },
+    { key: "nav_workshops", href: "/workshops" },
+    { key: "nav_festivals", href: "/festivals" },
+    { key: "nav_instructors", href: "/instructors" },
+    { key: "nav_studios", href: "/studios" },
   ];
 
   return (
@@ -43,7 +46,7 @@ export default function CategoryNav() {
                   : "text-zinc-500 hover:text-white"
               }`}
             >
-              {cat.name}
+              {t(cat.key)}
             </Link>
           );
         })}

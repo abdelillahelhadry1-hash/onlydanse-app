@@ -9,6 +9,8 @@ import SearchBar from "./components/SearchBar";
 import HorizontalScroller from "./components/HorizontalScroller";
 import FeaturedEventCard from "./components/FeaturedEventCard";
 import CrawlTrigger from "./components/CrawlTrigger";
+import { getLang } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 
 const STYLE_GRADIENTS = [
   "from-rose-500 to-amber-400",
@@ -21,6 +23,7 @@ const STYLE_GRADIENTS = [
 
 export default async function HomePage() {
   const geo = geoFromHeaders(headers());
+  const lang = getLang();
 
   const supabase = supabaseRead();
   const [{ data: styles }, { data: studios }] = await Promise.all([
@@ -61,18 +64,16 @@ export default async function HomePage() {
 
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6 pt-16 pb-14 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-fuchsia-400">
-            Classes · Socials · Festivals
+            {translate(lang, "hero_kicker")}
           </p>
           <h1 className="mt-4 text-4xl sm:text-6xl font-black tracking-tight text-white leading-[1.05]">
-            Find your{" "}
+            {translate(lang, "hero_title_a")}{" "}
             <span className="bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 bg-clip-text text-transparent">
-              dance floor
+              {translate(lang, "hero_title_b")}
             </span>
-            .
           </h1>
           <p className="mt-5 text-base sm:text-lg text-zinc-400 max-w-xl mx-auto">
-            Every salsa social, bachata class and kizomba festival in your city,
-            in one place.
+            {translate(lang, "hero_sub")}
           </p>
 
           <div className="mt-8 text-left">
@@ -104,8 +105,9 @@ export default async function HomePage() {
       {/* Trending */}
       {events.length > 0 && (
         <HorizontalScroller
-          title={cityLabel ? `Trending in ${cityLabel}` : "Upcoming dance events"}
+          title={cityLabel ? translate(lang, "trending_in", { city: cityLabel }) : translate(lang, "trending")}
           seeAllHref="/events"
+          seeAllLabel={translate(lang, "see_all")}
         >
           {events.map((event: any) => (
             <FeaturedEventCard key={event.id} event={event} />

@@ -8,13 +8,21 @@ import Header from "@/app/components/Header";
 import SearchBar from "@/app/components/SearchBar";
 import CategoryNav from "@/app/components/CategoryNav";
 import Footer from "@/app/components/Footer";
+import LangProvider from "@/app/components/LangProvider";
+import type { Lang } from "@/lib/i18n";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL as string,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string
 );
 
-export default function LayoutClient({ children }: { children: React.ReactNode }) {
+export default function LayoutClient({
+  children,
+  initialLang,
+}: {
+  children: React.ReactNode;
+  initialLang: Lang;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === "/";
@@ -46,7 +54,7 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
   }, [pathname, router]);
 
   return (
-    <>
+    <LangProvider initialLang={initialLang}>
       <Header />
 
       {!isHome && !isAuth && <SearchBar />}
@@ -59,6 +67,6 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
       <main className="min-h-[60vh]">{children}</main>
 
       <Footer />
-    </>
+    </LangProvider>
   );
 }
