@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
 import { setPreferredCurrency } from "@/app/components/EventPrice";
+import {
+  SUPPORTED_LANGUAGES,
+  DEFAULT_LANGUAGE,
+  normalizeLanguage,
+} from "@/lib/languages";
 
 import DancerDashboard from "./dancer/DancerDashboard";
 import InstructorDashboard from "./instructor/page";
@@ -65,7 +70,9 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
   const [nameInput, setNameInput] = useState(profile.name ?? "");
   const [cityInput, setCityInput] = useState(profile.city ?? "");
   const [countryInput, setCountryInput] = useState(profile.country ?? "");
-  const [languageInput, setLanguageInput] = useState(profile.language ?? "");
+  const [languageInput, setLanguageInput] = useState(
+    normalizeLanguage(profile.language)
+  );
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedProfile, setSavedProfile] = useState(false);
   const [shownName, setShownName] = useState(profile.name ?? "");
@@ -81,7 +88,7 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
         name: nameInput.trim() || null,
         city: cityInput.trim() || null,
         country: countryInput.trim() || null,
-        language: languageInput.trim() || null,
+        language: normalizeLanguage(languageInput),
       };
       const { error } = await supabase
         .from("profiles")
@@ -200,12 +207,17 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
             </label>
             <label className="block text-xs text-zinc-500">
               Language
-              <input
+              <select
                 value={languageInput}
                 onChange={(e) => setLanguageInput(e.target.value)}
-                placeholder="English"
-                className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-fuchsia-400/50 focus:outline-none"
-              />
+                className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 focus:border-fuchsia-400/50 focus:outline-none"
+              >
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code} className="bg-[#14141F]">
+                    {l.label}
+                  </option>
+                ))}
+              </select>
             </label>
             <div className="flex items-center gap-3 sm:col-span-2">
               <button
