@@ -1,44 +1,100 @@
 export const dynamic = "force-dynamic";
 
+import { headers } from "next/headers";
+import Link from "next/link";
 import { supabaseRead } from "@/lib/supabaseRead";
+import { resolveCityId } from "@/lib/events";
+import { geoFromHeaders } from "@/lib/geo";
 
-export default async function StudiosPage() {
-  const { data: studios } = await supabaseRead()
+// Studios tab. The selected city rides in from the URL (carried across tabs
+// by CategoryNav); with no city in the URL we scope to the visitor's
+// detected city, and city=anywhere lists every studio.
+export default async function StudiosPage({
+  searchParams,
+}: {
+  searchParams: { city?: string };
+}) {
+  const geo = geoFromHeaders(headers());
+  const rawCity = searchParams.city?.trim() ?? "";
+  const anywhere = rawCity.toLowerCase() === "anywhere";
+  const city = anywhere ? null : rawCity || geo.city || null;
+
+  let cityId: string | null = null;
+  if (city) cityId = await resolveCityId(city);
+
+  let query = supabaseRead()
     .from("studios")
-    .select("user_id, studio_name, address, description, website, city_id, cities:city_id(formatted_name)")
+    .select(
+      "user_id, studio_name, address, description, website, city_id, cities:city_id(formatted_name)"
+    )
     .limit(48);
+  if (city && cityId) query = query.eq("city_id", cityId);
+
+  // A named city that isn't in our city table yet simply has no studios.
+  const { data: studios } = city && !cityId ? { data: [] as any[] } : await query;
+
+  const cityLabel = city
+    ? city.trim().replace(/\b\w/g, (c) => c.toUpperCase())
+    : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Studios</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        Studios{cityLabel ? ` in ${cityLabel}` : ""}
+      </h1>
       <p className="mt-2 text-sm text-zinc-500">Find dance studios in your area.</p>
 
       {!studios || studios.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
-          <p className="text-lg font-semibold text-white">No studios listed yet</p>
-          <p className="mt-2 text-sm text-zinc-500">
-            Run a studio?{" "}
-            <a href="/auth" className="text-fuchsia-400 hover:text-fuchsia-300">Claim your listing</a>.
+          <p className="text-lg font-semibold text-white">
+            No studios listed{cityLabel ? ` in ${cityLabel}` : ""} yet
           </p>
+          <p className="mt-2 text-sm text-zinc-500">
+            Studios appear here as they join. Run a studio?{" "}
+            <a href="/auth" className="text-fuchsia-400 hover:text-fuchsia-300">
+              Claim your listing
+            </a>
+            .
+          </p>
+          {city && (
+            <Link
+              href="?city=anywhere"
+              className="mt-4 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300"
+            >
+              Browse studios everywhere →
+            </Link>
+          )}
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {studios.map((s: any) => (
-            <div key={s.user_id} className="rounded-2xl border border-white/10 bg-[#14141F] p-5">
-              <div className="h-11 w-11 rounded-full bg-gradient-to-br from-fuchsia-500 to-amber-400 flex items-center justify-center font-bold text-white text-lg">
-                {s.studio_name?.[0]?.toUpperCase() ?? "S"}
+        <>
+          <p className="mt-4 text-sm text-zinc-500">
+            {studios.length} found{cityLabel ? ` in ${cityLabel}` : ""}
+          </p>
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {studios.map((s: any) => (
+              <div key={s.user_id} className="rounded-2xl border border-white/10 bg-[#14141F] p-5">
+                <div className="h-11 w-11 rounded-full bg-gradient-to-br from-fuchsia-500 to-amber-400 flex items-center justify-center font-bold text-white text-lg">
+                  {s.studio_name?.[0]?.toUpperCase() ?? "S"}
+                </div>
+                <h3 className="mt-3 font-semibold text-white">{s.studio_name}</h3>
+                <p className="mt-1 text-sm text-zinc-500">{s.cities?.formatted_name ?? s.address ?? ""}</p>
+                {s.description && <p className="mt-2 text-sm text-zinc-400 line-clamp-2">{s.description}</p>}
+                {s.website && (
+                  <a href={s.website} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300">
+                    Visit website →
+                  </a>
+                )}
               </div>
-              <h3 className="mt-3 font-semibold text-white">{s.studio_name}</h3>
-              <p className="mt-1 text-sm text-zinc-500">{s.cities?.formatted_name ?? s.address ?? ""}</p>
-              {s.description && <p className="mt-2 text-sm text-zinc-400 line-clamp-2">{s.description}</p>}
-              {s.website && (
-                <a href={s.website} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300">
-                  Visit website →
-                </a>
-              )}
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+          {city && (
+            <p className="mt-6 text-sm text-zinc-500">
+              <Link href="?city=anywhere" className="text-fuchsia-400 hover:text-fuchsia-300">
+                Browse studios everywhere →
+              </Link>
+            </p>
+          )}
+        </>
       )}
     </div>
   );

@@ -23,7 +23,7 @@ export const EVENT_SELECT = `
   event_images(*)
 `;
 
-async function resolveCityId(city: string): Promise<string | null> {
+export async function resolveCityId(city: string): Promise<string | null> {
   const supabase = supabaseRead();
   const clean = city.trim();
   if (!clean) return null;

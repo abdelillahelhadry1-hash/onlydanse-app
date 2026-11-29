@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
@@ -50,7 +50,11 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
       <Header />
 
       {!isHome && !isAuth && <SearchBar />}
-      {!isAuth && <CategoryNav />}
+      {!isAuth && (
+        <Suspense fallback={null}>
+          <CategoryNav />
+        </Suspense>
+      )}
 
       <main className="min-h-[60vh]">{children}</main>
 

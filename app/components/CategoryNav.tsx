@@ -1,10 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+
+// Filters that make sense on every tab. The chosen city (and any style,
+// date or text filters) rides along when switching between Events, Classes,
+// Workshops etc., so a search in one tab stays put in the others.
+const CARRIED_PARAMS = ["city", "style_id", "date", "from", "to", "query"];
 
 export default function CategoryNav() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const carried = new URLSearchParams();
+  for (const key of CARRIED_PARAMS) {
+    const value = searchParams.get(key);
+    if (value) carried.set(key, value);
+  }
+  const qs = carried.toString();
 
   const categories = [
     { name: "Events", href: "/events" },
@@ -23,7 +36,7 @@ export default function CategoryNav() {
           return (
             <Link
               key={cat.href}
-              href={cat.href}
+              href={qs ? `${cat.href}?${qs}` : cat.href}
               className={`text-sm font-medium whitespace-nowrap transition-colors ${
                 active
                   ? "text-transparent bg-gradient-to-r from-rose-400 to-amber-300 bg-clip-text border-b-2 border-fuchsia-400 pb-0.5"
