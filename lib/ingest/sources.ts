@@ -25,6 +25,19 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+// sabaki.dance city pages are keyed by the English city name, accents
+// stripped, words capitalized and joined with dashes (San-Diego, Munchen).
+// Robots-allowed and every event carries schema.org Event JSON-LD.
+function sabakiSlug(cityName: string): string {
+  return cityName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join("-");
+}
+
 function candidateUrls(city: {
   city_name: string;
   country_name: string | null;
@@ -34,6 +47,8 @@ function candidateUrls(city: {
   const citySlug = slugify(city.city_name);
   if (!country || !citySlug) return [];
   const urls: string[] = [];
+  const sabaki = sabakiSlug(city.city_name);
+  if (sabaki) urls.push(`https://sabaki.dance/events/${sabaki}`);
   // US Eventbrite directories are keyed by state, not country:
   // /d/usa--san-diego/ 301s to /d/ca--san-diego/. Go straight there.
   const state = city.state_code?.trim().toLowerCase();
