@@ -94,6 +94,7 @@ export default function Header() {
             <TabLink href="/classes" className="hover:text-white transition-colors">{t("nav_classes")}</TabLink>
             <TabLink href="/festivals" className="hover:text-white transition-colors">{t("nav_festivals")}</TabLink>
             <TabLink href="/studios" className="hover:text-white transition-colors">{t("nav_studios")}</TabLink>
+            <Link href="/blog" className="hover:text-white transition-colors">{t("nav_blog")}</Link>
             {loggedIn && (
               <Link href="/dashboard" className="hover:text-white transition-colors">{t("nav_dashboard")}</Link>
             )}

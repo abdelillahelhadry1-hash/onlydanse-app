@@ -23,6 +23,7 @@ export default function Footer() {
             <li><TabLink href="/events" className="hover:text-white transition-colors">{t("nav_events")}</TabLink></li>
             <li><TabLink href="/classes" className="hover:text-white transition-colors">{t("nav_classes")}</TabLink></li>
             <li><TabLink href="/workshops" className="hover:text-white transition-colors">{t("nav_workshops")}</TabLink></li>
+            <li><Link href="/blog" className="hover:text-white transition-colors">{t("nav_blog")}</Link></li>
             <li><TabLink href="/festivals" className="hover:text-white transition-colors">{t("nav_festivals")}</TabLink></li>
           </ul>
         </div>

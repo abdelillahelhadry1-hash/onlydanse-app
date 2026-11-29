@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { supabaseRead } from "@/lib/supabaseRead";
+import { posts } from "@/lib/blog/posts";
 
 export const revalidate = 3600;
 
@@ -15,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/studios",
     "/about",
     "/contact",
+    "/blog",
   ].map((path) => ({
     url: `${SITE_URL}${path}`,
     changeFrequency: "daily",
@@ -36,5 +38,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticPages, ...eventPages];
+  const blogPages: MetadataRoute.Sitemap = posts
+    .filter((p) => p.status === "published")
+    .map((p) => ({
+      url: `${SITE_URL}/blog/${p.slug}`,
+      lastModified: p.updated ?? p.date,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    }));
+
+  return [...staticPages, ...blogPages, ...eventPages];
 }

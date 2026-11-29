@@ -10,6 +10,17 @@ export const metadata: Metadata = {
   title: "OnlyDanse | Find dance events, classes and festivals",
   description:
     "Discover salsa, bachata, kizomba and more: dance classes, socials, workshops and festivals in your city.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "OnlyDanse",
+    url: SITE_URL,
+    title: "OnlyDanse | Find dance events, classes and festivals",
+    description:
+      "Discover salsa, bachata, kizomba and more: dance classes, socials, workshops and festivals in your city.",
+    images: [{ url: "/blog/dance-outfits.png", width: 1200, height: 630, alt: "OnlyDanse" }],
+  },
+  twitter: { card: "summary_large_image" },
   // Versioned icon URLs: browsers cache /favicon.ico hard (they often skip
   // revalidation for tab icons), so a plain swap keeps showing the old
   // Vercel icon. The ?v=2 query makes it a new URL and forces the refresh.
@@ -31,6 +42,25 @@ export default function RootLayout({
   return (
     <html lang={lang}>
       <body className="antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([
+              { "@context": "https://schema.org", "@type": "Organization", name: "OnlyDanse", url: SITE_URL, logo: `${SITE_URL}/icon.png` },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                name: "OnlyDanse",
+                url: SITE_URL,
+                potentialAction: {
+                  "@type": "SearchAction",
+                  target: `${SITE_URL}/events?city={search_term_string}`,
+                  "query-input": "required name=search_term_string",
+                },
+              },
+            ]),
+          }}
+        />
         <LayoutClient initialLang={lang}>{children}</LayoutClient>
       </body>
     </html>
