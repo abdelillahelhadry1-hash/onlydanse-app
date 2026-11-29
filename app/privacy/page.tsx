@@ -48,10 +48,20 @@ export default function PrivacyPage() {
           <li>to provide the site: show events, remember your city and preferences;</li>
           <li>to create and secure your account and sign you in;</li>
           <li>to send essential service emails (such as account confirmation);</li>
+          <li>
+            to send occasional updates about new events, classes and features, only if you
+            opted in (for example by ticking the updates checkbox at signup);
+          </li>
           <li>to understand in aggregate how the site is used and to improve it;</li>
           <li>to comply with legal obligations.</li>
         </ul>
         <p>We do not sell your personal data and we do not use it for third-party advertising.</p>
+        <p>
+          Marketing updates are sent only with your consent. We record when and where you gave
+          it, and every update email includes an unsubscribe link. You can also unsubscribe at
+          any time at <a href="/unsubscribe" className="text-fuchsia-400 hover:text-fuchsia-300">onlydanse.com/unsubscribe</a>;
+          unsubscribed addresses are kept on a suppression list so we do not email them again.
+        </p>
       </LegalSection>
 
       <LegalSection title="4. Legal bases (GDPR)">

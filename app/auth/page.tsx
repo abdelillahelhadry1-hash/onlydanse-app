@@ -12,6 +12,7 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [error, setError] = useState("");
+  const [updatesOptIn, setUpdatesOptIn] = useState(false);
 
   async function signInWithProvider(provider: "google" | "facebook" | "apple") {
     await supabase.auth.signInWithOAuth({
@@ -41,6 +42,9 @@ export default function AuthPage() {
     const { error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: { marketing_opt_in: updatesOptIn },
+      },
     });
 
     if (error) return setError(error.message);
@@ -110,6 +114,21 @@ export default function AuthPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+
+        {mode === "signup" && (
+          <label className="flex items-start gap-3 text-xs text-zinc-400">
+            <input
+              type="checkbox"
+              checked={updatesOptIn}
+              onChange={(e) => setUpdatesOptIn(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-white/20 bg-white/5 accent-fuchsia-500"
+            />
+            <span>
+              Send me updates about new events, classes and features. You can
+              unsubscribe anytime.
+            </span>
+          </label>
+        )}
 
         {error && <p className="text-sm text-rose-400">{error}</p>}
 
