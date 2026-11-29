@@ -4,7 +4,7 @@ export const revalidate = 0;
 import { headers } from "next/headers";
 import EventCard from "../components/EventCard";
 import CrawlTrigger from "../components/CrawlTrigger";
-import { geoFromHeaders } from "@/lib/geo";
+import { pickCity, metroLabel } from "@/lib/cityPref";
 import { getEvents } from "@/lib/events";
 import { supabaseRead } from "@/lib/supabaseRead";
 import { logCitySearch } from "@/lib/logCitySearch";
@@ -29,8 +29,7 @@ export default async function EventsPage({
 
   // No city in the URL: fall back to the visitor's IP-detected city so the
   // results page automatically shows what is on near them.
-  const geo = geoFromHeaders(headers());
-  const city = searchParams.city ?? geo.city ?? undefined;
+  const city = pickCity(searchParams.city) ?? undefined;
 
   await logCitySearch(searchParams.city);
 
@@ -58,9 +57,7 @@ export default async function EventsPage({
     styleName = data?.name ?? null;
   }
 
-  const cityLabel = city
-    ? city.trim().replace(/\b\w/g, (c) => c.toUpperCase())
-    : null;
+  const cityLabel = city ? await metroLabel(city) : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
@@ -81,7 +78,7 @@ export default async function EventsPage({
 
       {widened && city && (
         <p className="mt-4 rounded-xl border border-white/10 bg-[#14141F] px-4 py-3 text-sm text-zinc-300">
-          {translate(lang, "ev_widened", { city: city.trim().replace(/\b\w/g, (c) => c.toUpperCase()) })}
+          {translate(lang, "ev_widened", { city: cityLabel ?? city })}
         </p>
       )}
 
