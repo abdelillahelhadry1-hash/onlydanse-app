@@ -1,14 +1,14 @@
 import type { Post } from "./types";
 
-// Drafts 4 to 10 of the launch plan. All original writing, status "draft".
+// Posts 4 to 10 of the launch plan. All original writing.
 export const morePosts: Post[] = [
   {
     slug: "dance-festival-survival-guide",
     title: "Dance Festival Survival Guide: What to Pack and What to Expect",
     excerpt: "Your first salsa, bachata or kizomba festival? What a typical weekend looks like, what to pack, how to pace yourself, and how to enjoy every night.",
-    date: "2026-11-30", tags: ["dance festival", "packing list", "salsa festival", "bachata festival"],
+    date: "2026-11-29", tags: ["dance festival", "packing list", "salsa festival", "bachata festival"],
     cover: "/blog/dance-festival.png", coverAlt: "Three coloured spotlight beams falling onto a dark stage",
-    readingMinutes: 6, status: "draft",
+    readingMinutes: 6, status: "published",
     body: [
       { type: "p", text: "A dance festival is a few days of workshops by day and parties by night, often until sunrise. It is exciting, loud, social and tiring in the best way. If it is your first one, a little planning is the difference between a weekend you remember and a weekend you recover from." },
       { type: "h2", text: "What a typical weekend looks like" },
@@ -40,9 +40,9 @@ export const morePosts: Post[] = [
     slug: "salsa-vs-bachata-vs-kizomba",
     title: "Salsa vs Bachata vs Kizomba: Which One Should You Learn First?",
     excerpt: "Salsa, bachata or kizomba? How the three dances differ in music, feel and learning curve, and how to pick the one that fits you.",
-    date: "2026-11-30", tags: ["salsa vs bachata", "which dance to learn", "kizomba", "beginner dance styles"],
+    date: "2026-11-29", tags: ["salsa vs bachata", "which dance to learn", "kizomba", "beginner dance styles"],
     cover: "/blog/salsa-bachata-kizomba.png", coverAlt: "Three overlapping coloured rings in rose, blue and amber",
-    readingMinutes: 6, status: "draft",
+    readingMinutes: 6, status: "published",
     body: [
       { type: "p", text: "Three of the most popular partner dances for social dancers are salsa, bachata and kizomba. They share the idea of leading and following, but the music, the energy and the way you connect are quite different. Here is a plain-language comparison to help you choose where to start." },
       { type: "h2", text: "Salsa: energetic and playful" },
@@ -69,9 +69,9 @@ export const morePosts: Post[] = [
     slug: "your-first-dance-social",
     title: "Your First Social Dance: What Actually Happens, Step by Step",
     excerpt: "What really happens at a dance social: arriving, asking someone to dance, etiquette, what to do when it goes wrong, and how to leave on a high.",
-    date: "2026-11-30", tags: ["first salsa social", "dance social etiquette", "beginner dancer", "social dancing"],
+    date: "2026-11-29", tags: ["first salsa social", "dance social etiquette", "beginner dancer", "social dancing"],
     cover: "/blog/first-social.png", coverAlt: "A trail of coloured footprints crossing a dark dance floor",
-    readingMinutes: 6, status: "draft",
+    readingMinutes: 6, status: "published",
     body: [
       { type: "p", text: "A social is a night where dancers meet to dance with many different partners, usually after a short class. It can feel intimidating before you walk in. It is much friendlier than it looks, and most of the unwritten rules are common sense." },
       { type: "h2", text: "Before you go" },
@@ -105,9 +105,9 @@ export const morePosts: Post[] = [
     slug: "scared-to-dance-in-public",
     title: "Scared to Dance in Public? A Gentle Guide for Shy Beginners",
     excerpt: "Feeling nervous about dancing in front of people is normal. Practical, kind steps to get from the sofa to the dance floor.",
-    date: "2026-11-30", tags: ["afraid to dance", "dance anxiety", "shy beginner", "confidence"],
+    date: "2026-11-29", tags: ["afraid to dance", "dance anxiety", "shy beginner", "confidence"],
     cover: "/blog/shy-beginner.png", coverAlt: "Soft green, blue and magenta sound arcs facing each other across a dark background",
-    readingMinutes: 5, status: "draft",
+    readingMinutes: 5, status: "published",
     body: [
       { type: "p", text: "If the idea of dancing in front of other people makes your stomach flip, you are in good company. Almost everyone who dances regularly remembers feeling exactly this at the start. The good news is that confidence is a skill, and it grows in small steps." },
       { type: "h2", text: "Why it feels scary" },
@@ -138,9 +138,9 @@ export const morePosts: Post[] = [
     slug: "why-social-dancing-feels-so-good",
     title: "Why Social Dancing Feels So Good: Music, Connection and Community",
     excerpt: "Why do people get hooked on social dancing? Music, movement, connection and community, in plain words and from a dancer's point of view.",
-    date: "2026-11-30", tags: ["why dance", "social dancing", "dance community", "connection"],
+    date: "2026-11-29", tags: ["why dance", "social dancing", "dance community", "connection"],
     cover: "/blog/why-dance-feels-good.png", coverAlt: "A glowing rose pulse line across a dark background with golden sparks",
-    readingMinutes: 5, status: "draft",
+    readingMinutes: 5, status: "published",
     body: [
       { type: "p", text: "Ask dancers why they keep coming back and they rarely talk about steps. They talk about how they feel. This post is not science, it is a dancer's view of why a night of social dancing can lift a whole week." },
       { type: "h2", text: "The music" },
@@ -167,9 +167,9 @@ export const morePosts: Post[] = [
     slug: "find-dance-classes-and-events-near-you",
     title: "How to Find Dance Classes and Events Near You (Even When You Travel)",
     excerpt: "Practical ways to find dance classes, socials and festivals in your city or while travelling, with tips on what to check before you go.",
-    date: "2026-11-30", tags: ["dance classes near me", "dance events in my city", "travel dancing", "find dance events"],
+    date: "2026-11-29", tags: ["dance classes near me", "dance events in my city", "travel dancing", "find dance events"],
     cover: "/blog/find-dance-events.png", coverAlt: "Coloured map pins on a faint dark grid",
-    readingMinutes: 5, status: "draft",
+    readingMinutes: 5, status: "published",
     body: [
       { type: "p", text: "Finding a good class or a social used to mean asking friends or searching a dozen websites. Today there are more ways to find dance near you, but they are still scattered. Here is a simple method that works at home and on the road." },
       { type: "h2", text: "At home" },
@@ -203,9 +203,9 @@ export const morePosts: Post[] = [
     slug: "what-is-onlydanse",
     title: "What Is OnlyDanse? A Home for Dancers, Teachers and Organisers",
     excerpt: "OnlyDanse helps dancers find classes, socials and festivals in any city, and helps teachers and organisers share what they offer. What it does and who it is for.",
-    date: "2026-11-30", tags: ["dance event platform", "list dance events", "OnlyDanse", "dance organisers"],
+    date: "2026-11-29", tags: ["dance event platform", "list dance events", "OnlyDanse", "dance organisers"],
     cover: "/blog/what-is-onlydanse.png", coverAlt: "Two overlapping circles in rose and amber forming an abstract monogram",
-    readingMinutes: 4, status: "draft",
+    readingMinutes: 4, status: "published",
     body: [
       { type: "p", text: "OnlyDanse is a place to find dance. You type a city, choose a style and a date, and you see classes, workshops, socials and festivals nearby. It is built for people who dance, teach, or organise." },
       { type: "h2", text: "For dancers" },
