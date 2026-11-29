@@ -4,6 +4,10 @@
 import { extractEventsFromHtml, extractEventsFromIcs, type ExtractedEvent } from "./extract";
 import { findDuplicateEvent, backfillEvent } from "./dedupe";
 import { detectStyleSlugs, detectTypeSlug, isBlockedEvent, isDanceEvent } from "./taxonomy";
+
+// Sources whose listings are dance events by construction.
+const DANCE_DIRECTORY_URL =
+  /\/d\/[^/]+\/dance-events|allevents\.in\/[^/]+\/dance|sabaki\.dance|salsavida\.com/;
 import { eventInCity } from "./locality";
 import { makeEventCityResolver } from "./eventCity";
 import { fetchTicketmasterEvents, isTicketmasterSource } from "./ticketmaster";
@@ -281,6 +285,11 @@ export async function ingestSource(
   const html = await fetchPage(source.url);
   if (!html) return { url: source.url, fetched: false };
 
+  // Dance-only directories already classified these events as dance; the
+  // keyword gate would drop real events titled in another language (e.g.
+  // Chinese titles on a Taipei listing). Keep only the junk blocklist.
+  const danceVouched = DANCE_DIRECTORY_URL.test(source.url);
+
   const now = new Date();
   const isIcs =
     /\.ics($|\?)/i.test(source.url) || html.trimStart().startsWith("BEGIN:VCALENDAR");
@@ -317,7 +326,7 @@ export async function ingestSource(
     // ICS events already carry full datetimes; only HTML directory entries
     // need the per-event page re-fetch.
     const e = isIcs ? raw : await enrichEvent(raw);
-    if (!isDanceEvent(e.name, e.description)) {
+    if (danceVouched ? isBlockedEvent(e.name, e.description) : !isDanceEvent(e.name, e.description)) {
       skipped++;
       continue;
     }
