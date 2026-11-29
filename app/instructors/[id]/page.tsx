@@ -6,6 +6,8 @@ import Link from "next/link";
 import { getOrganizerById, getEventsForOrganizer } from "@/lib/directory";
 import { SITE_URL } from "@/lib/site";
 import EventCard from "@/app/components/EventCard";
+import { getLang } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 
 export async function generateMetadata(props: {
   params: { id: string };
@@ -32,12 +34,12 @@ export default async function InstructorDetailPage({
   if (!organizer) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-white">Organizer not found</h1>
+        <h1 className="text-2xl font-bold text-white">{translate(getLang(), "od_not_found")}</h1>
         <p className="mt-2 text-zinc-500">
-          This organizer doesn&apos;t exist or may have been removed.
+          {translate(getLang(), "od_not_found_sub")}
         </p>
         <Link href="/instructors" className="mt-6 inline-block text-fuchsia-400 hover:text-fuchsia-300">
-          ← Back to instructors
+          {translate(getLang(), "od_back")}
         </Link>
       </div>
     );
@@ -102,10 +104,10 @@ export default async function InstructorDetailPage({
       )}
 
       <h2 className="mt-10 text-lg font-semibold text-white">
-        Upcoming events by {organizer.name}
+        {translate(getLang(), "od_upcoming", { name: organizer.name })}
       </h2>
       {events.length === 0 ? (
-        <p className="mt-3 text-sm text-zinc-500">No upcoming events listed right now.</p>
+        <p className="mt-3 text-sm text-zinc-500">{translate(getLang(), "od_no_events")}</p>
       ) : (
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {events.map((e: any) => (

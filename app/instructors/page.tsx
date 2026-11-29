@@ -6,6 +6,8 @@ import { supabaseRead } from "@/lib/supabaseRead";
 import { resolveCityId } from "@/lib/events";
 import { geoFromHeaders } from "@/lib/geo";
 import { getOrganizers } from "@/lib/directory";
+import { getLang } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 
 // Instructors tab: claimed teacher profiles first, then the organizers
 // actually running events (collected from public listings). City rides in
@@ -16,6 +18,7 @@ export default async function InstructorsPage({
   searchParams: { city?: string };
 }) {
   const geo = geoFromHeaders(headers());
+  const lang = getLang();
   const rawCity = searchParams.city?.trim() ?? "";
   const anywhere = rawCity.toLowerCase() === "anywhere";
   const city = anywhere ? null : rawCity || geo.city || null;
@@ -39,25 +42,25 @@ export default async function InstructorsPage({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-        Instructors{cityLabel ? ` in ${cityLabel}` : ""}
+        {cityLabel ? translate(lang, "ins_title_city", { city: cityLabel }) : translate(lang, "nav_instructors")}
       </h1>
-      <p className="mt-2 text-sm text-zinc-500">Meet the teachers and organizers behind the events.</p>
+      <p className="mt-2 text-sm text-zinc-500">{translate(lang, "ins_sub")}</p>
 
       {empty ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
           <p className="text-lg font-semibold text-white">
-            No instructors listed{cityLabel ? ` in ${cityLabel}` : ""} yet
+            {cityLabel ? translate(lang, "tp_empty_in", { empty: translate(lang, "ins_empty"), city: cityLabel }) : translate(lang, "ins_empty")}
           </p>
           <p className="mt-2 text-sm text-zinc-500">
-            Teach dance?{" "}
-            <a href="/auth" className="text-fuchsia-400 hover:text-fuchsia-300">Create your profile</a>.
+            {translate(lang, "ins_cta_pre")}{" "}
+            <a href="/auth" className="text-fuchsia-400 hover:text-fuchsia-300">{translate(lang, "ins_cta_link")}</a>.
           </p>
           {city && (
             <Link
               href="?city=anywhere"
               className="mt-4 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300"
             >
-              Browse instructors everywhere →
+              {translate(lang, "ins_browse")}
             </Link>
           )}
         </div>
@@ -70,7 +73,7 @@ export default async function InstructorsPage({
                   <div className="h-11 w-11 rounded-full bg-gradient-to-br from-rose-500 to-amber-400 flex items-center justify-center font-bold text-white text-lg">
                     {i.profiles?.name?.[0]?.toUpperCase() ?? "D"}
                   </div>
-                  <h3 className="mt-3 font-semibold text-white">{i.profiles?.name ?? "Instructor"}</h3>
+                  <h3 className="mt-3 font-semibold text-white">{i.profiles?.name ?? translate(lang, "ins_fallback")}</h3>
                   {i.experience && <p className="mt-1 text-xs text-fuchsia-400">{i.experience}</p>}
                   {i.bio && <p className="mt-2 text-sm text-zinc-400 line-clamp-3">{i.bio}</p>}
                 </div>
@@ -81,7 +84,7 @@ export default async function InstructorsPage({
           {organizers.length > 0 && (
             <>
               <h2 className="mt-10 text-lg font-semibold text-white">
-                Event organizers{cityLabel ? ` in ${cityLabel}` : ""}
+                {cityLabel ? translate(lang, "ins_organizers_city", { city: cityLabel }) : translate(lang, "ins_organizers")}
               </h2>
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {organizers.map((o) => (
@@ -100,7 +103,7 @@ export default async function InstructorsPage({
                       <p className="mt-1 text-sm text-zinc-500 line-clamp-1">{o.organization_name}</p>
                     )}
                     <p className="mt-2 text-xs text-fuchsia-400">
-                      {o.event_count} event{o.event_count === 1 ? "" : "s"} listed
+                      {translate(lang, o.event_count === 1 ? "st_listed_one" : "st_listed_many", { n: String(o.event_count) })}
                     </p>
                   </Link>
                 ))}
@@ -111,7 +114,7 @@ export default async function InstructorsPage({
           {city && (
             <p className="mt-6 text-sm text-zinc-500">
               <Link href="?city=anywhere" className="text-fuchsia-400 hover:text-fuchsia-300">
-                Browse instructors everywhere →
+                {translate(lang, "ins_browse")}
               </Link>
             </p>
           )}

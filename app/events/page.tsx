@@ -8,6 +8,8 @@ import { geoFromHeaders } from "@/lib/geo";
 import { getEvents } from "@/lib/events";
 import { supabaseRead } from "@/lib/supabaseRead";
 import { logCitySearch } from "@/lib/logCitySearch";
+import { getLang } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 
 export default async function EventsPage({
   searchParams,
@@ -23,6 +25,7 @@ export default async function EventsPage({
   };
 }) {
   const { query, style_id, event_type_id, date, from, to } = searchParams;
+  const lang = getLang();
 
   // No city in the URL: fall back to the visitor's IP-detected city so the
   // results page automatically shows what is on near them.
@@ -57,20 +60,25 @@ export default async function EventsPage({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-        {styleName ? `${styleName} events` : "Dance events"}
-        {cityLabel ? ` in ${cityLabel}` : ""}
+        {styleName
+          ? cityLabel
+            ? translate(lang, "ev_style_city", { style: styleName, city: cityLabel })
+            : translate(lang, "ev_style_events", { style: styleName })
+          : cityLabel
+          ? translate(lang, "ev_title_city", { city: cityLabel })
+          : translate(lang, "nav_events")}
       </h1>
       <p className="mt-2 text-sm text-zinc-500">
-        {events.length} {events.length === 1 ? "event" : "events"} found
+        {translate(lang, events.length === 1 ? "ev_count_one" : "ev_count_many", { n: String(events.length) })}
       </p>
 
       {city && <CrawlTrigger city={city} count={events.length} />}
 
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
-          <p className="text-lg font-semibold text-white">No events found</p>
+          <p className="text-lg font-semibold text-white">{translate(lang, "ev_empty")}</p>
           <p className="mt-2 text-sm text-zinc-500">
-            Try another city, style or date range. We add new events every day.
+            {translate(lang, "ev_empty_sub")}
           </p>
         </div>
       ) : (

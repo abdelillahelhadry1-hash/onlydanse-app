@@ -394,12 +394,20 @@ export const DICTS: Record<Lang, Record<DictKey, string>> = {
   de,
 };
 
+import { PAGE_DICTS } from "./pages";
+
 export function translate(
   lang: Lang,
-  key: DictKey,
+  key: string,
   vars?: Record<string, string>
 ): string {
-  let s = DICTS[lang]?.[key] ?? DICTS[DEFAULT_LANG][key] ?? key;
+  // Shared chrome dictionary first, then page-level strings.
+  let s =
+    (DICTS[lang] as Record<string, string>)[key] ??
+    PAGE_DICTS[lang]?.[key] ??
+    (DICTS[DEFAULT_LANG] as Record<string, string>)[key] ??
+    PAGE_DICTS[DEFAULT_LANG]?.[key] ??
+    key;
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       s = s.replace(`{${k}}`, v);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatEventPrice } from "@/lib/events";
+import { useLang } from "./LangProvider";
 
 const PREF_KEY = "od_currency";
 
@@ -31,7 +32,8 @@ function getRates(base: string): Promise<Record<string, number>> {
 // display currency (dashboard preference), adds an approximate conversion
 // marked with "~" - rates are daily reference rates, not payment quotes.
 export default function EventPrice({ event, className }: { event: any; className?: string }) {
-  const original = formatEventPrice(event);
+  const { lang } = useLang();
+  const original = formatEventPrice(event, lang);
   const [converted, setConverted] = useState<string | null>(null);
 
   useEffect(() => {

@@ -6,6 +6,8 @@ import { supabaseRead } from "@/lib/supabaseRead";
 import { resolveCityId } from "@/lib/events";
 import { geoFromHeaders } from "@/lib/geo";
 import { getVenues } from "@/lib/directory";
+import { getLang } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 
 // Studios tab. The selected city rides in from the URL (carried across tabs
 // by CategoryNav); with no city in the URL we scope to the visitor's
@@ -16,6 +18,7 @@ export default async function StudiosPage({
   searchParams: { city?: string };
 }) {
   const geo = geoFromHeaders(headers());
+  const lang = getLang();
   const rawCity = searchParams.city?.trim() ?? "";
   const anywhere = rawCity.toLowerCase() === "anywhere";
   const city = anywhere ? null : rawCity || geo.city || null;
@@ -46,19 +49,19 @@ export default async function StudiosPage({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-        Studios{cityLabel ? ` in ${cityLabel}` : ""}
+        {cityLabel ? translate(lang, "st_title_city", { city: cityLabel }) : translate(lang, "nav_studios")}
       </h1>
-      <p className="mt-2 text-sm text-zinc-500">Find dance studios and venues in your area.</p>
+      <p className="mt-2 text-sm text-zinc-500">{translate(lang, "st_sub")}</p>
 
       {empty ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
           <p className="text-lg font-semibold text-white">
-            No studios listed{cityLabel ? ` in ${cityLabel}` : ""} yet
+            {cityLabel ? translate(lang, "tp_empty_in", { empty: translate(lang, "st_empty"), city: cityLabel }) : translate(lang, "st_empty")}
           </p>
           <p className="mt-2 text-sm text-zinc-500">
-            Studios and venues appear here as events are listed and owners join. Run a studio?{" "}
+            {translate(lang, "st_cta_pre")}{" "}
             <a href="/auth" className="text-fuchsia-400 hover:text-fuchsia-300">
-              Claim your listing
+              {translate(lang, "st_cta_link")}
             </a>
             .
           </p>
@@ -67,7 +70,7 @@ export default async function StudiosPage({
               href="?city=anywhere"
               className="mt-4 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300"
             >
-              Browse studios everywhere →
+              {translate(lang, "st_browse")}
             </Link>
           )}
         </div>
@@ -75,7 +78,7 @@ export default async function StudiosPage({
         <>
           {studios && studios.length > 0 && (
             <>
-              <h2 className="mt-8 text-lg font-semibold text-white">Listed studios</h2>
+              <h2 className="mt-8 text-lg font-semibold text-white">{translate(lang, "st_listed")}</h2>
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {studios.map((s: any) => (
                   <div key={s.user_id} className="rounded-2xl border border-white/10 bg-[#14141F] p-5">
@@ -87,7 +90,7 @@ export default async function StudiosPage({
                     {s.description && <p className="mt-2 text-sm text-zinc-400 line-clamp-2">{s.description}</p>}
                     {s.website && (
                       <a href={s.website} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300">
-                        Visit website →
+                        {translate(lang, "st_visit")}
                       </a>
                     )}
                   </div>
@@ -99,7 +102,7 @@ export default async function StudiosPage({
           {venues.length > 0 && (
             <>
               <h2 className="mt-10 text-lg font-semibold text-white">
-                Venues hosting dance events{cityLabel ? ` in ${cityLabel}` : ""}
+                {cityLabel ? translate(lang, "st_venues_city", { city: cityLabel }) : translate(lang, "st_venues")}
               </h2>
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {venues.map((v) => (
@@ -119,7 +122,7 @@ export default async function StudiosPage({
                       {v.address ? ` · ${v.address}` : ""}
                     </p>
                     <p className="mt-2 text-xs text-fuchsia-400">
-                      {v.event_count} event{v.event_count === 1 ? "" : "s"} listed
+                      {translate(lang, v.event_count === 1 ? "st_listed_one" : "st_listed_many", { n: String(v.event_count) })}
                     </p>
                   </Link>
                 ))}
@@ -130,7 +133,7 @@ export default async function StudiosPage({
           {city && (
             <p className="mt-6 text-sm text-zinc-500">
               <Link href="?city=anywhere" className="text-fuchsia-400 hover:text-fuchsia-300">
-                Browse studios everywhere →
+                {translate(lang, "st_browse")}
               </Link>
             </p>
           )}
