@@ -70,13 +70,16 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("");
   const [date, setDate] = useState("");
+  // Quick date choice: default "This week" per product decision; "custom"
+  // uses the native calendar input below.
+  const [dateOpt, setDateOpt] = useState<"any" | "today" | "tomorrow" | "week" | "custom">("week");
   const [styles, setStyles] = useState<Option[]>([]);
   const [eventTypes, setEventTypes] = useState<Option[]>([]);
   const [styleId, setStyleId] = useState("");
   const [eventTypeId, setEventTypeId] = useState("");
   const [textSuggestions, setTextSuggestions] = useState<TextSuggestion[]>([]);
   const [citySuggestions, setCitySuggestions] = useState<CitySuggestion[]>([]);
-  const [activeField, setActiveField] = useState<"query" | "city" | null>(null);
+  const [activeField, setActiveField] = useState<"query" | "city" | "date" | null>(null);
   const [locating, setLocating] = useState(false);
   // A city the visitor picked or typed themselves sticks across visits; an
   // IP-autofilled guess does not (so detection re-runs next visit).
@@ -184,7 +187,27 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
     if (styleId) params.append("style_id", styleId);
     if (eventTypeId) params.append("event_type_id", eventTypeId);
     if (city.trim()) params.append("city", city.trim());
-    if (date) params.append("date", date);
+
+    const isoDay = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+        d.getDate()
+      ).padStart(2, "0")}`;
+    if (dateOpt === "custom" && date) {
+      params.append("date", date);
+    } else if (dateOpt === "today" || dateOpt === "tomorrow") {
+      const d = new Date();
+      if (dateOpt === "tomorrow") d.setDate(d.getDate() + 1);
+      params.append("date", isoDay(d));
+    } else if (dateOpt === "week") {
+      // This week: from now through Sunday night.
+      const end = new Date();
+      end.setDate(end.getDate() + ((7 - end.getDay()) % 7));
+      end.setHours(23, 59, 59, 999);
+      params.append("from", new Date().toISOString());
+      params.append("to", end.toISOString());
+    }
+    // dateOpt === "any": no date filter
+
     router.push(`/events?${params.toString()}`);
     setActiveField(null);
   };
@@ -336,29 +359,32 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           </button>
         </div>
 
-        {/* Date */}
-        <div className="relative flex w-full lg:w-44 flex-shrink-0 items-center gap-3 px-4 border-t lg:border-t-0 border-white/10">
+        {/* Date: quick options + calendar, default This week */}
+        <button
+          type="button"
+          onClick={() => setActiveField(activeField === "date" ? null : "date")}
+          className={`flex w-full lg:w-44 flex-shrink-0 items-center gap-3 px-4 border-t lg:border-t-0 border-white/10 text-left ${
+            hero ? "py-3" : "py-2"
+          }`}
+          aria-label="Choose a date"
+        >
           <CalendarIcon className={iconClass} />
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            onKeyPress={handleKeyPress}
-            aria-label="Date"
-            style={date ? undefined : { color: "transparent" }}
-            className={`${inputClass} [color-scheme:dark]`}
-          />
-          {!date && (
-            <span
-              aria-hidden
-              className={`pointer-events-none absolute ${
-                hero ? "left-12 text-base" : "left-11 text-sm"
-              } text-white/50`}
-            >
-              Any date
-            </span>
-          )}
-        </div>
+          <span
+            className={`${
+              dateOpt === "custom" && date ? "text-white" : "text-white/70"
+            } ${hero ? "text-base" : "text-sm"}`}
+          >
+            {dateOpt === "custom" && date
+              ? date
+              : dateOpt === "today"
+              ? "Today"
+              : dateOpt === "tomorrow"
+              ? "Tomorrow"
+              : dateOpt === "any"
+              ? "Any date"
+              : "This week"}
+          </span>
+        </button>
 
       </div>
 
@@ -388,6 +414,49 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
               </span>
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Date quick options */}
+      {activeField === "date" && (
+        <div className="absolute top-full right-0 mt-2 w-72 bg-[#151515]/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden z-50 p-2">
+          {(
+            [
+              ["any", "Any date"],
+              ["today", "Today"],
+              ["tomorrow", "Tomorrow"],
+              ["week", "This week"],
+            ] as const
+          ).map(([opt, label]) => (
+            <button
+              key={opt}
+              onClick={() => {
+                setDateOpt(opt);
+                setActiveField(null);
+              }}
+              className={`w-full px-4 py-3 flex items-center gap-3 rounded-xl hover:bg-white/5 transition-colors text-left ${
+                dateOpt === opt ? "text-[#C62744] font-semibold" : "text-white"
+              }`}
+            >
+              <CalendarIcon className="w-4 h-4 text-[#C62744] flex-shrink-0" />
+              <span className={hero ? "text-base" : "text-sm"}>{label}</span>
+            </button>
+          ))}
+          <div className="mt-1 px-4 py-3 border-t border-white/10">
+            <label className="block text-white/40 text-xs uppercase tracking-wide mb-2">
+              Pick a date
+            </label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setDateOpt("custom");
+              }}
+              aria-label="Custom date"
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white [color-scheme:dark] focus:outline-none focus:border-[#C62744]/60"
+            />
+          </div>
         </div>
       )}
 
