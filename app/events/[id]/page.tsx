@@ -9,6 +9,8 @@ import { SITE_URL } from "@/lib/site";
 import EventPrice from "@/app/components/EventPrice";
 import ReportButton from "@/app/components/ReportButton";
 import SaveEventButton from "@/app/components/SaveEventButton";
+import { getLang } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 
 export async function generateMetadata(props: {
   params: { id: string };
@@ -54,25 +56,28 @@ export default async function EventDetailPage({
   const event = await getEventById(params.id);
 
   if (!event) {
+    const lang0 = getLang();
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-white">Event not found</h1>
+        <h1 className="text-2xl font-bold text-white">{translate(lang0, "ed_not_found")}</h1>
         <p className="mt-2 text-zinc-500">
-          This event doesn&apos;t exist or may have been removed.
+          {translate(lang0, "ed_not_found_sub")}
         </p>
         <Link href="/events" className="mt-6 inline-block text-fuchsia-400 hover:text-fuchsia-300">
-          ← Back to events
+          {translate(lang0, "ed_back")}
         </Link>
       </div>
     );
   }
+
+  const lang = getLang();
 
   const images: string[] = (event.event_images ?? [])
     .map((img: any) => img.image_url)
     .filter(Boolean);
   const heroImage = images[0] ?? null;
   const styles = eventStyles(event);
-  const price = formatEventPrice(event);
+  const price = formatEventPrice(event, lang);
   const credit = sourceCredit(event.external_url);
 
   const jsonLd: Record<string, any> = {
@@ -123,7 +128,7 @@ export default async function EventDetailPage({
       />
       <div className="max-w-3xl mx-auto px-4 pt-6">
         <Link href="/events" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">
-          ← Back to events
+          {translate(lang, "ed_back")}
         </Link>
       </div>
 
@@ -140,7 +145,7 @@ export default async function EventDetailPage({
           <div className="max-w-3xl mx-auto">
             <h1 className="text-2xl sm:text-3xl font-bold text-white">{event.name}</h1>
             <p className="mt-1 text-zinc-300">
-              {event.cities?.formatted_name ?? "Location TBA"} ·{" "}
+              {event.cities?.formatted_name ?? translate(lang, "ed_tba")} ·{" "}
               {formatEventDate(event.start_time, event.cities?.timezone)}
             </p>
           </div>
@@ -168,38 +173,38 @@ export default async function EventDetailPage({
             {event.end_time ? ` → ${formatEventDate(event.end_time, event.cities?.timezone)}` : ""}
           </p>
           <p className="text-zinc-400">
-            <span className="text-zinc-200 font-medium">City:</span>{" "}
+            <span className="text-zinc-200 font-medium">{translate(lang, "ed_city")}</span>{" "}
             {event.cities?.formatted_name ?? "TBA"}
           </p>
           {(event.venues?.name || event.venues?.address) && (
             <p className="text-zinc-400">
-              <span className="text-zinc-200 font-medium">Venue:</span>{" "}
+              <span className="text-zinc-200 font-medium">{translate(lang, "ed_venue")}</span>{" "}
               {event.venues?.name ?? ""}
               {event.venues?.address ? ` — ${event.venues.address}` : ""}
             </p>
           )}
           {event.organizers?.name && (
             <p className="text-zinc-400">
-              <span className="text-zinc-200 font-medium">Organizer:</span>{" "}
+              <span className="text-zinc-200 font-medium">{translate(lang, "ed_organizer")}</span>{" "}
               {event.organizers.name}
             </p>
           )}
           {event.event_types?.name && (
             <p className="text-zinc-400">
-              <span className="text-zinc-200 font-medium">Type:</span>{" "}
+              <span className="text-zinc-200 font-medium">{translate(lang, "ed_type")}</span>{" "}
               {event.event_types.name}
             </p>
           )}
           {price && (
             <p className="text-zinc-400">
-              <span className="text-zinc-200 font-medium">Price:</span>{" "}
+              <span className="text-zinc-200 font-medium">{translate(lang, "ed_price")}</span>{" "}
               <EventPrice event={event} />
             </p>
           )}
           {credit && (
             <p className="text-zinc-500 text-xs pt-1 border-t border-white/5">
-              Source: {credit.name}
-              {credit.license ? ` · Content licensed ${credit.license}` : ""}
+              {translate(lang, "ed_source", { name: credit.name })}
+              {credit.license ? ` · ${translate(lang, "ed_license", { license: credit.license })}` : ""}
             </p>
           )}
           {event.external_url && (
@@ -209,7 +214,7 @@ export default async function EventDetailPage({
               rel="noopener noreferrer"
               className="mt-2 inline-block rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-6 py-2.5 text-sm font-bold text-white hover:opacity-90 transition"
             >
-              Get tickets / View original →
+              {translate(lang, "ed_tickets")}
             </a>
           )}
         </div>

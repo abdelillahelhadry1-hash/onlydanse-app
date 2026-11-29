@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLang } from "./LangProvider";
 
 function Spinner({ className }: { className?: string }) {
   return (
@@ -24,6 +25,7 @@ type State =
 // avoids re-firing on every page view.
 export default function CrawlTrigger({ city, count }: { city: string; count: number }) {
   const router = useRouter();
+  const { t } = useLang();
   const [state, setState] = useState<State>("idle");
   const [added, setAdded] = useState(0);
 
@@ -71,7 +73,7 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
     return (
       <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-zinc-400">
         <Spinner className="w-4 h-4 text-[#C62744]" />
-        Searching for more events in {city}…
+        {t("ct_searching", { city })}
       </div>
     );
   }
@@ -79,7 +81,7 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
   if (state === "none") {
     return (
       <p className="mt-4 text-sm text-zinc-500">
-        No more events found in {city} right now. New events are added every day, so check back soon.
+        {t("ct_none", { city })}
       </p>
     );
   }
@@ -87,7 +89,7 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
   if (state === "unavailable") {
     return (
       <p className="mt-4 text-sm text-zinc-500">
-        Live search for new cities is briefly paused. New events are added every day.
+        {t("ct_unavailable")}
       </p>
     );
   }

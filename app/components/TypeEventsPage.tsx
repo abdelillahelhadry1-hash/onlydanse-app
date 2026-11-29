@@ -4,6 +4,8 @@ import EventCard from "./EventCard";
 import CrawlTrigger from "./CrawlTrigger";
 import { getEvents } from "@/lib/events";
 import { geoFromHeaders } from "@/lib/geo";
+import { getLang } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 
 type TabSearchParams = {
   query?: string;
@@ -25,6 +27,7 @@ export default async function TypeEventsPage({
   subtitle,
   emptyTitle,
   emptyCta,
+  browseLabel,
   searchParams,
 }: {
   typeSlug: string;
@@ -32,9 +35,11 @@ export default async function TypeEventsPage({
   subtitle: string;
   emptyTitle: string;
   emptyCta: React.ReactNode;
+  browseLabel: string;
   searchParams: TabSearchParams;
 }) {
   const geo = geoFromHeaders(headers());
+  const lang = getLang();
   const rawCity = searchParams.city?.trim() ?? "";
   const anywhere = rawCity.toLowerCase() === "anywhere";
   const city = anywhere ? null : rawCity || geo.city || null;
@@ -59,8 +64,7 @@ export default async function TypeEventsPage({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-        {title}
-        {cityLabel ? ` in ${cityLabel}` : ""}
+        {cityLabel ? translate(lang, "tp_title_city", { title, city: cityLabel }) : title}
       </h1>
       <p className="mt-2 text-sm text-zinc-500">{subtitle}</p>
 
@@ -69,8 +73,7 @@ export default async function TypeEventsPage({
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
           <p className="text-lg font-semibold text-white">
-            {emptyTitle}
-            {cityLabel ? ` in ${cityLabel}` : ""} yet
+            {cityLabel ? translate(lang, "tp_empty_in", { empty: emptyTitle, city: cityLabel }) : emptyTitle}
           </p>
           <p className="mt-2 text-sm text-zinc-500">{emptyCta}</p>
           {city && (
@@ -78,15 +81,16 @@ export default async function TypeEventsPage({
               href="?city=anywhere"
               className="mt-4 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300"
             >
-              Browse {title.toLowerCase()} everywhere →
+              {browseLabel}
             </Link>
           )}
         </div>
       ) : (
         <>
           <p className="mt-4 text-sm text-zinc-500">
-            {events.length} found
-            {cityLabel ? ` in ${cityLabel}` : ""}
+            {cityLabel
+              ? translate(lang, "tp_found_city", { n: String(events.length), city: cityLabel })
+              : translate(lang, "tp_found", { n: String(events.length) })}
           </p>
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {events.map((event: any) => (
@@ -96,7 +100,7 @@ export default async function TypeEventsPage({
           {city && (
             <p className="mt-6 text-sm text-zinc-500">
               <Link href="?city=anywhere" className="text-fuchsia-400 hover:text-fuchsia-300">
-                Browse {title.toLowerCase()} everywhere →
+                {browseLabel}
               </Link>
             </p>
           )}

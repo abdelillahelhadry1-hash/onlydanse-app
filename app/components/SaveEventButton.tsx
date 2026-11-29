@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
 import AppPromo from "@/app/components/AppPromo";
 import { HAS_APP_LINKS } from "@/lib/appLinks";
+import { useLang } from "./LangProvider";
 
 function HeartIcon({ filled, className }: { filled: boolean; className?: string }) {
   return (
@@ -26,6 +27,7 @@ function HeartIcon({ filled, className }: { filled: boolean; className?: string 
 // visitors are sent to log in first.
 export default function SaveEventButton({ eventId }: { eventId: string }) {
   const router = useRouter();
+  const { t } = useLang();
   const [saved, setSaved] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,8 +89,8 @@ export default function SaveEventButton({ eventId }: { eventId: string }) {
         type="button"
         onClick={toggle}
       disabled={busy}
-      aria-label={saved ? "Remove from saved events" : "Save this event"}
-      title={saved ? "Saved" : "Save for later"}
+      aria-label={saved ? t("sv_remove") : t("sv_save")}
+      title={saved ? t("sv_saved") : t("sv_later")}
       className={`absolute right-3 top-3 z-10 rounded-full p-2 backdrop-blur-md transition ${
         saved
           ? "bg-[#C62744] text-white"

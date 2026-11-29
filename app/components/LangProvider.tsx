@@ -12,14 +12,13 @@ import {
   DEFAULT_LANG,
   LANG_COOKIE,
   translate,
-  type DictKey,
   type Lang,
 } from "@/lib/i18n";
 
 type LangCtx = {
   lang: Lang;
   setLang: (l: Lang) => void;
-  t: (key: DictKey, vars?: Record<string, string>) => string;
+  t: (key: string, vars?: Record<string, string>) => string;
 };
 
 const Ctx = createContext<LangCtx>({
@@ -60,7 +59,7 @@ export default function LangProvider({
   );
 
   const t = useCallback(
-    (key: DictKey, vars?: Record<string, string>) => translate(lang, key, vars),
+    (key: string, vars?: Record<string, string>) => translate(lang, key, vars),
     [lang]
   );
 

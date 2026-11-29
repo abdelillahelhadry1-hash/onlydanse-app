@@ -1,27 +1,31 @@
 export const dynamic = "force-dynamic";
 
 import TypeEventsPage from "../components/TypeEventsPage";
+import { getLang } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n";
 
 export default async function WorkshopsPage({
   searchParams,
 }: {
   searchParams: { query?: string; style_id?: string; city?: string; date?: string; from?: string; to?: string };
 }) {
+  const lang = getLang();
   return (
     <TypeEventsPage
       typeSlug="workshop"
-      title="Workshops"
-      subtitle="Intensives, bootcamps and masterclasses."
-      emptyTitle="No workshops listed"
+      title={translate(lang, "wrk_title")}
+      subtitle={translate(lang, "wrk_sub")}
+      emptyTitle={translate(lang, "wrk_empty")}
       emptyCta={
         <>
-          We add new workshops as we find them. Run one?{" "}
+          {translate(lang, "wrk_cta_pre")}{" "}
           <a href="/auth" className="text-fuchsia-400 hover:text-fuchsia-300">
-            List your workshop
+            {translate(lang, "wrk_cta_link")}
           </a>
           .
         </>
       }
+      browseLabel={translate(lang, "wrk_browse")}
       searchParams={searchParams}
     />
   );

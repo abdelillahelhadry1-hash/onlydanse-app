@@ -196,13 +196,17 @@ export function formatEventDate(startIso: string, timeZone?: string | null) {
   }
 }
 
-export function formatEventPrice(event: any): string | null {
+export function formatEventPrice(event: any, lang: Lang = "en"): string | null {
   const min = event?.price_min;
   const max = event?.price_max;
   const cur = event?.currency ?? "EUR";
   const symbol = cur === "EUR" ? "€" : cur === "USD" ? "$" : cur === "GBP" ? "£" : `${cur} `;
   if (min == null && max == null) return null;
-  if (Number(min) === 0 && (max == null || Number(max) === 0)) return "Free";
+  if (Number(min) === 0 && (max == null || Number(max) === 0))
+    return translate(lang, "price_free");
   if (min != null && max != null && Number(max) > Number(min)) return `${symbol}${min} – ${symbol}${max}`;
   return `${symbol}${min ?? max}`;
 }
+
+// i18n imports live at the bottom to avoid cycle issues with ./i18n modules.
+import { translate, type Lang } from "./i18n";
