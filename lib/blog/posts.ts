@@ -1,17 +1,19 @@
 import type { Post } from "./types";
+import { morePosts } from "./posts-more";
 
 export const posts: Post[] = [
+  ...morePosts,
   {
     slug: "how-to-choose-your-first-dance-shoes",
     title: "How to Choose Your First Pair of Dance Shoes (and Why Sneakers Hold You Back)",
     excerpt:
       "Salsa, bachata, kizomba or tango: what to look for in your first pair of dance shoes, how to test the fit, and the mistakes that cost beginners the most.",
-    date: "2026-11-30",
+    date: "2026-11-29",
     tags: ["dance shoes", "gear", "beginners", "salsa", "bachata"],
     cover: "/blog/dance-shoes.png",
     coverAlt: "Abstract sweeping arcs in rose and amber suggesting a pivot turn on a dance floor",
     readingMinutes: 6,
-    status: "draft",
+    status: "published",
     body: [
       { type: "p", text: "Every dancer remembers the night their feet finally felt connected to the floor. Usually it happens right after they swap running shoes for the first real pair of dance shoes. The turn that used to stick suddenly glides. The balance you lacked appears from nowhere. It is not magic, it is friction and support, and it is worth understanding before you spend money." },
       { type: "h2", text: "Why sneakers fight you" },
@@ -54,12 +56,12 @@ export const posts: Post[] = [
     title: "What to Wear to a Dance Social: Outfit Ideas for Salsa, Bachata, Kizomba, Tango and Swing",
     excerpt:
       "Not sure what to wear to your first dance social? Practical outfit ideas for salsa, bachata, kizomba, tango and swing, with tips on comfort, heat and movement.",
-    date: "2026-11-30",
+    date: "2026-11-29",
     tags: ["what to wear", "outfits", "dance social", "style guide"],
     cover: "/blog/dance-outfits.png",
     coverAlt: "Five flowing colour bands in rose, magenta, amber, blue and green on a dark background",
     readingMinutes: 6,
-    status: "draft",
+    status: "published",
     body: [
       { type: "p", text: "Walking into your first social with no idea what to wear is a rite of passage. The good news: you do not need a costume. You need clothes that move, breathe and survive a few hours of close dancing. The look changes a little from one scene to the next, so here is a practical guide." },
       { type: "h2", text: "Three rules that apply everywhere" },
@@ -102,12 +104,12 @@ export const posts: Post[] = [
     title: "The Dance Bag Checklist: 12 Things Regular Dancers Always Pack",
     excerpt:
       "A simple packing list for classes, socials and festivals: shoes, a spare top, first aid and small items that make a long dance night easier.",
-    date: "2026-11-30",
+    date: "2026-11-29",
     tags: ["dance bag", "checklist", "practice wear", "festivals"],
     cover: "/blog/dance-bag.png",
     coverAlt: "Outline of a bag filled with coloured circles under a glow of blue light and scattered sparkles",
     readingMinutes: 5,
-    status: "draft",
+    status: "published",
     body: [
       { type: "p", text: "Ask any regular dancer what lives in their bag and you will hear the same thing: small items that rarely look exciting and save the night. This checklist covers classes, socials and festivals. Copy it, screenshot it, adapt it." },
       { type: "h2", text: "The essentials" },
