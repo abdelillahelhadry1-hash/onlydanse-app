@@ -1,7 +1,7 @@
 // Shared ingestion pipeline used by the daily cron (/api/ingest) and the
 // rate-limited on-demand city crawl (/api/crawl-city).
 
-import { extractEventsFromHtml, type ExtractedEvent } from "./extract";
+import { extractEventsFromHtml, extractEventsFromIcs, type ExtractedEvent } from "./extract";
 import { detectStyleSlugs, detectTypeSlug, isDanceEvent } from "./taxonomy";
 
 export async function fetchPage(url: string): Promise<string | null> {
@@ -133,15 +133,20 @@ export async function ingestSource(
   if (!html) return { url: source.url, fetched: false };
 
   const now = new Date();
-  const extracted = extractEventsFromHtml(html, source.url).filter(
-    (e) => new Date(e.end ?? e.start) >= now
-  );
+  const isIcs =
+    /\.ics($|\?)/i.test(source.url) || html.trimStart().startsWith("BEGIN:VCALENDAR");
+  const extracted = (isIcs
+    ? extractEventsFromIcs(html, source.url)
+    : extractEventsFromHtml(html, source.url)
+  ).filter((e) => new Date(e.end ?? e.start) >= now);
 
   let inserted = 0;
   let failed = 0;
   let skipped = 0;
   for (const raw of extracted.slice(0, enrichCap)) {
-    const e = await enrichEvent(raw);
+    // ICS events already carry full datetimes; only HTML directory entries
+    // need the per-event page re-fetch.
+    const e = isIcs ? raw : await enrichEvent(raw);
     if (!isDanceEvent(e.name, e.description)) {
       skipped++;
       continue;
