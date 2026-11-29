@@ -1,13 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import { useLang } from "../components/LangProvider";
 
-const TOPICS = ["General", "List an event", "I'm an instructor", "I'm a studio", "I'm an organizer", "Fix a listing", "Something else"];
+// Canonical English values are sent to the API (they land in the email subject);
+// only the display label is translated.
+const TOPICS: [string, string][] = [
+  ["General", "ct_topic_general"],
+  ["List an event", "ct_topic_event"],
+  ["I'm an instructor", "ct_topic_instructor"],
+  ["I'm a studio", "ct_topic_studio"],
+  ["I'm an organizer", "ct_topic_organizer"],
+  ["Fix a listing", "ct_topic_fix"],
+  ["Something else", "ct_topic_other"],
+];
 
 export default function ContactPage() {
+  const { t } = useLang();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [topic, setTopic] = useState(TOPICS[0]);
+  const [topic, setTopic] = useState(TOPICS[0][0]);
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorText, setErrorText] = useState("");
@@ -24,13 +36,13 @@ export default function ContactPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorText(data?.error ?? "Something went wrong. Please try again.");
+        setErrorText(data?.error ?? t("ct_err"));
         setStatus("error");
         return;
       }
       setStatus("sent");
     } catch {
-      setErrorText("Network error. Please try again.");
+      setErrorText(t("ct_err_net"));
       setStatus("error");
     }
   }
@@ -40,23 +52,20 @@ export default function ContactPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-20 pt-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-400">Contact</p>
-      <h1 className="mt-2 text-3xl font-black text-white sm:text-4xl">Talk to us</h1>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-400">{t("ct_eyebrow")}</p>
+      <h1 className="mt-2 text-3xl font-black text-white sm:text-4xl">{t("ct_title")}</h1>
       <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-        Want your event, class or studio listed? Spotted a listing that needs fixing? Questions
-        about the platform? Send us a message. We read every one and reply to the email address
-        you leave.
+        {t("ct_intro")}
       </p>
       <p className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4 text-xs leading-relaxed text-zinc-500">
-        A direct email address is coming soon. For now, this form is the way to reach us.
+        {t("ct_note")}
       </p>
 
       {status === "sent" ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
-          <h2 className="text-xl font-bold text-white">Message sent</h2>
+          <h2 className="text-xl font-bold text-white">{t("ct_sent_t")}</h2>
           <p className="mt-2 text-sm text-zinc-400">
-            Thanks for reaching out. We will reply to <span className="text-zinc-200">{email}</span>{" "}
-            as soon as we can.
+            {t("ct_sent_p", { email })}
           </p>
         </div>
       ) : (
@@ -65,7 +74,7 @@ export default function ContactPage() {
             <input
               type="text"
               required
-              placeholder="Your name"
+              placeholder={t("ct_name")}
               className={inputClass}
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -73,7 +82,7 @@ export default function ContactPage() {
             <input
               type="email"
               required
-              placeholder="Your email"
+              placeholder={t("ct_email")}
               className={inputClass}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -85,9 +94,9 @@ export default function ContactPage() {
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
           >
-            {TOPICS.map((t) => (
-              <option key={t} value={t} className="bg-[#14141F]">
-                {t}
+            {TOPICS.map(([value, key]) => (
+              <option key={key} value={value} className="bg-[#14141F]">
+                {t(key)}
               </option>
             ))}
           </select>
@@ -95,7 +104,7 @@ export default function ContactPage() {
           <textarea
             required
             rows={6}
-            placeholder="Your message"
+            placeholder={t("ct_message")}
             className={`${inputClass} resize-y`}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -118,7 +127,7 @@ export default function ContactPage() {
             disabled={status === "sending"}
             className="rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
           >
-            {status === "sending" ? "Sending…" : "Send message"}
+            {status === "sending" ? t("ct_sending") : t("ct_send")}
           </button>
         </form>
       )}
