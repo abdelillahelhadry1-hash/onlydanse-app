@@ -108,7 +108,7 @@ export default function Header() {
                 onClick={() => setOpen(!open)}
                 className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-white/10"
               >
-                As {primaryRole} ▾
+                {t("hdr_as_role", { role: t("db_role_" + primaryRole) })}
               </button>
 
               {open && (
@@ -120,7 +120,7 @@ export default function Header() {
                       className="block w-full text-left px-4 py-2.5 text-sm text-zinc-300 hover:bg-white/10"
                     >
                       {r.role === primaryRole ? "✓ " : ""}
-                      {r.role.charAt(0).toUpperCase() + r.role.slice(1)}
+                      {t("db_role_" + r.role)}
                     </button>
                   ))}
                 </div>
