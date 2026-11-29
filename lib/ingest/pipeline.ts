@@ -4,6 +4,7 @@
 import { extractEventsFromHtml, extractEventsFromIcs, type ExtractedEvent } from "./extract";
 import { findDuplicateEvent, backfillEvent } from "./dedupe";
 import { detectStyleSlugs, detectTypeSlug, isBlockedEvent, isDanceEvent } from "./taxonomy";
+import { eventInCity } from "./locality";
 import { fetchTicketmasterEvents, isTicketmasterSource } from "./ticketmaster";
 import { safeFetchText } from "@/lib/ssrf";
 
@@ -40,6 +41,8 @@ async function enrichEvent(e: ExtractedEvent): Promise<ExtractedEvent> {
     image: match.image ?? e.image,
     venueName: match.venueName ?? e.venueName,
     address: match.address ?? e.address,
+    lat: match.lat ?? e.lat,
+    lng: match.lng ?? e.lng,
     price: match.price ?? e.price,
     currency: match.currency ?? e.currency,
   };
@@ -126,6 +129,7 @@ export type IngestResult = {
   inserted?: number;
   deduped?: number;
   skipped_non_dance?: number;
+  skipped_out_of_area?: number;
   failed?: number;
 };
 
@@ -189,6 +193,20 @@ export async function ingestSource(
     : extractEventsFromHtml(html, source.url)
   ).filter((e) => new Date(e.end ?? e.start) >= now);
 
+  // Drop events a broadening directory lists for somewhere else (see
+  // locality.ts); studio/organizer feeds pass through untouched.
+  const { data: cityRow } = await supabase
+    .from("cities")
+    .select("city_name, lat, lng")
+    .eq("id", source.city_id)
+    .maybeSingle();
+  const inArea = extracted.filter((e) =>
+    eventInCity(e, cityRow ?? { city_name: "" }, source.url)
+  );
+  const outOfArea = extracted.length - inArea.length;
+  extracted.length = 0;
+  extracted.push(...inArea);
+
   let inserted = 0;
   let deduped = 0;
   let failed = 0;
@@ -215,6 +233,7 @@ export async function ingestSource(
     inserted,
     deduped,
     skipped_non_dance: skipped,
+    skipped_out_of_area: outOfArea || undefined,
     failed,
   };
 }
