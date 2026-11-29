@@ -3,6 +3,7 @@ import type { Lang } from "./index";
 
 export const PAGE_DICTS_DASH: Record<Lang, Record<string, string>> = {
   en: {
+    hdr_as_role: "As {role} ▾",
     db_eyebrow: "Your dashboard",
     db_hey: "Hey",
     db_scene: "Your dance scene in {city}",
@@ -52,6 +53,7 @@ export const PAGE_DICTS_DASH: Record<Lang, Record<string, string>> = {
     db_get_in_touch: "Get in touch",
   },
   fr: {
+    hdr_as_role: "En tant que {role} ▾",
     db_eyebrow: "Votre tableau de bord",
     db_hey: "Salut",
     db_scene: "Votre scène de danse à {city}",
@@ -101,6 +103,7 @@ export const PAGE_DICTS_DASH: Record<Lang, Record<string, string>> = {
     db_get_in_touch: "Nous contacter",
   },
   pt: {
+    hdr_as_role: "Como {role} ▾",
     db_eyebrow: "O seu painel",
     db_hey: "Olá",
     db_scene: "A sua cena de dança em {city}",
@@ -150,6 +153,7 @@ export const PAGE_DICTS_DASH: Record<Lang, Record<string, string>> = {
     db_get_in_touch: "Fale connosco",
   },
   es: {
+    hdr_as_role: "Como {role} ▾",
     db_eyebrow: "Tu panel",
     db_hey: "Hola",
     db_scene: "Tu escena de baile en {city}",
@@ -199,6 +203,7 @@ export const PAGE_DICTS_DASH: Record<Lang, Record<string, string>> = {
     db_get_in_touch: "Contáctanos",
   },
   zh: {
+    hdr_as_role: "以{role}身份 ▾",
     db_eyebrow: "你的仪表盘",
     db_hey: "你好",
     db_scene: "你在{city}的舞圈",
@@ -248,6 +253,7 @@ export const PAGE_DICTS_DASH: Record<Lang, Record<string, string>> = {
     db_get_in_touch: "联系我们",
   },
   ja: {
+    hdr_as_role: "{role}として ▾",
     db_eyebrow: "マイダッシュボード",
     db_hey: "こんにちは",
     db_scene: "{city} のダンスシーン",
@@ -297,6 +303,7 @@ export const PAGE_DICTS_DASH: Record<Lang, Record<string, string>> = {
     db_get_in_touch: "お問い合わせ",
   },
   ko: {
+    hdr_as_role: "{role}(으)로 ▾",
     db_eyebrow: "내 대시보드",
     db_hey: "안녕하세요",
     db_scene: "{city}의 댄스 씬",
@@ -346,6 +353,7 @@ export const PAGE_DICTS_DASH: Record<Lang, Record<string, string>> = {
     db_get_in_touch: "문의하기",
   },
   de: {
+    hdr_as_role: "Als {role} ▾",
     db_eyebrow: "Dein Dashboard",
     db_hey: "Hallo",
     db_scene: "Deine Tanzszene in {city}",
