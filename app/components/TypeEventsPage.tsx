@@ -68,7 +68,7 @@ export default async function TypeEventsPage({
       </h1>
       <p className="mt-2 text-sm text-zinc-500">{subtitle}</p>
 
-      {city && <CrawlTrigger city={city} count={events.length} />}
+      {city && <CrawlTrigger key={city.toLowerCase()} city={city} count={events.length} />}
 
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">

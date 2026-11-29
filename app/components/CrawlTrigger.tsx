@@ -71,8 +71,8 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
 
   if (state === "searching") {
     return (
-      <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-zinc-400">
-        <Spinner className="w-4 h-4 text-[#C62744]" />
+      <div role="status" aria-live="polite" className="mt-4 flex items-center gap-3 rounded-2xl border border-[#C62744]/30 bg-[#C62744]/10 px-5 py-4 text-sm text-zinc-200">
+        <Spinner className="w-5 h-5 text-[#C62744]" />
         {t("ct_searching", { city })}
       </div>
     );

@@ -72,7 +72,7 @@ export default async function EventsPage({
         {translate(lang, events.length === 1 ? "ev_count_one" : "ev_count_many", { n: String(events.length) })}
       </p>
 
-      {city && <CrawlTrigger city={city} count={events.length} />}
+      {city && <CrawlTrigger key={city.toLowerCase()} city={city} count={events.length} />}
 
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
