@@ -82,7 +82,7 @@ export default async function HomePage() {
 
           {geo.city && (
             <div className="mt-2 text-center">
-              <CrawlTrigger city={geo.city} count={cityEventCount} />
+              <CrawlTrigger key={String(geo.city).toLowerCase()} city={geo.city} count={cityEventCount} />
             </div>
           )}
 
