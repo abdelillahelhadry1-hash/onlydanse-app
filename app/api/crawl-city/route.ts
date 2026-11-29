@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { supabaseRead } from "@/lib/supabaseRead";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadTaxonomy, ingestSource } from "@/lib/ingest/pipeline";
 import { ensureSourcesForCity } from "@/lib/ingest/sources";
+import { resolveOrCreateCity } from "@/lib/cities";
 
 // On-demand crawl for a city with few or no events. Rate limited in the
 // database (per city + per IP) so anonymous traffic cannot turn this into a
@@ -21,36 +21,17 @@ export async function POST(req: Request) {
   const name = (body.city ?? "").trim();
   if (!name) return NextResponse.json({ error: "city required" }, { status: 400 });
 
-  const supabase = supabaseRead();
-
-  // Resolve the city: picked suggestions look like "Madrid, Spain", typed
-  // input like "madrid". Try the full string and its first comma segment
-  // against both the short and the formatted name.
-  const candidates = [...new Set([name, name.split(",")[0].trim()])];
-  let city = null;
-  for (const c of candidates) {
-    if (!c) continue;
-    const { data } = await supabase
-      .from("cities")
-      .select("id, city_name, country_name")
-      .or(`city_name.ilike.${c},formatted_name.ilike.${c}`)
-      .limit(1)
-      .maybeSingle();
-    if (data) {
-      city = data;
-      break;
-    }
-    const { data: prefixed } = await supabase
-      .from("cities")
-      .select("id, city_name, country_name")
-      .ilike("formatted_name", `${c},%`)
-      .limit(1)
-      .maybeSingle();
-    if (prefixed) {
-      city = prefixed;
-      break;
-    }
+  let admin;
+  try {
+    admin = supabaseAdmin();
+  } catch {
+    // Service key not configured yet in the deployment environment.
+    return NextResponse.json({ status: "unavailable" });
   }
+
+  // Resolve the city with fuzzy/alias matching; if we don't list it yet,
+  // create it from OpenStreetMap so a search for any world city works.
+  const city = await resolveOrCreateCity(admin, name);
   if (!city) return NextResponse.json({ status: "unknown_city" });
 
   const ip =
@@ -58,7 +39,7 @@ export async function POST(req: Request) {
     req.headers.get("x-real-ip") ??
     "unknown";
 
-  const { data: gate, error: gateError } = await supabase.rpc("request_city_crawl", {
+  const { data: gate, error: gateError } = await admin.rpc("request_city_crawl", {
     p_city: city.id,
     p_ip: ip,
   });
@@ -69,16 +50,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ status: gate }); // cooldown | rate_limited | busy
   }
 
-  let admin;
+  // Keep the city in the daily refresh rotation now that someone asked.
   try {
-    admin = supabaseAdmin();
+    await admin.from("city_searches").insert({ city_id: city.id });
   } catch {
-    // Service key not configured yet in the deployment environment.
-    return NextResponse.json({ status: "unavailable" });
+    // logging must never break a crawl
   }
 
   const { typeIds, styleIds } = await loadTaxonomy(admin);
-  const sources = await ensureSourcesForCity(admin, city);
+  const sources = await ensureSourcesForCity(admin, city, { force: true });
   if (sources.length === 0) {
     return NextResponse.json({ status: "no_source", city: city.city_name });
   }

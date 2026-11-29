@@ -4,8 +4,10 @@ import { NextResponse } from "next/server";
 import { supabaseRead } from "@/lib/supabaseRead";
 
 // City type-ahead. Answers from 1 character.
-// 1. Our own cities table (fast, curated, has ids for filtering).
-// 2. OpenStreetMap Nominatim for any world city we don't list yet.
+// 1. Our own cities table via find_city: exact > prefix > trigram fuzzy
+//    (typo tolerance) with multilingual aliases (e.g. Dubai's Arabic name).
+// 2. OpenStreetMap Nominatim for any world city we don't list yet, always
+//    asked for English names (accept-language=en).
 // The Google fallback from the original template was removed: no key is
 // configured and Nominatim covers the same need without one.
 export async function GET(req: Request) {
@@ -17,13 +19,15 @@ export async function GET(req: Request) {
   }
 
   const supabase = supabaseRead();
-  const { data: dbCities } = await supabase
-    .from("cities")
-    .select("city_name, state_code, country_name, formatted_name, lat, lng")
-    .ilike("formatted_name", `%${input}%`)
-    .limit(6);
+  // Loose similarity threshold here: a human picks from the suggestions, so
+  // weak fuzzy matches are fine to offer. Resolution paths use the default.
+  const { data: dbCities } = await supabase.rpc("find_city", {
+    p_query: input,
+    p_limit: 6,
+    p_min_sim: 0.25,
+  });
 
-  let predictions = (dbCities ?? []).map((c) => ({
+  let predictions = (dbCities ?? []).map((c: any) => ({
     description: c.formatted_name,
     city_name: c.city_name,
     country_name: c.country_name,
@@ -36,7 +40,7 @@ export async function GET(req: Request) {
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
           input
-        )}&format=jsonv2&featuretype=city&addressdetails=1&limit=5`,
+        )}&format=jsonv2&featuretype=city&addressdetails=1&limit=5&accept-language=en`,
         {
           headers: { "user-agent": "OnlyDanse/1.0 (https://onlydanse.com)" },
           signal: AbortSignal.timeout(5000),
@@ -44,7 +48,7 @@ export async function GET(req: Request) {
         }
       );
       const nom = await res.json();
-      const seen = new Set(predictions.map((p) => p.description.toLowerCase()));
+      const seen = new Set(predictions.map((p: any) => p.description.toLowerCase()));
       for (const r of nom ?? []) {
         const city =
           r.address?.city ?? r.address?.town ?? r.address?.village ?? r.name;
