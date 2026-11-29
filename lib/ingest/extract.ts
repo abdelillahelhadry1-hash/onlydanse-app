@@ -141,3 +141,99 @@ export function extractEventsFromHtml(html: string, baseUrl: string): ExtractedE
     return true;
   });
 }
+
+// iCal (.ics) feeds: studios and organizers often publish a public calendar
+// feed; each VEVENT becomes an ExtractedEvent.
+function unfoldIcs(text: string): string[] {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const out: string[] = [];
+  for (const line of lines) {
+    if ((line.startsWith(" ") || line.startsWith("\t")) && out.length) {
+      out[out.length - 1] += line.slice(1);
+    } else {
+      out.push(line);
+    }
+  }
+  return out;
+}
+
+// Convert a wall-clock time in an IANA zone to the UTC instant.
+function zonedToUtc(y: number, mo: number, d: number, h: number, mi: number, tz: string): string | null {
+  try {
+    const guess = Date.UTC(y, mo - 1, d, h, mi);
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+    });
+    const parts = fmt.formatToParts(new Date(guess));
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"));
+    return new Date(guess - (asUtc - guess)).toISOString();
+  } catch {
+    return null;
+  }
+}
+
+function icsDate(value: string, tzid?: string): string | null {
+  // DTSTART:20261205T190000Z | DTSTART;TZID=Europe/Lisbon:20261205T190000 | 20261205
+  const v = value.trim();
+  const m = v.match(/(\d{8})(?:T(\d{6})(Z?))?/);
+  if (!m) return null;
+  const [, d, t, z] = m;
+  const y = Number(d.slice(0, 4)), mo = Number(d.slice(4, 6)), day = Number(d.slice(6, 8));
+  const h = t ? Number(t.slice(0, 2)) : 0, mi = t ? Number(t.slice(2, 4)) : 0;
+  if (z) return toIso(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T${t.slice(0, 2)}:${t.slice(2, 4)}:${t.slice(4, 6)}Z`);
+  if (tzid && t) {
+    const converted = zonedToUtc(y, mo, day, h, mi, tzid);
+    if (converted) return converted;
+  }
+  // Floating local time: treat as UTC-naive (best effort without a zone).
+  return toIso(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}:00`);
+}
+
+export function extractEventsFromIcs(text: string, baseUrl: string): ExtractedEvent[] {
+  const lines = unfoldIcs(text);
+  const out: ExtractedEvent[] = [];
+  let cur: Record<string, string> | null = null;
+
+  for (const line of lines) {
+    if (line === "BEGIN:VEVENT") {
+      cur = {};
+      continue;
+    }
+    if (line === "END:VEVENT") {
+      if (cur) {
+        const start = cur.DTSTART ? icsDate(cur.DTSTART, cur.DTSTART_TZID) : null;
+        const name = cur.SUMMARY;
+        if (name && start) {
+          out.push({
+            name: name.slice(0, 200),
+            url: absoluteUrl(cur.URL ?? null, baseUrl),
+            start,
+            end: cur.DTEND ? icsDate(cur.DTEND, cur.DTEND_TZID) : null,
+            description: cur.DESCRIPTION
+              ? cur.DESCRIPTION.replace(/\\n/g, "\n").replace(/\\,/g, ",").slice(0, 2000)
+              : null,
+            image: null,
+            venueName: cur.LOCATION ?? null,
+            address: cur.LOCATION ?? null,
+            price: null,
+            currency: null,
+          });
+        }
+      }
+      cur = null;
+      continue;
+    }
+    if (!cur) continue;
+    const idx = line.indexOf(":");
+    if (idx <= 0) continue;
+    const rawKey = line.slice(0, idx);
+    const key = rawKey.split(";")[0].toUpperCase();
+    const value = line.slice(idx + 1);
+    if (!(key in cur)) cur[key] = value;
+    const tz = rawKey.match(/TZID=([^;:]+)/i);
+    if (tz && !(key + "_TZID" in cur)) cur[key + "_TZID"] = tz[1];
+  }
+  return out;
+}

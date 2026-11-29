@@ -8,6 +8,7 @@ import { supabaseRead } from "@/lib/supabaseRead";
 import SearchBar from "./components/SearchBar";
 import HorizontalScroller from "./components/HorizontalScroller";
 import FeaturedEventCard from "./components/FeaturedEventCard";
+import CrawlTrigger from "./components/CrawlTrigger";
 
 const STYLE_GRADIENTS = [
   "from-rose-500 to-amber-400",
@@ -27,8 +28,11 @@ export default async function HomePage() {
     supabase.from("studios").select("user_id, studio_name, city_id").limit(8),
   ]);
 
-  // City-specific events first, fall back to anything upcoming
+  // City-specific events first, fall back to anything upcoming. Keep the
+  // city's own count so the crawl trigger fires even when we fall back to
+  // global events for an empty IP-detected city.
   let cityLabel: string | null = null;
+  let cityEventCount = 0;
   let events: any[] = [];
   if (geo.city) {
     const { data: cityRows } = await supabase
@@ -37,6 +41,7 @@ export default async function HomePage() {
       .or(`city_name.ilike.${geo.city},formatted_name.ilike.${geo.city}`)
       .limit(1);
     events = await getEvents({ city: geo.city, limit: 12 });
+    cityEventCount = events.length;
     if (events.length && cityRows?.[0]) cityLabel = cityRows[0].formatted_name;
   }
   if (!events.length) {
@@ -73,6 +78,12 @@ export default async function HomePage() {
           <div className="mt-8 text-left">
             <SearchBar hero />
           </div>
+
+          {geo.city && (
+            <div className="mt-2 text-center">
+              <CrawlTrigger city={geo.city} count={cityEventCount} />
+            </div>
+          )}
 
           {styles && styles.length > 0 && (
             <div className="mt-6 flex flex-wrap justify-center gap-2">

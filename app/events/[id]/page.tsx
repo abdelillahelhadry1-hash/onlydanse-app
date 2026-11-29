@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getEventById, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
 import EventPrice from "@/app/components/EventPrice";
+import ReportButton from "@/app/components/ReportButton";
 
 export async function generateMetadata(props: {
   params: { id: string };
@@ -153,6 +154,10 @@ export default async function EventDetailPage({
             src={`https://www.google.com/maps?q=${event.venues.lat},${event.venues.lng}&z=15&output=embed`}
           />
         )}
+
+        <div className="pt-2 border-t border-white/5">
+          <ReportButton eventId={event.id} />
+        </div>
       </div>
     </div>
   );
