@@ -61,26 +61,34 @@ export async function POST(req: Request) {
   const escape = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: "OnlyDanse <no-reply@onlydanse.com>",
-      to,
-      reply_to: email,
-      subject: `[OnlyDanse contact] ${topic} — ${name}`,
-      html: `
-        <div style="font-family: sans-serif; padding: 24px;">
-          <p><strong>From:</strong> ${escape(name)} &lt;${escape(email)}&gt;</p>
-          <p><strong>Topic:</strong> ${escape(topic)}</p>
-          <p style="white-space: pre-wrap;">${escape(message)}</p>
-        </div>
-      `,
-    }),
-  });
+  const sendWith = (from: string) =>
+    fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to,
+        reply_to: email,
+        subject: `[OnlyDanse contact] ${topic} — ${name}`,
+        html: `
+          <div style="font-family: sans-serif; padding: 24px;">
+            <p><strong>From:</strong> ${escape(name)} &lt;${escape(email)}&gt;</p>
+            <p><strong>Topic:</strong> ${escape(topic)}</p>
+            <p style="white-space: pre-wrap;">${escape(message)}</p>
+          </div>
+        `,
+      }),
+    });
+
+  // Preferred sender is our own domain. Until it finishes verifying in Resend,
+  // fall back to Resend's onboarding sender (delivers to the account owner).
+  let res = await sendWith("OnlyDanse <no-reply@onlydanse.com>");
+  if (!res.ok) {
+    res = await sendWith("OnlyDanse <onboarding@resend.dev>");
+  }
 
   if (!res.ok) {
     return NextResponse.json(
