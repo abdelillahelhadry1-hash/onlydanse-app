@@ -201,9 +201,9 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
       if (dateOpt === "tomorrow") d.setDate(d.getDate() + 1);
       params.append("date", isoDay(d));
     } else if (dateOpt === "week") {
-      // This week: from now through Sunday night.
+      // "This week" = rolling next 7 days (on a Sunday, "through Sunday" was only today).
       const end = new Date();
-      end.setDate(end.getDate() + ((7 - end.getDay()) % 7));
+      end.setDate(end.getDate() + 7);
       end.setHours(23, 59, 59, 999);
       params.append("from", new Date().toISOString());
       params.append("to", end.toISOString());
