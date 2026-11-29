@@ -337,27 +337,40 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </div>
 
         {/* Date */}
-        <div className="flex w-full lg:w-40 flex-shrink-0 items-center gap-3 px-4 border-t lg:border-t-0 border-white/10">
+        <div className="relative flex w-full lg:w-44 flex-shrink-0 items-center gap-3 px-4 border-t lg:border-t-0 border-white/10">
           <CalendarIcon className={iconClass} />
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             onKeyPress={handleKeyPress}
+            aria-label="Date"
+            style={date ? undefined : { color: "transparent" }}
             className={`${inputClass} [color-scheme:dark]`}
           />
+          {!date && (
+            <span
+              aria-hidden
+              className={`pointer-events-none absolute ${
+                hero ? "left-12 text-base" : "left-11 text-sm"
+              } text-white/50`}
+            >
+              Any date
+            </span>
+          )}
         </div>
 
-        {/* Search */}
-        <button
-          onClick={handleSearch}
-          className={`flex-shrink-0 bg-[#C62744] hover:bg-[#a01f38] text-white rounded-full font-semibold transition-all hover:scale-105 shadow-lg shadow-[#C62744]/50 m-1 ${
-            hero ? "px-8 py-3 text-base" : "px-6 py-2 text-sm"
-          }`}
-        >
-          Search
-        </button>
       </div>
+
+      {/* Search: its own button below the bar, not a zone inside it */}
+      <button
+        onClick={handleSearch}
+        className={`mt-3 w-full bg-[#C62744] hover:bg-[#a01f38] text-white rounded-full font-semibold transition-all shadow-lg shadow-[#C62744]/50 ${
+          hero ? "px-8 py-3.5 text-base" : "px-6 py-3 text-sm"
+        }`}
+      >
+        Search
+      </button>
 
       {/* Query suggestions (styles + event types) */}
       {activeField === "query" && textSuggestions.length > 0 && (
