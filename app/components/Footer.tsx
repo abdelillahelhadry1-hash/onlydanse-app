@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLang } from "./LangProvider";
+import TabLink from "./TabLink";
 
 export default function Footer() {
   const { t } = useLang();
@@ -19,10 +20,10 @@ export default function Footer() {
         <div>
           <h3 className="font-semibold text-zinc-200 mb-3">{t("footer_explore")}</h3>
           <ul className="space-y-2 text-zinc-500">
-            <li><Link href="/events" className="hover:text-white transition-colors">{t("nav_events")}</Link></li>
-            <li><Link href="/classes" className="hover:text-white transition-colors">{t("nav_classes")}</Link></li>
-            <li><Link href="/workshops" className="hover:text-white transition-colors">{t("nav_workshops")}</Link></li>
-            <li><Link href="/festivals" className="hover:text-white transition-colors">{t("nav_festivals")}</Link></li>
+            <li><TabLink href="/events" className="hover:text-white transition-colors">{t("nav_events")}</TabLink></li>
+            <li><TabLink href="/classes" className="hover:text-white transition-colors">{t("nav_classes")}</TabLink></li>
+            <li><TabLink href="/workshops" className="hover:text-white transition-colors">{t("nav_workshops")}</TabLink></li>
+            <li><TabLink href="/festivals" className="hover:text-white transition-colors">{t("nav_festivals")}</TabLink></li>
           </ul>
         </div>
 
