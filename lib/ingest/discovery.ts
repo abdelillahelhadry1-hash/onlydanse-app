@@ -28,6 +28,17 @@ export function tavilyConfigured(): boolean {
 
 const QUERY_STYLES = ["salsa", "bachata", "kizomba", "zouk", "swing", "tango"];
 
+// Beyond style keywords: the city's own public listings - local agendas,
+// tourism/city sites, venue and organizer schedules, dance-social pages.
+const QUERY_PATTERNS = [
+  "dance events agenda",
+  "dance social events",
+  "dance festival calendar",
+  "dance studio schedule classes",
+  "latin dance party events",
+  "kizomba salsa bachata events",
+];
+
 // Platforms we already ingest first-party, sites that disallow automated
 // reading, and noise domains that never carry a studio's own schedule.
 const SKIP_DOMAINS = [
@@ -203,7 +214,10 @@ export async function discoverSourcesForCity(
     return [];
   }
 
-  const queries = QUERY_STYLES.map((s) => `${city.city_name} ${s} dance classes events`);
+  const queries = [
+    ...QUERY_STYLES.map((s) => `${city.city_name} ${s} dance classes events`),
+    ...QUERY_PATTERNS.map((p) => `${city.city_name} ${p}`),
+  ];
   const urls: string[] = [];
   for (const q of queries) {
     urls.push(...(await tavilySearch(q)));
