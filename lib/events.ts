@@ -23,6 +23,60 @@ export const EVENT_SELECT = `
   event_images(*)
 `;
 
+// Radius (km) for metro-area search: a search for "Porto" or "Paris" also
+// returns events in surrounding suburbs (Matosinhos, Senhora da Hora, ...).
+// 40km covers greater metro areas without pulling in neighbouring cities
+// with their own scene (e.g. Braga stays out of Porto results).
+export const METRO_RADIUS_KM = 40;
+
+function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number) {
+  const R = 6371;
+  const dLat = ((bLat - aLat) * Math.PI) / 180;
+  const dLng = ((bLng - aLng) * Math.PI) / 180;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((aLat * Math.PI) / 180) *
+      Math.cos((bLat * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// All city ids within METRO_RADIUS_KM of the given city (itself included).
+// Falls back to just the city when it has no coordinates.
+export async function resolveMetroCityIds(cityId: string): Promise<string[]> {
+  const supabase = supabaseRead();
+  const { data: c } = await supabase
+    .from("cities")
+    .select("id, lat, lng")
+    .eq("id", cityId)
+    .maybeSingle();
+  if (c?.lat == null || c?.lng == null) return [cityId];
+
+  const lat = Number(c.lat);
+  const lng = Number(c.lng);
+  const dLat = METRO_RADIUS_KM / 111;
+  const dLng = METRO_RADIUS_KM / (111 * Math.cos((lat * Math.PI) / 180) || 1e-6);
+
+  const { data: near } = await supabase
+    .from("cities")
+    .select("id, lat, lng")
+    .gte("lat", lat - dLat)
+    .lte("lat", lat + dLat)
+    .gte("lng", lng - dLng)
+    .lte("lng", lng + dLng)
+    .limit(200);
+
+  const ids = (near ?? [])
+    .filter(
+      (n: any) =>
+        n.lat != null &&
+        n.lng != null &&
+        haversineKm(lat, lng, Number(n.lat), Number(n.lng)) <= METRO_RADIUS_KM
+    )
+    .map((n: any) => n.id);
+  return ids.length ? ids : [cityId];
+}
+
 export async function resolveCityId(city: string): Promise<string | null> {
   const supabase = supabaseRead();
   const clean = city.trim();
@@ -61,7 +115,13 @@ export async function getEvents(q: EventQuery) {
     .order("start_time", { ascending: true })
     .limit(q.limit ?? 60);
 
-  if (cityId) query = query.eq("city_id", cityId);
+  if (cityId) {
+    // Metro-area search: events from the resolved city AND its greater area.
+    // Each event keeps its own city, so cards/detail still show the exact
+    // suburb or venue location.
+    const metroIds = await resolveMetroCityIds(cityId);
+    query = query.in("city_id", metroIds);
+  }
   if (typeId) query = query.eq("event_type_id", typeId);
 
   const text = q.query?.trim();
