@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import EventCard from "@/app/components/EventCard";
+import { useLang } from "@/app/components/LangProvider";
 import SavedEvents from "./SavedEvents";
 
 function Section({
@@ -55,65 +56,65 @@ export default function DancerDashboard({
   recommended?: any[];
   city?: string | null;
 }) {
+  const { t } = useLang();
   return (
     <div className="flex flex-col gap-10">
       <SavedEvents />
 
       <Section
-        title={city ? `Upcoming in ${city}` : "Upcoming dance events"}
-        subtitle="From your city's scene"
+        title={city ? t("db_upcoming_city", { city }) : t("db_upcoming")}
+        subtitle={t("db_from_scene")}
         events={upcoming}
         emptyText={
           city
-            ? `No upcoming events listed in ${city} yet. New events are added daily.`
-            : "Set your city in your profile to see events near you."
+            ? t("db_no_upcoming_city", { city })
+            : t("db_set_city")
         }
         emptyHref="/events"
-        emptyCta="Browse all events"
+        emptyCta={t("db_browse_all")}
       />
 
       <Section
-        title="Recommended for you"
-        subtitle="Trending across Europe"
+        title={t("db_recommended")}
+        subtitle={t("db_trending")}
         events={recommended}
-        emptyText="No recommendations yet. Check back soon."
+        emptyText={t("db_no_reco")}
         emptyHref="/events"
-        emptyCta="Explore events"
+        emptyCta={t("db_explore")}
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-[#14141F] p-6">
-          <h3 className="font-semibold text-white">Follow instructors &amp; studios</h3>
+          <h3 className="font-semibold text-white">{t("db_follow_t")}</h3>
           <p className="mt-1.5 text-sm text-zinc-500">
-            Following and personalized feeds are coming soon. For now, explore who is teaching
-            near you.
+            {t("db_follow_p")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href="/instructors"
               className="rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white"
             >
-              Instructors
+              {t("db_instructors")}
             </Link>
             <Link
               href="/studios"
               className="rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white"
             >
-              Studios
+              {t("db_studios")}
             </Link>
           </div>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#14141F] p-6">
-          <h3 className="font-semibold text-white">Organize or teach?</h3>
+          <h3 className="font-semibold text-white">{t("db_teach_t")}</h3>
           <p className="mt-1.5 text-sm text-zinc-500">
-            Add the instructor, organizer or studio role to list your own classes and events.
+            {t("db_teach_p")}
           </p>
           <Link
             href="/onboarding/step3-roles"
             className="mt-4 inline-block rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white"
           >
-            Manage roles
+            {t("db_manage_roles")}
           </Link>
         </div>
       </div>

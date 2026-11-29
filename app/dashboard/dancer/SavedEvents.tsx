@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
 import EventCard from "@/app/components/EventCard";
+import { useLang } from "@/app/components/LangProvider";
 
 // Events the signed-in user bookmarked with the heart. Loaded client-side
 // because saved_events is private to the user (RLS).
 export default function SavedEvents() {
+  const { t } = useLang();
   const [events, setEvents] = useState<any[] | null>(null);
 
   useEffect(() => {
@@ -34,8 +36,8 @@ export default function SavedEvents() {
   return (
     <section>
       <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-bold text-white">Saved events</h2>
-        {events.length > 0 && <p className="text-xs text-zinc-500">{events.length} saved</p>}
+        <h2 className="text-lg font-bold text-white">{t("db_saved_events")}</h2>
+        {events.length > 0 && <p className="text-xs text-zinc-500">{t("db_n_saved", { n: String(events.length) })}</p>}
       </div>
       {events.length > 0 ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -46,7 +48,7 @@ export default function SavedEvents() {
       ) : (
         <div className="rounded-2xl border border-white/10 bg-[#14141F] p-8 text-center">
           <p className="text-sm text-zinc-400">
-            Nothing saved yet. Tap the heart on any event to keep it here.
+            {t("db_nothing_saved")}
           </p>
         </div>
       )}
