@@ -7,7 +7,6 @@ import { supabaseServerClient } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { safeFetchText, SsrfBlock } from "@/lib/ssrf";
 import { extractEventsFromIcs } from "@/lib/ingest/extract";
-import { robotsAllow } from "@/lib/ingest/robots";
 import { loadTaxonomy, ingestSource } from "@/lib/ingest/pipeline";
 import { resolveOrCreateCity } from "@/lib/cities";
 
@@ -83,20 +82,16 @@ export async function POST(req: Request) {
   const cityName = (body.city ?? "").trim();
   if (!cityName) return NextResponse.json({ error: "city required" }, { status: 400 });
 
-  const robots = await fetchText(`${url.origin}/robots.txt`);
-  if (robots.blocked) {
-    return NextResponse.json({ status: "blocked_target" });
-  }
-  if (!robotsAllow(robots.text, url.pathname)) {
-    return NextResponse.json({ status: "blocked_by_robots" });
-  }
-
+  // No robots.txt check here: the organizer explicitly subscribes their own
+  // feed (a user-directed subscription, like a calendar app), which is not
+  // crawling. robots.txt still governs everything we discover ourselves.
   const feed = await fetchText(url.toString());
   if (feed.blocked) return NextResponse.json({ status: "blocked_target" });
   if (!feed.text) return NextResponse.json({ status: "fetch_failed" });
 
   const isIcs =
-    /\.ics($|\?)/i.test(url.pathname) || feed.text.trimStart().startsWith("BEGIN:VCALENDAR");
+    /\.ics($|\?)/i.test(url.pathname + url.search) ||
+    feed.text.trimStart().startsWith("BEGIN:VCALENDAR");
   if (!isIcs) {
     return NextResponse.json({
       status: "not_ical",
