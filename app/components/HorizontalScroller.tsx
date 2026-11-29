@@ -6,10 +6,12 @@ import Link from "next/link";
 export default function HorizontalScroller({
   title,
   seeAllHref,
+  seeAllLabel = "See all",
   children,
 }: {
   title: string;
   seeAllHref?: string;
+  seeAllLabel?: string;
   children: ReactNode;
 }) {
   return (
@@ -18,7 +20,7 @@ export default function HorizontalScroller({
         <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">{title}</h2>
         {seeAllHref && (
           <Link href={seeAllHref} className="text-sm font-medium text-fuchsia-400 hover:text-fuchsia-300 transition-colors">
-            See all →
+            {seeAllLabel} →
           </Link>
         )}
       </div>

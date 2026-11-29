@@ -1,6 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useLang } from "./LangProvider";
 
 export default function Footer() {
+  const { t } = useLang();
+
   return (
     <footer className="w-full border-t border-white/10 mt-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
@@ -8,41 +13,39 @@ export default function Footer() {
           <p className="text-base font-extrabold tracking-tight text-white">
             Only<span className="bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 bg-clip-text text-transparent">Danse</span>
           </p>
-          <p className="mt-3 text-zinc-500">
-            Discover dance events, classes, and festivals in your city.
-          </p>
+          <p className="mt-3 text-zinc-500">{t("footer_tagline")}</p>
         </div>
 
         <div>
-          <h3 className="font-semibold text-zinc-200 mb-3">Explore</h3>
+          <h3 className="font-semibold text-zinc-200 mb-3">{t("footer_explore")}</h3>
           <ul className="space-y-2 text-zinc-500">
-            <li><Link href="/events" className="hover:text-white transition-colors">Events</Link></li>
-            <li><Link href="/classes" className="hover:text-white transition-colors">Classes</Link></li>
-            <li><Link href="/workshops" className="hover:text-white transition-colors">Workshops</Link></li>
-            <li><Link href="/festivals" className="hover:text-white transition-colors">Festivals</Link></li>
+            <li><Link href="/events" className="hover:text-white transition-colors">{t("nav_events")}</Link></li>
+            <li><Link href="/classes" className="hover:text-white transition-colors">{t("nav_classes")}</Link></li>
+            <li><Link href="/workshops" className="hover:text-white transition-colors">{t("nav_workshops")}</Link></li>
+            <li><Link href="/festivals" className="hover:text-white transition-colors">{t("nav_festivals")}</Link></li>
           </ul>
         </div>
 
         <div>
-          <h3 className="font-semibold text-zinc-200 mb-3">Company</h3>
+          <h3 className="font-semibold text-zinc-200 mb-3">{t("footer_company")}</h3>
           <ul className="space-y-2 text-zinc-500">
-            <li><Link href="/about" className="hover:text-white transition-colors">About</Link></li>
-            <li><Link href="/contact" className="hover:text-white transition-colors">Contact</Link></li>
+            <li><Link href="/about" className="hover:text-white transition-colors">{t("footer_about")}</Link></li>
+            <li><Link href="/contact" className="hover:text-white transition-colors">{t("footer_contact")}</Link></li>
           </ul>
         </div>
 
         <div>
-          <h3 className="font-semibold text-zinc-200 mb-3">Legal</h3>
+          <h3 className="font-semibold text-zinc-200 mb-3">{t("footer_legal")}</h3>
           <ul className="space-y-2 text-zinc-500">
-            <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
-            <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
-            <li><Link href="/cookies" className="hover:text-white transition-colors">Cookie Policy</Link></li>
+            <li><Link href="/terms" className="hover:text-white transition-colors">{t("footer_terms")}</Link></li>
+            <li><Link href="/privacy" className="hover:text-white transition-colors">{t("footer_privacy")}</Link></li>
+            <li><Link href="/cookies" className="hover:text-white transition-colors">{t("footer_cookies")}</Link></li>
           </ul>
         </div>
       </div>
 
       <div className="border-t border-white/10 py-5 text-center text-xs text-zinc-600">
-        © {new Date().getFullYear()} OnlyDanse. All rights reserved.
+        © {new Date().getFullYear()} OnlyDanse. {t("footer_rights")}
       </div>
     </footer>
   );

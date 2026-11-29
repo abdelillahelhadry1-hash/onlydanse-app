@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import LanguagePicker from "./LanguagePicker";
+import { useLang } from "./LangProvider";
 
 type UserRole = {
   role: string;
@@ -16,6 +18,7 @@ export default function Header() {
   const [primaryRole, setPrimaryRole] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
+  const { t } = useLang();
 
   useEffect(() => {
     const supabase = supabaseBrowserClient();
@@ -86,17 +89,19 @@ export default function Header() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-400">
-            <Link href="/events" className="hover:text-white transition-colors">Events</Link>
-            <Link href="/classes" className="hover:text-white transition-colors">Classes</Link>
-            <Link href="/festivals" className="hover:text-white transition-colors">Festivals</Link>
-            <Link href="/studios" className="hover:text-white transition-colors">Studios</Link>
+            <Link href="/events" className="hover:text-white transition-colors">{t("nav_events")}</Link>
+            <Link href="/classes" className="hover:text-white transition-colors">{t("nav_classes")}</Link>
+            <Link href="/festivals" className="hover:text-white transition-colors">{t("nav_festivals")}</Link>
+            <Link href="/studios" className="hover:text-white transition-colors">{t("nav_studios")}</Link>
             {loggedIn && (
-              <Link href="/dashboard" className="hover:text-white transition-colors">Dashboard</Link>
+              <Link href="/dashboard" className="hover:text-white transition-colors">{t("nav_dashboard")}</Link>
             )}
           </nav>
         </div>
 
         <div className="flex items-center gap-3">
+          <LanguagePicker />
+
           {loggedIn && primaryRole && (
             <div className="relative">
               <button
@@ -128,18 +133,18 @@ export default function Header() {
               onClick={handleLogout}
               className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 hover:border-fuchsia-400/50 hover:text-white transition"
             >
-              Log out
+              {t("auth_logout")}
             </button>
           ) : (
             <>
               <Link href="/auth" className="hidden sm:inline text-sm font-medium text-zinc-300 hover:text-white transition-colors">
-                Log in
+                {t("auth_login")}
               </Link>
               <Link
                 href="/auth"
                 className="rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-4 py-2 text-sm font-semibold text-white hover:opacity-90 transition"
               >
-                Sign up
+                {t("auth_signup")}
               </Link>
             </>
           )}

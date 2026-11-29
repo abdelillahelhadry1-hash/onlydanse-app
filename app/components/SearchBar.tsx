@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useLang } from "./LangProvider";
 
 function SearchIcon({ className }: { className?: string }) {
   return (
@@ -79,6 +80,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   const [eventTypeId, setEventTypeId] = useState("");
   const [textSuggestions, setTextSuggestions] = useState<TextSuggestion[]>([]);
   const [citySuggestions, setCitySuggestions] = useState<CitySuggestion[]>([]);
+  const { t } = useLang();
   const [activeField, setActiveField] = useState<"query" | "city" | "date" | null>(null);
   const [locating, setLocating] = useState(false);
   // A city the visitor picked or typed themselves sticks across visits; an
@@ -285,7 +287,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
             }}
             onFocus={() => setActiveField("query")}
             onKeyPress={handleKeyPress}
-            placeholder="Style, class, festival…"
+            placeholder={t("search_placeholder")}
             className={inputClass}
           />
         </div>
@@ -296,9 +298,9 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
             value={styleId}
             onChange={(e) => setStyleId(e.target.value)}
             className={selectClass}
-            aria-label="Dance style"
+            aria-label={t("search_dance_style")}
           >
-            <option value="">Dance style</option>
+            <option value="">{t("search_dance_style")}</option>
             {styles.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -313,9 +315,9 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
             value={eventTypeId}
             onChange={(e) => setEventTypeId(e.target.value)}
             className={selectClass}
-            aria-label="Event type"
+            aria-label={t("search_event_type")}
           >
-            <option value="">Event type</option>
+            <option value="">{t("search_event_type")}</option>
             {eventTypes.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -342,15 +344,15 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
               e.currentTarget.select();
             }}
             onKeyPress={handleKeyPress}
-            placeholder="Choose a city"
+            placeholder={t("search_city")}
             className={inputClass}
           />
           <button
             type="button"
             onClick={useMyLocation}
             disabled={locating}
-            title="Use my current location"
-            aria-label="Use my current location"
+            title={t("search_use_location")}
+            aria-label={t("search_use_location")}
             className="flex-shrink-0 text-white/50 hover:text-[#C62744] transition-colors disabled:opacity-40"
           >
             <NavigationIcon
@@ -366,7 +368,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           className={`flex w-full lg:w-44 flex-shrink-0 items-center gap-3 px-4 border-t lg:border-t-0 border-white/10 text-left ${
             hero ? "py-3" : "py-2"
           }`}
-          aria-label="Choose a date"
+          aria-label={t("date_choose")}
         >
           <CalendarIcon className={iconClass} />
           <span
@@ -377,12 +379,12 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
             {dateOpt === "custom" && date
               ? date
               : dateOpt === "today"
-              ? "Today"
+              ? t("date_today")
               : dateOpt === "tomorrow"
-              ? "Tomorrow"
+              ? t("date_tomorrow")
               : dateOpt === "any"
-              ? "Any date"
-              : "This week"}
+              ? t("date_any")
+              : t("date_this_week")}
           </span>
         </button>
 
@@ -395,7 +397,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           hero ? "px-8 py-3.5 text-base" : "px-6 py-3 text-sm"
         }`}
       >
-        Search
+        {t("search_button")}
       </button>
 
       {/* Query suggestions (styles + event types) */}
@@ -410,7 +412,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
               <SearchIcon className="w-4 h-4 text-[#C62744] flex-shrink-0" />
               <span className="text-white font-medium flex-1 truncate">{s.name}</span>
               <span className="text-white/40 text-xs uppercase tracking-wide">
-                {s.kind === "style" ? "Style" : "Event type"}
+                {s.kind === "style" ? t("search_style_tag") : t("search_event_type")}
               </span>
             </button>
           ))}
@@ -422,10 +424,10 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         <div className="absolute top-full right-0 mt-2 w-72 bg-[#151515]/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden z-50 p-2">
           {(
             [
-              ["any", "Any date"],
-              ["today", "Today"],
-              ["tomorrow", "Tomorrow"],
-              ["week", "This week"],
+              ["any", t("date_any")],
+              ["today", t("date_today")],
+              ["tomorrow", t("date_tomorrow")],
+              ["week", t("date_this_week")],
             ] as const
           ).map(([opt, label]) => (
             <button
@@ -444,7 +446,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           ))}
           <div className="mt-1 px-4 py-3 border-t border-white/10">
             <label className="block text-white/40 text-xs uppercase tracking-wide mb-2">
-              Pick a date
+              {t("date_pick")}
             </label>
             <input
               type="date"
@@ -453,7 +455,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
                 setDate(e.target.value);
                 setDateOpt("custom");
               }}
-              aria-label="Custom date"
+              aria-label={t("date_pick")}
               className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white [color-scheme:dark] focus:outline-none focus:border-[#C62744]/60"
             />
           </div>
