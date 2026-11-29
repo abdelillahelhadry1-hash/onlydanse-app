@@ -1,6 +1,8 @@
 import type { Post } from "./types";
+import { morePosts } from "./posts-more";
 
 export const posts: Post[] = [
+  ...morePosts,
   {
     slug: "how-to-choose-your-first-dance-shoes",
     title: "How to Choose Your First Pair of Dance Shoes (and Why Sneakers Hold You Back)",
