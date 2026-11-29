@@ -46,7 +46,7 @@ language sql stable security definer set search_path = public as $$
         ) and (
           -- permissive prefix for the human-picked typeahead only; automatic
           -- resolution needs the query to cover most of the candidate name
-          p_min_sim < 0.45
+          p_min_sim < 0.45::real
           or length((select needle from q)) >= 0.6 * length(c.city_name)
         ) then 2
         else 0
@@ -60,7 +60,7 @@ language sql stable security definer set search_path = public as $$
      or (
        sim >= p_min_sim
        and (
-         p_min_sim < 0.45
+         p_min_sim < 0.45::real
          -- candidate is a strict prefix of the query: the user named a
          -- longer city than this look-alike (e.g. Bragança vs Braga)
          or not (
