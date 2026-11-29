@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import { useLang } from "@/app/components/LangProvider";
 
 // Organizer tools: publish an event instantly (no review step — the site
 // owner's decision), import events from a public page or iCal feed, and
@@ -47,6 +48,7 @@ const labelCls = "block text-xs text-zinc-500";
 
 export default function OrganizerDashboard() {
   const supabase = supabaseBrowserClient();
+  const { t } = useLang();
   const [userId, setUserId] = useState<string | null>(null);
   const [styles, setStyles] = useState<Option[]>([]);
   const [types, setTypes] = useState<Option[]>([]);
@@ -141,7 +143,7 @@ export default function OrganizerDashboard() {
       setCity(null);
       setMessage({
         kind: "err",
-        text: `${description} is not in our city directory yet — search for it on the events page first so we add it.`,
+        text: t("og_city_unknown", { city: description }),
       });
     }
   }
@@ -210,7 +212,7 @@ export default function OrganizerDashboard() {
     setMessage(null);
     setPublishedUrl(null);
     if (!name.trim() || !start || !city) {
-      setMessage({ kind: "err", text: "Name, city and start date/time are required." });
+      setMessage({ kind: "err", text: t("og_required") });
       return;
     }
     setSaving(true);
@@ -230,11 +232,11 @@ export default function OrganizerDashboard() {
     });
     setSaving(false);
     if (r.error) {
-      setMessage({ kind: "err", text: `Could not publish: ${r.error}` });
+      setMessage({ kind: "err", text: t("og_publish_failed", { error: r.error }) });
       return;
     }
     setPublishedUrl(`/events/${r.id}`);
-    setMessage({ kind: "ok", text: "Published — your event is live now." });
+    setMessage({ kind: "ok", text: t("og_published") });
     setName("");
     setVenueName("");
     setStart("");
@@ -263,19 +265,19 @@ export default function OrganizerDashboard() {
     if (data.status === "ok") {
       setImported(data.events.map((e: any) => ({ ...e, selected: true })));
     } else if (data.status === "blocked_by_robots") {
-      setImportNote("That site disallows automated reading (robots.txt), so we can't import from it.");
+      setImportNote(t("og_robots_import"));
     } else if (data.status === "fetch_failed") {
-      setImportNote("Couldn't load that page. Check the link and try again.");
+      setImportNote(t("og_fetch_failed"));
     } else if (data.error) {
       setImportNote(data.error);
     } else {
-      setImportNote("No events found on that page. We read schema.org event markup and iCal feeds.");
+      setImportNote(t("og_none_found"));
     }
   }
 
   async function handleImportSelected() {
     if (!city) {
-      setImportNote("Pick the event's city above first — imported events need a city.");
+      setImportNote(t("og_need_city_first"));
       return;
     }
     const chosen = imported.filter((e) => e.selected);
@@ -303,14 +305,18 @@ export default function OrganizerDashboard() {
     setImporting(false);
     setImported([]);
     setImportUrl("");
-    setImportNote(`Imported ${ok} event${ok === 1 ? "" : "s"}${failed ? `, ${failed} failed` : ""}. They are live now.`);
+    setImportNote(
+      failed
+        ? t("og_import_done_fail", { n: String(ok), f: String(failed) })
+        : t("og_import_done", { n: String(ok) })
+    );
     loadMine();
   }
 
   async function handleIcalSubmit() {
     setIcalNote(null);
     if (!icalUrl.trim() || !icalCity.trim()) {
-      setIcalNote("Add both the feed link and its city.");
+      setIcalNote(t("og_ical_need_both"));
       return;
     }
     setIcalBusy(true);
@@ -323,27 +329,31 @@ export default function OrganizerDashboard() {
     setIcalBusy(false);
     if (data.status === "subscribed") {
       setIcalNote(
-        `Subscribed! ${data.upcoming} upcoming event${data.upcoming === 1 ? "" : "s"} in ${data.city} — ${data.inserted} published now, and we re-read the feed every day.`
+        t("og_ical_subscribed", {
+          n: String(data.upcoming),
+          city: data.city,
+          inserted: String(data.inserted),
+        })
       );
       setIcalUrl("");
       setIcalCity("");
     } else if (data.status === "blocked_by_robots") {
-      setIcalNote("That site disallows automated reading (robots.txt), so we can't subscribe to it.");
+      setIcalNote(t("og_robots_sub"));
     } else if (data.status === "blocked_target") {
-      setIcalNote("That address can't be reached from here.");
+      setIcalNote(t("og_unreachable"));
     } else if (data.status === "not_ical") {
-      setIcalNote(data.message ?? "That link is not an iCal feed.");
+      setIcalNote(data.message ?? t("og_not_ical"));
     } else if (data.status === "no_future_events") {
-      setIcalNote(data.message ?? "The feed works but has no upcoming events.");
+      setIcalNote(data.message ?? t("og_no_future"));
     } else if (data.status === "unknown_city") {
-      setIcalNote("Couldn't place that city. Try the nearest larger city.");
+      setIcalNote(t("og_unknown_city"));
     } else {
-      setIcalNote(data.error ?? "Couldn't load that feed. Check the link and try again.");
+      setIcalNote(data.error ?? t("og_feed_failed"));
     }
   }
 
   async function handleDelete(id: string, eventName: string) {
-    if (!window.confirm(`Remove "${eventName}"? This takes it off the site immediately.`)) return;
+    if (!window.confirm(t("og_remove_confirm", { name: eventName }))) return;
     await supabase.from("events").delete().eq("id", id);
     loadMine();
   }
@@ -352,20 +362,18 @@ export default function OrganizerDashboard() {
     <div className="flex flex-col gap-8">
       {/* Publish form */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="text-lg font-bold text-white">Publish an event</h2>
-        <p className="mt-1 text-xs text-zinc-500">
-          Goes live instantly — no review step. You can remove it anytime below.
-        </p>
+        <h2 className="text-lg font-bold text-white">{t("og_publish_t")}</h2>
+        <p className="mt-1 text-xs text-zinc-500">{t("og_publish_sub")}</p>
         <form onSubmit={handleSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className={`${labelCls} sm:col-span-2`}>
-            Event name *
+            {t("og_name")}
             <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Friday Kizomba Social" />
           </label>
 
           <label className={labelCls}>
-            Event type
+            {t("og_type")}
             <select value={typeId} onChange={(e) => setTypeId(e.target.value)} className={`${inputCls} [&>option]:bg-[#14141F]`}>
-              <option value="">Choose…</option>
+              <option value="">{t("og_choose")}</option>
               {types.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
@@ -373,7 +381,7 @@ export default function OrganizerDashboard() {
           </label>
 
           <label className={labelCls}>
-            City *
+            {t("og_city")}
             <input
               value={cityQuery}
               onChange={(e) => {
@@ -381,7 +389,7 @@ export default function OrganizerDashboard() {
                 setCity(null);
               }}
               className={inputCls}
-              placeholder="Start typing your city"
+              placeholder={t("og_city_ph")}
             />
             {cityPicks.length > 0 && (
               <div className="mt-1 rounded-xl border border-white/10 bg-[#14141F]">
@@ -399,37 +407,37 @@ export default function OrganizerDashboard() {
             )}
             {city && (
               <p className="mt-1 text-xs text-emerald-400">
-                {city.formatted_name}{city.timezone ? ` · times in ${city.timezone.split("/")[1]?.replace("_", " ")} time` : ""}
+                {city.formatted_name}{city.timezone ? ` · ${t("og_times_in", { tz: city.timezone.split("/")[1]?.replace("_", " ") ?? city.timezone })}` : ""}
               </p>
             )}
           </label>
 
           <label className={labelCls}>
-            Venue
-            <input value={venueName} onChange={(e) => setVenueName(e.target.value)} className={inputCls} placeholder="Studio or venue name" />
+            {t("og_venue")}
+            <input value={venueName} onChange={(e) => setVenueName(e.target.value)} className={inputCls} placeholder={t("og_venue_ph")} />
           </label>
 
           <label className={labelCls}>
-            Starts *
+            {t("og_starts")}
             <input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} className={inputCls} />
           </label>
 
           <label className={labelCls}>
-            Ends
+            {t("og_ends")}
             <input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} className={inputCls} />
           </label>
 
           <div className="grid grid-cols-3 gap-2">
             <label className={labelCls}>
-              Price min
+              {t("og_price_min")}
               <input type="number" min="0" step="0.01" value={priceMin} onChange={(e) => setPriceMin(e.target.value)} className={inputCls} placeholder="0" />
             </label>
             <label className={labelCls}>
-              Price max
+              {t("og_price_max")}
               <input type="number" min="0" step="0.01" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} className={inputCls} placeholder="0" />
             </label>
             <label className={labelCls}>
-              Currency
+              {t("og_currency")}
               <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={`${inputCls} [&>option]:bg-[#14141F]`}>
                 {CURRENCIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -439,23 +447,23 @@ export default function OrganizerDashboard() {
           </div>
 
           <label className={labelCls}>
-            Ticket / info link
+            {t("og_ticket")}
             <input type="url" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} className={inputCls} placeholder="https://…" />
           </label>
 
           <label className={`${labelCls} sm:col-span-2`}>
-            Image link
-            <input type="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className={inputCls} placeholder="https://… (poster or photo)" />
+            {t("og_image")}
+            <input type="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className={inputCls} placeholder={t("og_image_ph")} />
           </label>
 
           <label className={`${labelCls} sm:col-span-2`}>
-            Description
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={inputCls} placeholder="What dancers should know" />
+            {t("og_description")}
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={inputCls} placeholder={t("og_description_ph")} />
           </label>
 
           {styles.length > 0 && (
             <div className="sm:col-span-2">
-              <p className="text-xs text-zinc-500">Dance styles</p>
+              <p className="text-xs text-zinc-500">{t("og_styles")}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {styles.map((s) => {
                   const on = styleIds.includes(s.id);
@@ -486,7 +494,7 @@ export default function OrganizerDashboard() {
               disabled={saving}
               className="rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white transition disabled:opacity-50"
             >
-              {saving ? "Publishing…" : "Publish event"}
+              {saving ? t("og_publishing") : t("og_publish_btn")}
             </button>
             {message && (
               <span className={`text-xs ${message.kind === "ok" ? "text-emerald-400" : "text-rose-400"}`}>
@@ -495,7 +503,7 @@ export default function OrganizerDashboard() {
             )}
             {publishedUrl && (
               <Link href={publishedUrl} className="text-xs text-fuchsia-400 hover:text-fuchsia-300">
-                View it →
+                {t("og_view")}
               </Link>
             )}
           </div>
@@ -504,11 +512,8 @@ export default function OrganizerDashboard() {
 
       {/* Import from a link */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="text-lg font-bold text-white">Import from your site or calendar</h2>
-        <p className="mt-1 text-xs text-zinc-500">
-          Paste a public page with event markup (schema.org) or an iCal feed (.ics, e.g. a public
-          Google Calendar). We read the events; you review and publish them under your name.
-        </p>
+        <h2 className="text-lg font-bold text-white">{t("og_import_t")}</h2>
+        <p className="mt-1 text-xs text-zinc-500">{t("og_import_sub")}</p>
         <div className="mt-3 flex gap-2">
           <input
             value={importUrl}
@@ -521,7 +526,7 @@ export default function OrganizerDashboard() {
             disabled={importing}
             className="flex-shrink-0 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white disabled:opacity-50"
           >
-            {importing ? "Reading…" : "Read events"}
+            {importing ? t("og_reading") : t("og_read_btn")}
           </button>
         </div>
         {importNote && <p className="mt-2 text-xs text-zinc-400">{importNote}</p>}
@@ -548,7 +553,7 @@ export default function OrganizerDashboard() {
               disabled={importing}
               className="mt-3 rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white transition disabled:opacity-50"
             >
-              {importing ? "Publishing…" : `Publish ${imported.filter((e) => e.selected).length} selected`}
+              {importing ? t("og_publishing") : t("og_publish_selected", { n: String(imported.filter((e) => e.selected).length) })}
             </button>
           </div>
         )}
@@ -556,12 +561,8 @@ export default function OrganizerDashboard() {
 
       {/* Subscribe an iCal feed */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="text-lg font-bold text-white">Keep your calendar synced automatically</h2>
-        <p className="mt-1 text-xs text-zinc-500">
-          Paste a public iCal feed (.ics) with your events — for example your public Google
-          Calendar's "Secret address in iCal format" or your studio site's calendar feed. We read it
-          now and re-read it every day, so new events appear on OnlyDanse by themselves.
-        </p>
+        <h2 className="text-lg font-bold text-white">{t("og_sync_t")}</h2>
+        <p className="mt-1 text-xs text-zinc-500">{t("og_sync_sub")}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_220px_auto]">
           <input
             value={icalUrl}
@@ -573,14 +574,14 @@ export default function OrganizerDashboard() {
             value={icalCity}
             onChange={(e) => setIcalCity(e.target.value)}
             className={inputCls}
-            placeholder="City (e.g. Lisbon)"
+            placeholder={t("og_ical_city_ph")}
           />
           <button
             onClick={handleIcalSubmit}
             disabled={icalBusy}
             className="rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white transition disabled:opacity-50"
           >
-            {icalBusy ? "Checking…" : "Subscribe"}
+            {icalBusy ? t("og_checking") : t("og_subscribe")}
           </button>
         </div>
         {icalNote && <p className="mt-2 text-xs text-zinc-400">{icalNote}</p>}
@@ -588,9 +589,9 @@ export default function OrganizerDashboard() {
 
       {/* My events */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="text-lg font-bold text-white">Your events</h2>
+        <h2 className="text-lg font-bold text-white">{t("og_your_events")}</h2>
         {mine.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">Nothing published yet.</p>
+          <p className="mt-2 text-sm text-zinc-500">{t("og_nothing")}</p>
         ) : (
           <div className="mt-3 divide-y divide-white/5">
             {mine.map((e) => (
@@ -607,7 +608,7 @@ export default function OrganizerDashboard() {
                   onClick={() => handleDelete(e.id, e.name)}
                   className="flex-shrink-0 rounded-full border border-rose-500/30 px-3 py-1.5 text-xs text-rose-300 transition hover:bg-rose-500/10"
                 >
-                  Remove
+                  {t("og_remove")}
                 </button>
               </div>
             ))}
