@@ -1,8 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { eventImage, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
 import SaveEventButton from "./SaveEventButton";
 import EventPrice from "./EventPrice";
-import { getLang } from "@/lib/i18n/server";
+import { useLang } from "./LangProvider";
 
 const GRADIENTS = [
   "from-rose-500/80 to-amber-400/80",
@@ -13,11 +15,12 @@ const GRADIENTS = [
 ];
 
 export default function EventCard({ event }: { event: any }) {
+  const { lang } = useLang();
   if (!event?.id) return null;
 
   const image = eventImage(event);
   const styles = eventStyles(event);
-  const price = formatEventPrice(event, getLang());
+  const price = formatEventPrice(event, lang);
   const gradient = GRADIENTS[(event.name?.length ?? 0) % GRADIENTS.length];
 
   return (
