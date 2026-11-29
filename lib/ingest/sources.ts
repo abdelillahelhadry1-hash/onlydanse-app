@@ -2,11 +2,19 @@
 //
 // Source rules (project brief): public, structured event listings only;
 // robots.txt respected; no Facebook/Instagram. In practice today that means
-// Eventbrite's public city directories, which carry schema.org Event JSON-LD.
-// New sources plug in here as candidate builders + validators.
+// Eventbrite's public city directories, which carry schema.org Event JSON-LD,
+// allevents.in city pages, and the official Ticketmaster Discovery API (when
+// TICKETMASTER_API_KEY is configured). New sources plug in here as candidate
+// builders + validators.
 
 import { extractEventsFromHtml } from "./extract";
 import { fetchPage } from "./pipeline";
+import {
+  fetchTicketmasterEvents,
+  isTicketmasterSource,
+  ticketmasterConfigured,
+  ticketmasterSourceUrl,
+} from "./ticketmaster";
 
 export function slugify(s: string): string {
   return s
@@ -54,6 +62,40 @@ export async function ensureSourcesForCity(
     .eq("city_id", city.id);
 
   const enabled = (existing ?? []).filter((s: any) => s.enabled);
+
+  // Ticketmaster (official API) attaches even when the city already has HTML
+  // sources, and never blocks them: a failed validation just records an
+  // attempt like any other candidate.
+  if (
+    ticketmasterConfigured() &&
+    !(existing ?? []).some((s: any) => isTicketmasterSource(s.url))
+  ) {
+    const tmUrl = ticketmasterSourceUrl(city.id);
+    const { data: geo } = await supabase
+      .from("cities")
+      .select("lat, lng")
+      .eq("id", city.id)
+      .maybeSingle();
+    const tmEvents = await fetchTicketmasterEvents(geo ?? {});
+    const ok = tmEvents.length > 0;
+    const any0 = (existing ?? [])[0];
+    const { data: row, error } = await supabase
+      .from("event_sources")
+      .upsert(
+        {
+          url: tmUrl,
+          city_id: city.id,
+          enabled: ok,
+          last_attempted_at: new Date().toISOString(),
+          fail_count: ok ? 0 : (any0?.fail_count ?? 0) + 1,
+        },
+        { onConflict: "url" }
+      )
+      .select("id, url, city_id")
+      .single();
+    if (ok && row && !error) enabled.push(row);
+  }
+
   if (enabled.length > 0) return enabled;
 
   // Back off a city whose candidates recently failed (max one retry / 7

@@ -100,6 +100,14 @@ export function isDanceEvent(name: string, description?: string | null): boolean
   return detectStyleSlugs(name, description).length > 0;
 }
 
+// For sources that already classify events as dance (Ticketmaster Discovery
+// API), the keyword gate would drop real dance shows with sparse titles
+// ("The Nutcracker"). Trust the source classification, keep the blocklist.
+export function isBlockedEvent(name: string, description?: string | null): boolean {
+  const hay = ` ${name} ${description ?? ""} `.toLowerCase();
+  return BLOCKLIST.some((k) => hay.includes(k));
+}
+
 export function detectTypeSlug(name: string, description?: string | null): string {
   const text = `${name} ${description ?? ""}`;
   const found = detectSlugs(text, TYPE_KEYWORDS);

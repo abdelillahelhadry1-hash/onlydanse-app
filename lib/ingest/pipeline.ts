@@ -2,7 +2,8 @@
 // rate-limited on-demand city crawl (/api/crawl-city).
 
 import { extractEventsFromHtml, extractEventsFromIcs, type ExtractedEvent } from "./extract";
-import { detectStyleSlugs, detectTypeSlug, isDanceEvent } from "./taxonomy";
+import { detectStyleSlugs, detectTypeSlug, isBlockedEvent, isDanceEvent } from "./taxonomy";
+import { fetchTicketmasterEvents, isTicketmasterSource } from "./ticketmaster";
 import { safeFetchText } from "@/lib/ssrf";
 
 // Every server-side fetch goes through safeFetchText: public IPs only
@@ -127,6 +128,43 @@ export async function ingestSource(
   styleIds: Map<string, string>,
   enrichCap = 25
 ): Promise<IngestResult> {
+  // Ticketmaster Discovery API: full datetimes and images included, so no
+  // per-event enrichment fetch. The API already classified these as dance,
+  // so only the blocklist applies (see isBlockedEvent).
+  if (isTicketmasterSource(source.url)) {
+    const { data: geo } = await supabase
+      .from("cities")
+      .select("lat, lng")
+      .eq("id", source.city_id)
+      .maybeSingle();
+    const now = new Date();
+    const extracted = (await fetchTicketmasterEvents(geo ?? {})).filter(
+      (e) => new Date(e.end ?? e.start) >= now
+    );
+    if (extracted.length === 0) return { url: source.url, fetched: true, found: 0 };
+
+    let inserted = 0;
+    let failed = 0;
+    let skipped = 0;
+    for (const e of extracted.slice(0, enrichCap)) {
+      if (isBlockedEvent(e.name, e.description)) {
+        skipped++;
+        continue;
+      }
+      const r = await upsertEvent(supabase, source.city_id, e, source.url, typeIds, styleIds);
+      if (r.ok) inserted++;
+      else failed++;
+    }
+    return {
+      url: source.url,
+      fetched: true,
+      found: extracted.length,
+      inserted,
+      skipped_non_dance: skipped,
+      failed,
+    };
+  }
+
   const html = await fetchPage(source.url);
   if (!html) return { url: source.url, fetched: false };
 
