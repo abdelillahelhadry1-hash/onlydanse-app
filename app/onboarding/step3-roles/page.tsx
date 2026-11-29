@@ -2,6 +2,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/app/components/LangProvider";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL as string,
@@ -32,6 +33,7 @@ async function activateRole(role: string) {
 
 export default function Step3Roles() {
   const router = useRouter();
+  const { t } = useLang();
 
   async function handleSelect(role: string) {
     await activateRole(role);
@@ -40,36 +42,36 @@ export default function Step3Roles() {
 
   return (
     <div className="max-w-md mx-auto py-16 px-6">
-      <h1 className="text-2xl font-semibold mb-4">Choose your role</h1>
-      <p className="mb-6 text-gray-600">You can add more roles later.</p>
+      <h1 className="text-2xl font-semibold mb-4">{t("ob_role_title")}</h1>
+      <p className="mb-6 text-gray-600">{t("ob_role_sub")}</p>
 
       <div className="space-y-3">
         <button
           onClick={() => handleSelect("dancer")}
           className="w-full p-3 border rounded"
         >
-          Dancer
+          {t("ob_role_dancer")}
         </button>
 
         <button
           onClick={() => handleSelect("instructor")}
           className="w-full p-3 border rounded"
         >
-          Instructor
+          {t("ob_role_instructor")}
         </button>
 
         <button
           onClick={() => handleSelect("organizer")}
           className="w-full p-3 border rounded"
         >
-          Organizer
+          {t("ob_role_organizer")}
         </button>
 
         <button
           onClick={() => handleSelect("studio")}
           className="w-full p-3 border rounded"
         >
-          Studio
+          {t("ob_role_studio")}
         </button>
       </div>
     </div>

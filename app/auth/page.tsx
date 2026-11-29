@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import { useLang } from "@/app/components/LangProvider";
 
 export default function AuthPage() {
   const router = useRouter();
   const supabase = supabaseBrowserClient();
+  const { t } = useLang();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,7 +66,7 @@ export default function AuthPage() {
         OnlyDanse
       </p>
       <h1 className="mb-8 mt-2 text-center text-3xl font-black text-white">
-        {mode === "login" ? "Welcome back" : "Create your account"}
+        {mode === "login" ? t("au_welcome") : t("au_create")}
       </h1>
 
       <div className="mb-8 space-y-3">
@@ -72,34 +74,34 @@ export default function AuthPage() {
           onClick={() => signInWithProvider("google")}
           className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
         >
-          Continue with Google
+          {t("au_google")}
         </button>
 
         <button
           onClick={() => signInWithProvider("facebook")}
           className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
         >
-          Continue with Facebook
+          {t("au_facebook")}
         </button>
 
         <button
           onClick={() => signInWithProvider("apple")}
           className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
         >
-          Continue with Apple
+          {t("au_apple")}
         </button>
       </div>
 
       <div className="my-6 flex items-center gap-3 text-xs text-zinc-600">
         <span className="h-px flex-1 bg-white/10" />
-        or
+        {t("au_or")}
         <span className="h-px flex-1 bg-white/10" />
       </div>
 
       <form onSubmit={handleEmailAuth} className="space-y-4">
         <input
           type="email"
-          placeholder="Email"
+          placeholder={t("au_email")}
           className={inputClass}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -107,7 +109,7 @@ export default function AuthPage() {
 
         <input
           type="password"
-          placeholder="Password"
+          placeholder={t("au_password")}
           className={inputClass}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -121,10 +123,7 @@ export default function AuthPage() {
               onChange={(e) => setUpdatesOptIn(e.target.checked)}
               className="mt-0.5 h-4 w-4 rounded border-white/20 bg-white/5 accent-fuchsia-500"
             />
-            <span>
-              Send me updates about new events, classes and features. You can
-              unsubscribe anytime.
-            </span>
+            <span>{t("au_updates")}</span>
           </label>
         )}
 
@@ -134,29 +133,29 @@ export default function AuthPage() {
           type="submit"
           className="w-full rounded-xl bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 p-3 text-sm font-semibold text-white transition hover:opacity-90"
         >
-          {mode === "login" ? "Log in" : "Sign up"}
+          {mode === "login" ? t("auth_login") : t("auth_signup")}
         </button>
       </form>
 
       <div className="mt-6 text-center text-sm text-zinc-500">
         {mode === "login" ? (
           <p>
-            Don&apos;t have an account?{" "}
+            {t("au_no_account")}{" "}
             <button
               onClick={() => setMode("signup")}
               className="font-medium text-fuchsia-400 hover:text-fuchsia-300"
             >
-              Sign up
+              {t("auth_signup")}
             </button>
           </p>
         ) : (
           <p>
-            Already have an account?{" "}
+            {t("au_have_account")}{" "}
             <button
               onClick={() => setMode("login")}
               className="font-medium text-fuchsia-400 hover:text-fuchsia-300"
             >
-              Log in
+              {t("auth_login")}
             </button>
           </p>
         )}

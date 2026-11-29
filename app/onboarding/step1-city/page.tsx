@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
+import { useLang } from "@/app/components/LangProvider";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL as string,
@@ -19,6 +20,7 @@ export default function Step1City() {
   const [query, setQuery] = useState("");
   const [cities, setCities] = useState<City[]>([]);
   const router = useRouter();
+  const { t } = useLang();
 
   async function searchCities(value: string) {
     setQuery(value);
@@ -57,12 +59,12 @@ export default function Step1City() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-4">Select your city</h1>
+      <h1 className="text-2xl font-semibold mb-4">{t("ob_city_title")}</h1>
 
       <input
         value={query}
         onChange={(e) => searchCities(e.target.value)}
-        placeholder="Search city..."
+        placeholder={t("ob_city_placeholder")}
         className="w-full p-3 border rounded mb-4"
       />
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from "../../../lib/languages";
+import { useLang } from "@/app/components/LangProvider";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL as string,
@@ -12,6 +13,7 @@ const supabase = createClient(
 
 export default function Step2Settings() {
   const router = useRouter();
+  const { t, setLang } = useLang();
 
   // English is the default; the user picks another language here if wanted.
   const [language, setLanguage] = useState<string>(DEFAULT_LANGUAGE);
@@ -45,13 +47,17 @@ export default function Step2Settings() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-4">Your preferences</h1>
+      <h1 className="text-2xl font-semibold mb-4">{t("ob_prefs")}</h1>
 
       <label className="block mb-4">
-        Language
+        {t("ob_language")}
         <select
           value={language}
-          onChange={(e) => setLanguage(e.target.value)}
+          onChange={(e) => {
+            setLanguage(e.target.value);
+            // The site UI follows this choice immediately.
+            setLang(e.target.value as any);
+          }}
           className="w-full p-3 border rounded mt-1 bg-transparent"
         >
           {SUPPORTED_LANGUAGES.map((l) => (
@@ -63,7 +69,7 @@ export default function Step2Settings() {
       </label>
 
       <label className="block mb-4">
-        Timezone
+        {t("ob_timezone")}
         <input
           value={timezone}
           onChange={(e) => setTimezone(e.target.value)}
@@ -72,7 +78,7 @@ export default function Step2Settings() {
       </label>
 
       <label className="block mb-4">
-        Currency
+        {t("ob_currency")}
         <input
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
@@ -84,7 +90,7 @@ export default function Step2Settings() {
         onClick={saveSettings}
         className="w-full p-3 bg-black text-white rounded mt-4"
       >
-        Continue
+        {t("ob_continue")}
       </button>
     </div>
   );
