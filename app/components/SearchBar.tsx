@@ -183,6 +183,28 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // The date choice as URL params (also published on the container so the
+  // section links can carry it without a Search click).
+  const dateParams = (): [string, string][] => {
+    const out: [string, string][] = [];
+    const isoDay = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (dateOpt === "custom" && date) {
+      out.push(["date", date]);
+    } else if (dateOpt === "today" || dateOpt === "tomorrow") {
+      const d = new Date();
+      if (dateOpt === "tomorrow") d.setDate(d.getDate() + 1);
+      out.push(["date", isoDay(d)]);
+    } else if (dateOpt === "week") {
+      // "This week" = rolling next 7 days (on a Sunday, "through Sunday" was only today).
+      const end = new Date();
+      end.setDate(end.getDate() + 7);
+      end.setHours(23, 59, 59, 999);
+      out.push(["from", new Date().toISOString()], ["to", end.toISOString()]);
+    }
+    return out;
+  };
+
   const handleSearch = () => {
     if (cityChosenManually.current) saveCity(city.trim());
     const params = new URLSearchParams();
@@ -191,24 +213,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
     if (eventTypeId) params.append("event_type_id", eventTypeId);
     if (city.trim()) params.append("city", city.trim());
 
-    const isoDay = (d: Date) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-        d.getDate()
-      ).padStart(2, "0")}`;
-    if (dateOpt === "custom" && date) {
-      params.append("date", date);
-    } else if (dateOpt === "today" || dateOpt === "tomorrow") {
-      const d = new Date();
-      if (dateOpt === "tomorrow") d.setDate(d.getDate() + 1);
-      params.append("date", isoDay(d));
-    } else if (dateOpt === "week") {
-      // "This week" = rolling next 7 days (on a Sunday, "through Sunday" was only today).
-      const end = new Date();
-      end.setDate(end.getDate() + 7);
-      end.setHours(23, 59, 59, 999);
-      params.append("from", new Date().toISOString());
-      params.append("to", end.toISOString());
-    }
+    for (const [k, v] of dateParams()) params.append(k, v);
     // dateOpt === "any": no date filter
 
     router.push(`/events?${params.toString()}`);
@@ -270,7 +275,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   } w-full [&>option]:bg-[#151515] [&>option]:text-white`;
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-6xl mx-auto">
+    <div ref={containerRef} data-od-dates={JSON.stringify(dateParams())} className="relative w-full max-w-6xl mx-auto">
       <div
         className={`flex flex-wrap lg:flex-nowrap items-stretch lg:items-center bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl lg:rounded-full shadow-2xl shadow-black/30 transition-all hover:bg-white/15 hover:border-white/30 ${
           hero ? "p-2" : "p-1.5"
