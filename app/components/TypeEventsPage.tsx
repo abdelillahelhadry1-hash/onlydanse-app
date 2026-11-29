@@ -3,7 +3,7 @@ import Link from "next/link";
 import EventCard from "./EventCard";
 import CrawlTrigger from "./CrawlTrigger";
 import { getEvents } from "@/lib/events";
-import { geoFromHeaders } from "@/lib/geo";
+import { pickCity, metroLabel } from "@/lib/cityPref";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 
@@ -38,11 +38,10 @@ export default async function TypeEventsPage({
   browseLabel: string;
   searchParams: TabSearchParams;
 }) {
-  const geo = geoFromHeaders(headers());
   const lang = getLang();
   const rawCity = searchParams.city?.trim() ?? "";
   const anywhere = rawCity.toLowerCase() === "anywhere";
-  const city = anywhere ? null : rawCity || geo.city || null;
+  const city = pickCity(searchParams.city);
 
   const dayFrom = searchParams.date ? `${searchParams.date}T00:00:00` : null;
   const dayTo = searchParams.date ? `${searchParams.date}T23:59:59` : null;
@@ -57,9 +56,7 @@ export default async function TypeEventsPage({
     limit: 48,
   });
 
-  const cityLabel = city
-    ? city.trim().replace(/\b\w/g, (c) => c.toUpperCase())
-    : null;
+  const cityLabel = city ? await metroLabel(city) : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">

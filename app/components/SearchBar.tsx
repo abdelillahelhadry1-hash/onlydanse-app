@@ -64,6 +64,7 @@ export function getSavedCity(): string {
 export function saveCity(city: string) {
   if (typeof window === "undefined" || !city) return;
   window.localStorage.setItem(SAVED_CITY_KEY, city);
+  document.cookie = `od_city=${encodeURIComponent(city)}; path=/; max-age=31536000; samesite=lax`;
 }
 
 export default function SearchBar({ hero = false }: SearchBarProps) {
@@ -331,6 +332,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           <MapPinIcon className={iconClass} />
           <input
             type="text"
+            data-od-city-input="1"
             value={city}
             onChange={(e) => {
               setCity(e.target.value);

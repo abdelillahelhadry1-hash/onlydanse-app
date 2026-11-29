@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLang } from "./LangProvider";
 import type { DictKey } from "@/lib/i18n";
 
@@ -14,6 +14,7 @@ export default function CategoryNav() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { t } = useLang();
+  const router = useRouter();
 
   const carried = new URLSearchParams();
   for (const key of CARRIED_PARAMS) {
@@ -40,6 +41,19 @@ export default function CategoryNav() {
             <Link
               key={cat.href}
               href={qs ? `${cat.href}?${qs}` : cat.href}
+              onClick={(e) => {
+                // The search box and the results must always agree: whatever
+                // city the box shows right now goes with the click.
+                const box = document.querySelector<HTMLInputElement>("input[data-od-city-input]");
+                const shown = box?.value.trim();
+                if (shown && searchParams.get("city") !== "anywhere" && shown !== searchParams.get("city")) {
+                  e.preventDefault();
+                  const p = new URLSearchParams(qs);
+                  p.set("city", shown);
+                  document.cookie = `od_city=${encodeURIComponent(shown)}; path=/; max-age=31536000; samesite=lax`;
+                  router.push(`${cat.href}?${p.toString()}`);
+                }
+              }}
               className={`text-sm font-medium whitespace-nowrap transition-colors ${
                 active
                   ? "text-transparent bg-gradient-to-r from-rose-400 to-amber-300 bg-clip-text border-b-2 border-fuchsia-400 pb-0.5"

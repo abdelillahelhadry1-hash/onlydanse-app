@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { supabaseRead } from "@/lib/supabaseRead";
 import { resolveCityId } from "@/lib/events";
-import { geoFromHeaders } from "@/lib/geo";
+import { pickCity, metroLabel } from "@/lib/cityPref";
 import { getOrganizers } from "@/lib/directory";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
@@ -17,11 +17,10 @@ export default async function InstructorsPage({
 }: {
   searchParams: { city?: string };
 }) {
-  const geo = geoFromHeaders(headers());
   const lang = getLang();
   const rawCity = searchParams.city?.trim() ?? "";
   const anywhere = rawCity.toLowerCase() === "anywhere";
-  const city = anywhere ? null : rawCity || geo.city || null;
+  const city = pickCity(searchParams.city);
 
   let cityId: string | null = null;
   if (city) cityId = await resolveCityId(city);
@@ -33,9 +32,7 @@ export default async function InstructorsPage({
 
   const organizers = city && !cityId ? [] : await getOrganizers(cityId);
 
-  const cityLabel = city
-    ? city.trim().replace(/\b\w/g, (c) => c.toUpperCase())
-    : null;
+  const cityLabel = city ? await metroLabel(city) : null;
 
   const empty = (!instructors || instructors.length === 0) && organizers.length === 0;
 
