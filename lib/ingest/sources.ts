@@ -7,6 +7,7 @@
 // TICKETMASTER_API_KEY is configured). New sources plug in here as candidate
 // builders + validators.
 
+import { eventInCity } from "./locality";
 import { extractEventsFromHtml } from "./extract";
 import { fetchPage } from "./pipeline";
 import {
@@ -126,11 +127,27 @@ export async function ensureSourcesForCity(
     return [];
   }
 
+  // Locality gate needs coordinates; the two callers pass partial rows.
+  let lat = (city as { lat?: number | null }).lat ?? null;
+  let lng = (city as { lng?: number | null }).lng ?? null;
+  if (lat == null || lng == null) {
+    const { data: g } = await supabase
+      .from("cities")
+      .select("lat, lng")
+      .eq("id", city.id)
+      .maybeSingle();
+    lat = g?.lat ?? null;
+    lng = g?.lng ?? null;
+  }
+  const cityRef = { city_name: city.city_name, lat, lng };
+
   const found: { id: string; url: string; city_id: string }[] = [];
   for (const url of candidateUrls(city)) {
     const html = await fetchPage(url);
     const events = html ? extractEventsFromHtml(html, url) : [];
-    const ok = events.length > 0;
+    // A broadening directory only counts when it lists at least one event
+    // actually in this city; otherwise discovery gets its turn below.
+    const ok = events.some((e) => eventInCity(e, cityRef, url));
 
     const { data: row, error } = await supabase
       .from("event_sources")

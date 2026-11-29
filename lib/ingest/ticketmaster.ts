@@ -66,6 +66,8 @@ function mapEvent(e: any): ExtractedEvent | null {
     address: addressParts.length ? addressParts.join(", ") : null,
     price: typeof price?.min === "number" ? price.min : null,
     currency: price?.currency ?? null,
+    lat: venue?.location?.latitude != null ? parseFloat(String(venue.location.latitude)) : null,
+    lng: venue?.location?.longitude != null ? parseFloat(String(venue.location.longitude)) : null,
   };
 }
 

@@ -12,6 +12,8 @@ export type ExtractedEvent = {
   address: string | null;
   price: number | null;
   currency: string | null;
+  lat: number | null;
+  lng: number | null;
 };
 
 const EVENT_TYPES = new Set([
@@ -116,6 +118,9 @@ export function extractEventsFromHtml(html: string, baseUrl: string): ExtractedE
               .join(", ") || null;
 
       const { price, currency } = extractPrice(item.offers);
+      const geo = location?.geo;
+      const lat = geo?.latitude != null ? parseFloat(String(geo.latitude)) : null;
+      const lng = geo?.longitude != null ? parseFloat(String(geo.longitude)) : null;
 
       out.push({
         name: String(item.name).slice(0, 200),
@@ -128,6 +133,8 @@ export function extractEventsFromHtml(html: string, baseUrl: string): ExtractedE
         address: addressText,
         price,
         currency,
+        lat: lat != null && Number.isFinite(lat) ? lat : null,
+        lng: lng != null && Number.isFinite(lng) ? lng : null,
       });
     }
   }
@@ -217,6 +224,8 @@ export function extractEventsFromIcs(text: string, baseUrl: string): ExtractedEv
             image: null,
             venueName: cur.LOCATION ?? null,
             address: cur.LOCATION ?? null,
+            lat: null,
+            lng: null,
             price: null,
             currency: null,
           });
