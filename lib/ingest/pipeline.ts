@@ -41,6 +41,7 @@ async function enrichEvent(e: ExtractedEvent): Promise<ExtractedEvent> {
     image: match.image ?? e.image,
     venueName: match.venueName ?? e.venueName,
     address: match.address ?? e.address,
+    organizerName: match.organizerName ?? e.organizerName,
     lat: match.lat ?? e.lat,
     lng: match.lng ?? e.lng,
     price: match.price ?? e.price,
@@ -63,6 +64,76 @@ export async function loadTaxonomy(supabase: any) {
   };
 }
 
+// Links an extracted event to a real venue row (matched by name within the
+// city) so venue pages and event pages can show where things happen.
+async function resolveVenueId(
+  supabase: any,
+  cityId: string,
+  e: ExtractedEvent
+): Promise<string | null> {
+  if (!e.venueName && !e.address) return null;
+  const name = (e.venueName ?? e.address ?? "").trim().slice(0, 200);
+  if (!name || name.length < 3) return null;
+  const { data: existing } = await supabase
+    .from("venues")
+    .select("id")
+    .eq("city_id", cityId)
+    .ilike("name", name)
+    .limit(1);
+  if (existing?.length) return existing[0].id;
+  const { data: inserted, error } = await supabase
+    .from("venues")
+    .insert({
+      name,
+      address: e.address,
+      city_id: cityId,
+      lat: e.lat,
+      lng: e.lng,
+    })
+    .select("id")
+    .single();
+  if (error || !inserted) return null;
+  return inserted.id;
+}
+
+// Links to a real organizer row (matched by name) so organizer pages can
+// list everyone actually running events.
+function slugify(name: string): string {
+  const base = name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  return base || "organizer";
+}
+
+async function resolveOrganizerId(
+  supabase: any,
+  organizerName: string | null
+): Promise<string | null> {
+  const name = organizerName?.trim().slice(0, 200) ?? "";
+  if (!name || name.length < 2) return null;
+  const { data: existing } = await supabase
+    .from("organizers")
+    .select("id")
+    .ilike("name", name)
+    .limit(1);
+  if (existing?.length) return existing[0].id;
+  // slug has a unique constraint risk across same-named organizers; suffix
+  // with a short hash of the name to keep inserts idempotent.
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  const { data: inserted, error } = await supabase
+    .from("organizers")
+    .insert({ name, slug: `${slugify(name)}-${hash.toString(36)}` })
+    .select("id")
+    .single();
+  if (error || !inserted) return null;
+  return inserted.id;
+}
+
 async function upsertEvent(
   supabase: any,
   cityId: string,
@@ -74,11 +145,23 @@ async function upsertEvent(
   const externalUrl = e.url ?? `${sourceUrl}#${encodeURIComponent(e.name)}-${e.start}`;
   const typeSlug = detectTypeSlug(e.name, e.description);
 
+  const [venueId, organizerId] = await Promise.all([
+    resolveVenueId(supabase, cityId, e),
+    resolveOrganizerId(supabase, e.organizerName),
+  ]);
+
   // Cross-source dedupe: the same real-world event listed by another source
   // (same city, same UTC day, matching name) wins; backfill what it lacks.
   const twin = await findDuplicateEvent(supabase, cityId, e.name, e.start, externalUrl);
   if (twin) {
     await backfillEvent(supabase, twin.id, e);
+    // Link venue/organizer on the stored row when it still lacks them.
+    if (venueId) {
+      await supabase.from("events").update({ venue_id: venueId }).eq("id", twin.id).is("venue_id", null);
+    }
+    if (organizerId) {
+      await supabase.from("events").update({ organizer_id: organizerId }).eq("id", twin.id).is("organizer_id", null);
+    }
     return { ok: true, deduped: true };
   }
 
@@ -97,6 +180,8 @@ async function upsertEvent(
         price_min: e.price,
         price_max: e.price,
         currency: e.currency ?? "EUR",
+        venue_id: venueId,
+        organizer_id: organizerId,
       },
       { onConflict: "external_url" }
     )

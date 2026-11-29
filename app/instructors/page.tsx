@@ -1,39 +1,121 @@
 export const dynamic = "force-dynamic";
 
+import { headers } from "next/headers";
+import Link from "next/link";
 import { supabaseRead } from "@/lib/supabaseRead";
+import { resolveCityId } from "@/lib/events";
+import { geoFromHeaders } from "@/lib/geo";
+import { getOrganizers } from "@/lib/directory";
 
-export default async function InstructorsPage() {
+// Instructors tab: claimed teacher profiles first, then the organizers
+// actually running events (collected from public listings). City rides in
+// from the URL like the other tabs; city=anywhere lists everyone.
+export default async function InstructorsPage({
+  searchParams,
+}: {
+  searchParams: { city?: string };
+}) {
+  const geo = geoFromHeaders(headers());
+  const rawCity = searchParams.city?.trim() ?? "";
+  const anywhere = rawCity.toLowerCase() === "anywhere";
+  const city = anywhere ? null : rawCity || geo.city || null;
+
+  let cityId: string | null = null;
+  if (city) cityId = await resolveCityId(city);
+
   const { data: instructors } = await supabaseRead()
     .from("instructors")
     .select("user_id, bio, experience, profiles:user_id(name, avatar_url)")
     .limit(48);
 
+  const organizers = city && !cityId ? [] : await getOrganizers(cityId);
+
+  const cityLabel = city
+    ? city.trim().replace(/\b\w/g, (c) => c.toUpperCase())
+    : null;
+
+  const empty = (!instructors || instructors.length === 0) && organizers.length === 0;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Instructors</h1>
-      <p className="mt-2 text-sm text-zinc-500">Meet the teachers behind the classes.</p>
+      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        Instructors{cityLabel ? ` in ${cityLabel}` : ""}
+      </h1>
+      <p className="mt-2 text-sm text-zinc-500">Meet the teachers and organizers behind the events.</p>
 
-      {!instructors || instructors.length === 0 ? (
+      {empty ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
-          <p className="text-lg font-semibold text-white">No instructors listed yet</p>
+          <p className="text-lg font-semibold text-white">
+            No instructors listed{cityLabel ? ` in ${cityLabel}` : ""} yet
+          </p>
           <p className="mt-2 text-sm text-zinc-500">
             Teach dance?{" "}
             <a href="/auth" className="text-fuchsia-400 hover:text-fuchsia-300">Create your profile</a>.
           </p>
+          {city && (
+            <Link
+              href="?city=anywhere"
+              className="mt-4 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300"
+            >
+              Browse instructors everywhere →
+            </Link>
+          )}
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {instructors.map((i: any) => (
-            <div key={i.user_id} className="rounded-2xl border border-white/10 bg-[#14141F] p-5">
-              <div className="h-11 w-11 rounded-full bg-gradient-to-br from-rose-500 to-amber-400 flex items-center justify-center font-bold text-white text-lg">
-                {i.profiles?.name?.[0]?.toUpperCase() ?? "D"}
-              </div>
-              <h3 className="mt-3 font-semibold text-white">{i.profiles?.name ?? "Instructor"}</h3>
-              {i.experience && <p className="mt-1 text-xs text-fuchsia-400">{i.experience}</p>}
-              {i.bio && <p className="mt-2 text-sm text-zinc-400 line-clamp-3">{i.bio}</p>}
+        <>
+          {instructors && instructors.length > 0 && (
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {instructors.map((i: any) => (
+                <div key={i.user_id} className="rounded-2xl border border-white/10 bg-[#14141F] p-5">
+                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-rose-500 to-amber-400 flex items-center justify-center font-bold text-white text-lg">
+                    {i.profiles?.name?.[0]?.toUpperCase() ?? "D"}
+                  </div>
+                  <h3 className="mt-3 font-semibold text-white">{i.profiles?.name ?? "Instructor"}</h3>
+                  {i.experience && <p className="mt-1 text-xs text-fuchsia-400">{i.experience}</p>}
+                  {i.bio && <p className="mt-2 text-sm text-zinc-400 line-clamp-3">{i.bio}</p>}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+
+          {organizers.length > 0 && (
+            <>
+              <h2 className="mt-10 text-lg font-semibold text-white">
+                Event organizers{cityLabel ? ` in ${cityLabel}` : ""}
+              </h2>
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {organizers.map((o) => (
+                  <Link
+                    key={o.id}
+                    href={`/instructors/${o.id}`}
+                    className="group rounded-2xl border border-white/10 bg-[#14141F] p-5 hover:border-fuchsia-400/40 transition"
+                  >
+                    <div className="h-11 w-11 rounded-full bg-gradient-to-br from-fuchsia-500 to-indigo-500 flex items-center justify-center font-bold text-white text-lg">
+                      {o.name?.[0]?.toUpperCase() ?? "O"}
+                    </div>
+                    <h3 className="mt-3 font-semibold text-white group-hover:text-fuchsia-300 transition line-clamp-1">
+                      {o.name}
+                    </h3>
+                    {o.organization_name && (
+                      <p className="mt-1 text-sm text-zinc-500 line-clamp-1">{o.organization_name}</p>
+                    )}
+                    <p className="mt-2 text-xs text-fuchsia-400">
+                      {o.event_count} event{o.event_count === 1 ? "" : "s"} listed
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
+
+          {city && (
+            <p className="mt-6 text-sm text-zinc-500">
+              <Link href="?city=anywhere" className="text-fuchsia-400 hover:text-fuchsia-300">
+                Browse instructors everywhere →
+              </Link>
+            </p>
+          )}
+        </>
       )}
     </div>
   );
