@@ -52,10 +52,10 @@ export default function Step2Settings() {
         <select
           value={language}
           onChange={(e) => setLanguage(e.target.value)}
-          className="w-full p-3 border rounded mt-1 bg-white"
+          className="w-full p-3 border rounded mt-1 bg-transparent"
         >
           {SUPPORTED_LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>
+            <option key={l.code} value={l.code} className="bg-[#14141F] text-white">
               {l.label}
             </option>
           ))}
