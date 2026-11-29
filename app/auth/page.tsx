@@ -44,6 +44,7 @@ export default function AuthPage() {
       password,
       options: {
         data: { marketing_opt_in: updatesOptIn },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     });
 
