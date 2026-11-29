@@ -1,8 +1,10 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { headers } from "next/headers";
 import EventCard from "../components/EventCard";
 import CrawlTrigger from "../components/CrawlTrigger";
+import { geoFromHeaders } from "@/lib/geo";
 import { getEvents } from "@/lib/events";
 import { supabaseRead } from "@/lib/supabaseRead";
 import { logCitySearch } from "@/lib/logCitySearch";
@@ -20,9 +22,14 @@ export default async function EventsPage({
     to?: string;
   };
 }) {
-  const { query, style_id, event_type_id, city, date, from, to } = searchParams;
+  const { query, style_id, event_type_id, date, from, to } = searchParams;
 
-  await logCitySearch(city);
+  // No city in the URL: fall back to the visitor's IP-detected city so the
+  // results page automatically shows what is on near them.
+  const geo = geoFromHeaders(headers());
+  const city = searchParams.city ?? geo.city ?? undefined;
+
+  await logCitySearch(searchParams.city);
 
   // A single picked date means "that whole day".
   const dayFrom = date ? `${date}T00:00:00` : null;
