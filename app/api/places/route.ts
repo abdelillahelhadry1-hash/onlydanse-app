@@ -2,6 +2,28 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { supabaseRead } from "@/lib/supabaseRead";
+import { supabaseServerClient } from "@/lib/supabaseServer";
+import { DEFAULT_LANGUAGE, normalizeLanguage } from "@/lib/languages";
+
+// Place names come back in the signed-in user's chosen language; English is
+// the default for everyone else.
+async function preferredLanguage(): Promise<string> {
+  try {
+    const sb = supabaseServerClient();
+    const {
+      data: { user },
+    } = await sb.auth.getUser();
+    if (!user) return DEFAULT_LANGUAGE;
+    const { data: profile } = await sb
+      .from("profiles")
+      .select("language")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    return normalizeLanguage(profile?.language);
+  } catch {
+    return DEFAULT_LANGUAGE;
+  }
+}
 
 // City type-ahead. Answers from 1 character.
 // 1. Our own cities table via find_city: exact > prefix > trigram fuzzy
@@ -37,10 +59,11 @@ export async function GET(req: Request) {
 
   if (predictions.length < 5) {
     try {
+      const lang = await preferredLanguage();
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
           input
-        )}&format=jsonv2&featuretype=city&addressdetails=1&limit=5&accept-language=en`,
+        )}&format=jsonv2&featuretype=city&addressdetails=1&limit=5&accept-language=${lang}`,
         {
           headers: { "user-agent": "OnlyDanse/1.0 (https://onlydanse.com)" },
           signal: AbortSignal.timeout(5000),

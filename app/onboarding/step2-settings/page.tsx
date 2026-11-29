@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
+import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from "../../../lib/languages";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL as string,
@@ -12,9 +13,8 @@ const supabase = createClient(
 export default function Step2Settings() {
   const router = useRouter();
 
-  const [language, setLanguage] = useState(
-    typeof navigator !== "undefined" ? navigator.language : "en"
-  );
+  // English is the default; the user picks another language here if wanted.
+  const [language, setLanguage] = useState<string>(DEFAULT_LANGUAGE);
 
   const [timezone, setTimezone] = useState(
     typeof Intl !== "undefined"
@@ -49,11 +49,17 @@ export default function Step2Settings() {
 
       <label className="block mb-4">
         Language
-        <input
+        <select
           value={language}
           onChange={(e) => setLanguage(e.target.value)}
-          className="w-full p-3 border rounded mt-1"
-        />
+          className="w-full p-3 border rounded mt-1 bg-white"
+        >
+          {SUPPORTED_LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.label}
+            </option>
+          ))}
+        </select>
       </label>
 
       <label className="block mb-4">

@@ -35,7 +35,7 @@ export default function LayoutClient({ children }: { children: React.ReactNode }
       if (!profile) {
         await supabase.from("profiles").insert({
           user_id: user.id,
-          language: navigator.language || "en",
+          language: "en", // English default; changed at onboarding or in settings
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           currency: "EUR",
         });
