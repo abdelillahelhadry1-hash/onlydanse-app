@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadTaxonomy, ingestSource } from "@/lib/ingest/pipeline";
-import { ensureSourcesForCity, citiesSearchedRecently } from "@/lib/ingest/sources";
+import { ensureSourcesForCity, citiesSearchedRecently, popularCitiesNeedingSources } from "@/lib/ingest/sources";
 import { ingestGlobalFestivals } from "@/lib/ingest/global";
 
 // Daily crawl of enabled event sources, plus first-time sourcing for cities
@@ -75,6 +75,27 @@ export async function GET(req: Request) {
     }
   }
 
+  // Proactive seeding: a couple of popular world dance cities per day, so
+  // big scenes get covered even before the first search.
+  const seeded: string[] = [];
+  const toSeed = await popularCitiesNeedingSources(supabase, 2);
+  for (const city of toSeed) {
+    if (Date.now() - started > BUDGET_MS) {
+      deferred += 1;
+      break;
+    }
+    const built = await ensureSourcesForCity(supabase, city);
+    if (built.length === 0) continue;
+    seeded.push(city.city_name);
+    for (const source of built) {
+      if (Date.now() - started > BUDGET_MS) {
+        deferred += 1;
+        break;
+      }
+      perSource.push(await ingestSource(supabase, source, typeIds, styleIds));
+    }
+  }
+
   // Global festival feeds (socialmap.dance open data, socialdance.info):
   // worldwide, bulk-mapped to cities, no per-event page fetches.
   let globalResults: any[] = [];
@@ -92,6 +113,7 @@ export async function GET(req: Request) {
     sources: perSource.length,
     deferred,
     new_cities: newCities,
+    seeded,
     results: perSource,
     global: globalResults,
   });
