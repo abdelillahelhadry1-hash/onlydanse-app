@@ -10,6 +10,7 @@ export type ExtractedEvent = {
   image: string | null;
   venueName: string | null;
   address: string | null;
+  organizerName: string | null;
   price: number | null;
   currency: string | null;
   lat: number | null;
@@ -118,6 +119,14 @@ export function extractEventsFromHtml(html: string, baseUrl: string): ExtractedE
               .join(", ") || null;
 
       const { price, currency } = extractPrice(item.offers);
+      const org = Array.isArray(item.organizer) ? item.organizer[0] : item.organizer;
+      const organizerName = org
+        ? typeof org === "string"
+          ? org
+          : org.name
+            ? String(org.name)
+            : null
+        : null;
       const geo = location?.geo;
       const lat = geo?.latitude != null ? parseFloat(String(geo.latitude)) : null;
       const lng = geo?.longitude != null ? parseFloat(String(geo.longitude)) : null;
@@ -131,6 +140,7 @@ export function extractEventsFromHtml(html: string, baseUrl: string): ExtractedE
         image: absoluteUrl(firstImage(item.image), baseUrl),
         venueName: flattenText(location) ,
         address: addressText,
+        organizerName: organizerName ? organizerName.slice(0, 200) : null,
         price,
         currency,
         lat: lat != null && Number.isFinite(lat) ? lat : null,
@@ -224,6 +234,11 @@ export function extractEventsFromIcs(text: string, baseUrl: string): ExtractedEv
             image: null,
             venueName: cur.LOCATION ?? null,
             address: cur.LOCATION ?? null,
+            organizerName: cur.ORGANIZER_CN
+              ? cur.ORGANIZER_CN.slice(0, 200)
+              : cur.ORGANIZER && !cur.ORGANIZER.toLowerCase().startsWith("mailto:")
+                ? cur.ORGANIZER.slice(0, 200)
+                : null,
             lat: null,
             lng: null,
             price: null,
@@ -243,6 +258,10 @@ export function extractEventsFromIcs(text: string, baseUrl: string): ExtractedEv
     if (!(key in cur)) cur[key] = value;
     const tz = rawKey.match(/TZID=([^;:]+)/i);
     if (tz && !(key + "_TZID" in cur)) cur[key + "_TZID"] = tz[1];
+    if (key === "ORGANIZER") {
+      const cn = rawKey.match(/CN=(?:"([^"]+)"|([^;:]+))/i);
+      if (cn && !("ORGANIZER_CN" in cur)) cur.ORGANIZER_CN = cn[1] ?? cn[2];
+    }
   }
   return out;
 }
