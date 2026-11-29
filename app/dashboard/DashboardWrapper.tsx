@@ -10,6 +10,8 @@ import {
   normalizeLanguage,
 } from "@/lib/languages";
 
+import { useLang } from "@/app/components/LangProvider";
+import type { Lang } from "@/lib/i18n";
 import DancerDashboard from "./dancer/DancerDashboard";
 import InstructorDashboard from "./instructor/page";
 import StudioDashboard from "./studio/page";
@@ -34,6 +36,7 @@ type Props = {
 const CURRENCIES = ["EUR", "USD", "GBP", "BRL", "CHF", "SEK", "DKK", "PLN", "AUD", "CAD", "JPY"];
 
 export default function DashboardWrapper({ user, profile, roles, upcoming, recommended }: Props) {
+  const { t, setLang } = useLang();
   const router = useRouter();
   const [activeRole, setActiveRole] = useState<string>(
     roles.find((r) => r.is_primary)?.role ?? roles[0]?.role ?? "dancer"
@@ -112,27 +115,27 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-400">
-            Your dashboard
+            {t("db_eyebrow")}
           </p>
           <h1 className="mt-2 text-3xl font-black text-white sm:text-4xl">
-            Hey{firstName ? `, ${firstName}` : ""}
+            {t("db_hey")}{firstName ? `, ${firstName}` : ""}
           </h1>
           <p className="mt-1.5 text-sm text-zinc-500">
             {shownCity
-              ? `Your dance scene in ${shownCity}`
+              ? t("db_scene", { city: shownCity })
               : user.email ?? ""}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-2 text-xs text-zinc-500">
-            Prices in
+            {t("db_prices_in")}
             <select
               value={currency}
               onChange={(e) => handleCurrencyChange(e.target.value)}
               className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 [&>option]:bg-[#14141F]"
               aria-label="Display currency"
             >
-              <option value="">Original</option>
+              <option value="">{t("db_original")}</option>
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -144,7 +147,7 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
             onClick={handleLogout}
             className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white"
           >
-            Log out
+            {t("db_logout")}
           </button>
         </div>
       </div>
@@ -153,10 +156,10 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-zinc-400">
-              Your profile
+              {t("db_profile")}
             </h2>
             <p className="mt-1 text-sm text-zinc-500">
-              {shownName || "No name set"}
+              {shownName || t("db_no_name")}
               {shownCity ? ` · ${shownCity}` : ""}
               {profile.country ? `, ${profile.country}` : ""}
             </p>
@@ -166,7 +169,7 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
               onClick={() => setEditProfile(true)}
               className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:border-fuchsia-400/50 hover:text-white"
             >
-              Edit profile
+              {t("db_edit_profile")}
             </button>
           )}
         </div>
@@ -179,16 +182,16 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
             }}
           >
             <label className="block text-xs text-zinc-500">
-              Display name
+              {t("db_display_name")}
               <input
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                placeholder="Your name"
+                placeholder={t("db_your_name")}
                 className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-fuchsia-400/50 focus:outline-none"
               />
             </label>
             <label className="block text-xs text-zinc-500">
-              Home city
+              {t("db_home_city")}
               <input
                 value={cityInput}
                 onChange={(e) => setCityInput(e.target.value)}
@@ -197,7 +200,7 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
               />
             </label>
             <label className="block text-xs text-zinc-500">
-              Country
+              {t("db_country")}
               <input
                 value={countryInput}
                 onChange={(e) => setCountryInput(e.target.value)}
@@ -206,10 +209,13 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
               />
             </label>
             <label className="block text-xs text-zinc-500">
-              Language
+              {t("db_language")}
               <select
                 value={languageInput}
-                onChange={(e) => setLanguageInput(e.target.value)}
+                onChange={(e) => {
+                  setLanguageInput(e.target.value);
+                  setLang(normalizeLanguage(e.target.value) as Lang);
+                }}
                 className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 focus:border-fuchsia-400/50 focus:outline-none"
               >
                 {SUPPORTED_LANGUAGES.map((l) => (
@@ -225,17 +231,17 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
                 disabled={savingProfile}
                 className="rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white transition disabled:opacity-50"
               >
-                {savingProfile ? "Saving…" : "Save"}
+                {savingProfile ? t("db_saving") : t("db_save")}
               </button>
               <button
                 type="button"
                 onClick={() => setEditProfile(false)}
                 className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:text-white"
               >
-                Cancel
+                {t("db_cancel")}
               </button>
               {savedProfile && (
-                <span className="text-xs text-emerald-400">Saved</span>
+                <span className="text-xs text-emerald-400">{t("db_saved")}</span>
               )}
             </div>
           </form>
@@ -254,7 +260,7 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
                   : "border border-white/10 bg-white/5 text-zinc-400 hover:text-white"
               }`}
             >
-              {role.charAt(0).toUpperCase() + role.slice(1)}
+              {t("db_role_" + role)}
             </button>
           ))}
         </div>
