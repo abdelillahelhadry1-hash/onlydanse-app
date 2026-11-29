@@ -67,7 +67,7 @@ function candidateUrls(city: {
 // When a candidate URL actually yields events it is stored as enabled;
 // when it yields none it is recorded as a failed attempt so we do not retry
 // it for 7 days.
-export async function ensureSourcesForCity(
+async function ensureBaseSourcesForCity(
   supabase: any,
   city: { id: string; city_name: string; country_name: string | null; state_code?: string | null },
   opts: { force?: boolean } = {}
@@ -288,4 +288,103 @@ export async function citiesSearchedRecently(supabase: any, days = 7) {
     .select("id, city_name, country_name, state_code")
     .in("id", ids);
   return cities ?? [];
+}
+
+
+// Category listing pages per city (Eventbrite + allevents.in), validated like
+// any other candidate: only kept when they list a real event in this city.
+// Both sites' robots.txt allow these listing paths. Attempted at most once
+// per 7 days per URL; a few per call so a crawl stays within its budget.
+const CATEGORY_SLUGS = [
+  { eb: "salsa-events", ae: "salsa" },
+  { eb: "bachata-events", ae: "bachata" },
+  { eb: "tango-events", ae: "tango" },
+  { eb: "dance-festivals", ae: "festivals" },
+];
+
+function categoryUrls(city: {
+  city_name: string;
+  country_name: string | null;
+  state_code?: string | null;
+}): string[] {
+  const country = slugify(city.country_name ?? "");
+  const citySlug = slugify(city.city_name);
+  if (!country || !citySlug) return [];
+  const state = city.state_code?.trim().toLowerCase();
+  const ebBase =
+    country === "united-states" && state
+      ? `https://www.eventbrite.com/d/${state}--${citySlug}`
+      : `https://www.eventbrite.com/d/${country}--${citySlug}`;
+  const urls: string[] = [];
+  for (const c of CATEGORY_SLUGS) {
+    urls.push(`${ebBase}/${c.eb}/`);
+    urls.push(`https://allevents.in/${citySlug}/${c.ae}`);
+  }
+  return urls;
+}
+
+async function addCategorySources(
+  supabase: any,
+  city: { id: string; city_name: string; country_name: string | null; state_code?: string | null },
+  current: { id: string; url: string; city_id: string }[]
+): Promise<{ id: string; url: string; city_id: string }[]> {
+  if (current.length === 0) return current;
+  const { data: existing } = await supabase
+    .from("event_sources")
+    .select("id, url, city_id, enabled, last_attempted_at")
+    .eq("city_id", city.id);
+  const byUrl = new Map<string, any>((existing ?? []).map((r: any) => [r.url, r]));
+  const weekAgo = Date.now() - 7 * 86400000;
+  const todo = categoryUrls(city).filter((u) => {
+    const r = byUrl.get(u);
+    return !r || (!r.enabled && (!r.last_attempted_at || new Date(r.last_attempted_at).getTime() < weekAgo));
+  });
+  if (todo.length === 0) return current;
+  const { data: geo } = await supabase
+    .from("cities")
+    .select("lat, lng")
+    .eq("id", city.id)
+    .maybeSingle();
+  const cityRef = { city_name: city.city_name, lat: geo?.lat ?? null, lng: geo?.lng ?? null };
+  const have = new Set(current.map((c) => c.url));
+  const out = [...current];
+  const batch = todo.slice(0, 8);
+  const results = await Promise.all(
+    batch.map(async (url) => {
+      const html = await fetchPage(url);
+      const events = html ? extractEventsFromHtml(html, url) : [];
+      return { url, ok: events.some((e) => eventInCity(e, cityRef, url)) };
+    })
+  );
+  for (const r of results) {
+    const { data: row, error } = await supabase
+      .from("event_sources")
+      .upsert(
+        {
+          url: r.url,
+          city_id: city.id,
+          enabled: r.ok,
+          last_attempted_at: new Date().toISOString(),
+          fail_count: r.ok ? 0 : 1,
+        },
+        { onConflict: "url" }
+      )
+      .select("id, url, city_id")
+      .single();
+    if (r.ok && row && !error && !have.has(row.url)) out.push(row);
+  }
+  return out;
+}
+
+export async function ensureSourcesForCity(
+  supabase: any,
+  city: { id: string; city_name: string; country_name: string | null; state_code?: string | null },
+  opts: { force?: boolean } = {}
+): Promise<{ id: string; url: string; city_id: string }[]> {
+  const base = await ensureBaseSourcesForCity(supabase, city, opts);
+  try {
+    return await addCategorySources(supabase, city, base);
+  } catch {
+    return base;
+  }
 }

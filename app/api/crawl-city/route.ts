@@ -58,6 +58,7 @@ export async function POST(req: Request) {
   }
 
   const { typeIds, styleIds } = await loadTaxonomy(admin);
+  const t0 = Date.now();
   const sources = await ensureSourcesForCity(admin, city, { force: true });
   if (sources.length === 0) {
     return NextResponse.json({ status: "no_source", city: city.city_name });
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
   // Hobby functions die at 60s (maxDuration above): stop opening new
   // sources in time to answer. Whatever is left is refreshed by the daily
   // cron; the sources themselves are already registered.
-  const deadline = Date.now() + 45000;
+  const deadline = t0 + 47000;
   const results = [];
   let inserted = 0;
   let deferred = 0;
