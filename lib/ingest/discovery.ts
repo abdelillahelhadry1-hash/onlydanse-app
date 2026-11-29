@@ -12,6 +12,7 @@
 // Only public pages are read, one or two per domain, robots.txt honored.
 
 import { extractEventsFromHtml, extractEventsFromIcs } from "./extract";
+import { eventProvesCity, type CityRef } from "./locality";
 import { robotsAllow } from "./robots";
 import { safeFetchText } from "@/lib/ssrf";
 
@@ -126,8 +127,16 @@ function hasFutureEvent(events: { start: string; end: string | null }[]): boolea
 }
 
 // A page wins when it carries at least one future event in JSON-LD, or links
-// to a valid iCal feed with at least one future event.
-async function validatePage(pageUrl: string, robots: string | null): Promise<string | null> {
+// to a valid iCal feed with at least one future event, AND at least one of
+// those events provably belongs to the searched city (coordinates within
+// range, or the city named in venue/address/title). Without the locality
+// proof, national aggregators and same-name cities abroad (Braganca PT vs
+// Braganca Paulista BR) get registered as city sources.
+async function validatePage(
+  pageUrl: string,
+  robots: string | null,
+  city: CityRef
+): Promise<string | null> {
   let path = "/";
   try {
     path = new URL(pageUrl).pathname;
@@ -141,9 +150,11 @@ async function validatePage(pageUrl: string, robots: string | null): Promise<str
 
   const isIcs = /\.ics($|\?)/i.test(path) || html.trimStart().startsWith("BEGIN:VCALENDAR");
   if (isIcs) {
-    return hasFutureEvent(extractEventsFromIcs(html, pageUrl)) ? pageUrl : null;
+    const events = extractEventsFromIcs(html, pageUrl);
+    return events.some((e) => hasFutureEvent([e]) && eventProvesCity(e, city)) ? pageUrl : null;
   }
-  if (hasFutureEvent(extractEventsFromHtml(html, pageUrl))) return pageUrl;
+  const htmlEvents = extractEventsFromHtml(html, pageUrl);
+  if (htmlEvents.some((e) => hasFutureEvent([e]) && eventProvesCity(e, city))) return pageUrl;
 
   const icsHref = html.match(/href=["']([^"']+\.ics(?:\?[^"']*)?)["']/i)?.[1];
   if (icsHref) {
@@ -155,7 +166,10 @@ async function validatePage(pageUrl: string, robots: string | null): Promise<str
     }
     if (abs && robotsAllow(robots, new URL(abs).pathname)) {
       const ics = await fetchText(abs);
-      if (ics?.trimStart().startsWith("BEGIN:VCALENDAR") && hasFutureEvent(extractEventsFromIcs(ics, abs))) {
+      const icsEvents = ics?.trimStart().startsWith("BEGIN:VCALENDAR")
+        ? extractEventsFromIcs(ics, abs)
+        : [];
+      if (icsEvents.some((e) => hasFutureEvent([e]) && eventProvesCity(e, city))) {
         return abs;
       }
     }
@@ -168,9 +182,13 @@ async function validatePage(pageUrl: string, robots: string | null): Promise<str
 // re-searched for 30 days.
 export async function discoverSourcesForCity(
   supabase: any,
-  city: { id: string; city_name: string; country_name: string | null }
+  city: { id: string; city_name: string; country_name: string | null; lat?: number | null; lng?: number | null }
 ): Promise<{ id: string; url: string; city_id: string }[]> {
   if (!tavilyConfigured()) return [];
+
+  // The caller (crawl-city) is a 60s function: searches take ~8s, so cap
+  // validation work and always write the attempt marker before time runs out.
+  const deadline = Date.now() + 35000;
 
   const markerUrl = `${ATTEMPT_MARKER_PREFIX}${city.id}`;
   const { data: marker } = await supabase
@@ -208,10 +226,11 @@ export async function discoverSourcesForCity(
   const found: { id: string; url: string; city_id: string }[] = [];
   const nowIso = new Date().toISOString();
   for (const [host, pages] of byDomain) {
+    if (Date.now() > deadline) break;
     const robots = await fetchText(`https://${host}/robots.txt`);
     let winner: string | null = null;
     for (const page of pages) {
-      winner = await validatePage(page, robots);
+      winner = await validatePage(page, robots, city);
       if (winner) break;
     }
     if (!winner) continue;

@@ -63,9 +63,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ status: "no_source", city: city.city_name });
   }
 
+  // Hobby functions die at 60s (maxDuration above): stop opening new
+  // sources in time to answer. Whatever is left is refreshed by the daily
+  // cron; the sources themselves are already registered.
+  const deadline = Date.now() + 45000;
   const results = [];
   let inserted = 0;
+  let deferred = 0;
   for (const source of sources) {
+    if (Date.now() > deadline) {
+      deferred += 1;
+      continue;
+    }
     const r = await ingestSource(admin, source, typeIds, styleIds, 8);
     results.push(r);
     inserted += r.inserted ?? 0;
@@ -76,5 +85,6 @@ export async function POST(req: Request) {
     city: city.city_name,
     inserted,
     results,
+    deferred: deferred || undefined,
   });
 }
