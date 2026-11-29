@@ -172,7 +172,7 @@ export async function ensureSourcesForCity(
   // (studio/organizer pages with schema.org markup or an iCal feed) via web
   // search. Inert without a search API key; one attempt per city per 30 days.
   const { discoverSourcesForCity } = await import("./discovery");
-  return discoverSourcesForCity(supabase, city);
+  return discoverSourcesForCity(supabase, { ...city, lat, lng });
 }
 
 // Cities people have searched for in the last N days — the daily job keeps

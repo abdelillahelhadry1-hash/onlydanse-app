@@ -37,6 +37,16 @@ function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): nu
   return 2 * r * Math.asin(Math.sqrt(h));
 }
 
+function withinRadius(
+  eLat: number,
+  eLng: number,
+  cLat: number,
+  cLng: number,
+  radiusKm: number
+): boolean {
+  return haversineKm(eLat, eLng, cLat, cLng) <= radiusKm;
+}
+
 export function isBroadeningDirectory(sourceUrl: string): boolean {
   return BROADENING_DIRECTORIES.some((h) => sourceUrl.includes(h));
 }
@@ -47,10 +57,29 @@ export function eventInCity(
   sourceUrl: string,
   radiusKm = DEFAULT_RADIUS_KM
 ): boolean {
-  if (!isBroadeningDirectory(sourceUrl)) return true;
+  // Hard rule for every source type: an event with coordinates far from the
+  // city's coordinates is never right (a Brazil calendar tagged Braganca,
+  // PT).
   if (e.lat != null && e.lng != null && city.lat != null && city.lng != null) {
-    return haversineKm(e.lat, e.lng, city.lat, city.lng) <= radiusKm;
+    return withinRadius(e.lat, e.lng, city.lat, city.lng, radiusKm);
   }
+  if (!isBroadeningDirectory(sourceUrl)) return true;
+  const text = norm(`${e.venueName ?? ""} ${e.address ?? ""} ${e.name}`);
+  return text.includes(norm(city.city_name));
+}
+
+// Strict variant for discovery validation: a candidate page must PROVE it
+// covers the city - matching coordinates, or the city name in the event's
+// venue/address/name. "No location data" is not evidence.
+export function eventProvesCity(
+  e: Pick<ExtractedEvent, "lat" | "lng" | "venueName" | "address" | "name">,
+  city: CityRef,
+  radiusKm = DEFAULT_RADIUS_KM
+): boolean {
+  if (e.lat != null && e.lng != null && city.lat != null && city.lng != null) {
+    return withinRadius(e.lat, e.lng, city.lat, city.lng, radiusKm);
+  }
+  if (!city.city_name) return false;
   const text = norm(`${e.venueName ?? ""} ${e.address ?? ""} ${e.name}`);
   return text.includes(norm(city.city_name));
 }
