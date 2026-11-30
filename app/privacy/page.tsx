@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <LegalPage
       eyebrow={t("lg_eyebrow")}
       title={t("lg_privacy_title")}
-      updated="28 November 2026"
+      updated={t("pv_updated_date")}
       draft
     >
       <LegalSection title={t("pv_s1_t")}>
@@ -47,6 +47,10 @@ export default function PrivacyPage() {
           <li>{t("pv_s3_b6")}</li>
         </ul>
         <p>{t("pv_s3_p1")}</p>
+        <p>{t("pv_email")}</p>
+        <p>{t("pv_city")}</p>
+        <p>{t("pv_affiliate")}</p>
+        <p>{t("pv_social_claim")}</p>
         <p>
           {t("pv_s3_p2a")}<a href="/unsubscribe" className="text-fuchsia-400 hover:text-fuchsia-300">onlydanse.com/unsubscribe</a>{t("pv_s3_p2b")}
         </p>
@@ -58,6 +62,7 @@ export default function PrivacyPage() {
 
       <LegalSection title={t("pv_s5_t")}>
         <p>{t("pv_s5_p1")}</p>
+        <p>{t("pv_providers_extra")}</p>
         <p>{t("pv_s5_p2")}</p>
       </LegalSection>
 
