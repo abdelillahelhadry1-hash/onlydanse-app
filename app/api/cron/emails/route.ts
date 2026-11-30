@@ -86,7 +86,7 @@ export async function GET(req: Request) {
       if (evs.length === 0) { report.skipped++; continue; } // never send an empty update
       const lang = normalizeLanguage(p?.language);
       await deliver(m, "digest", week, et(lang, "dig_sub", { city }),
-        layout({ lang, heading: et(lang, "dig_h", { city }), intro: et(lang, "dig_b"), items: evs.map(item), cta: { url: `${SITE}/?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email: m.email, marketing: true }));
+        layout({ lang, heading: et(lang, "dig_h", { city }), intro: et(lang, "dig_b"), items: evs.map(item), cta: { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email: m.email, marketing: true }));
     }
   }
   return NextResponse.json(report);

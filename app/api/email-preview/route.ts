@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const email = "you@example.com";
   let html = "";
   if (kind === "digest") {
-    html = layout({ lang, heading: et(lang, "dig_h", { city: first?.city ?? city }), intro: et(lang, "dig_b"), items, cta: { url: `${SITE}/?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email, marketing: true, sample: true });
+    html = layout({ lang, heading: et(lang, "dig_h", { city: first?.city ?? city }), intro: et(lang, "dig_b"), items, cta: { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email, marketing: true, sample: true });
   } else if (kind === "claim_ok" || kind === "claim_no") {
     const name = first?.name ?? "Event";
     const ok = kind === "claim_ok";
