@@ -11,6 +11,7 @@ import FeaturedEventCard from "./components/FeaturedEventCard";
 import CrawlTrigger from "./components/CrawlTrigger";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
+import { visiblePosts } from "@/lib/blog/posts";
 
 const STYLE_GRADIENTS = [
   "from-rose-500 to-amber-400",
@@ -53,6 +54,37 @@ export default async function HomePage() {
   }
 
   const festivals = await getEvents({ type_slug: "festival", limit: 8 });
+
+  // Extra home sections, all derived from one pull of the same city (or
+  // global) events: no invented data, just different cuts of real listings.
+  const pool: any[] = cityEventCount
+    ? await getEvents({ city: geo.city, limit: 120 })
+    : await getEvents({ limit: 120 });
+  const now = new Date();
+  const dow = now.getDay(); // 0 Sun .. 6 Sat
+  const wkStart = new Date(now);
+  if (dow >= 1 && dow <= 4) wkStart.setDate(now.getDate() + (5 - dow)); // next Friday
+  if (dow >= 1 && dow <= 4) wkStart.setHours(0, 0, 0, 0);
+  const wkEnd = new Date(now);
+  wkEnd.setDate(now.getDate() + ((7 - dow) % 7)); // this/next Sunday
+  wkEnd.setHours(23, 59, 59, 999);
+  const weekend = pool
+    .filter((e) => {
+      const t = new Date(e.start_time).getTime();
+      return t >= Math.max(wkStart.getTime(), now.getTime()) && t <= wkEnd.getTime();
+    })
+    .slice(0, 12);
+  const BEGINNER = /beginner|intro|d[eé]butant|principiante|inicia[cç]|initiation|anf[aä]nger|absolute|first[- ]time/i;
+  const beginner = pool
+    .filter((e) => BEGINNER.test(`${e.name ?? ""} ${e.description ?? ""}`.slice(0, 600)))
+    .slice(0, 12);
+  const shownIds = new Set([...events.map((e: any) => e.id), ...weekend.map((e: any) => e.id)]);
+  const fresh = [...pool]
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+    .filter((e) => !shownIds.has(e.id))
+    .slice(0, 12);
+  const blogPosts = visiblePosts(false).slice(0, 3);
+  const loc = cityLabel ?? null;
 
   return (
     <div className="pb-10">
@@ -115,6 +147,41 @@ export default async function HomePage() {
         </HorizontalScroller>
       )}
 
+      {/* This weekend */}
+      {weekend.length > 0 && (
+        <HorizontalScroller
+          title={loc ? translate(lang, "home_weekend_in", { city: loc }) : translate(lang, "home_weekend")}
+          seeAllHref="/events"
+          seeAllLabel={translate(lang, "see_all")}
+        >
+          {weekend.map((event: any) => (
+            <FeaturedEventCard key={event.id} event={event} />
+          ))}
+        </HorizontalScroller>
+      )}
+
+      {/* Beginner friendly */}
+      {beginner.length > 0 && (
+        <HorizontalScroller title={translate(lang, "home_beginner")} seeAllHref="/events?query=beginner" seeAllLabel={translate(lang, "see_all")}>
+          {beginner.map((event: any) => (
+            <FeaturedEventCard key={event.id} event={event} />
+          ))}
+        </HorizontalScroller>
+      )}
+
+      {/* Newly added */}
+      {fresh.length > 0 && (
+        <HorizontalScroller
+          title={loc ? translate(lang, "home_new_in", { city: loc }) : translate(lang, "home_new")}
+          seeAllHref="/events"
+          seeAllLabel={translate(lang, "see_all")}
+        >
+          {fresh.map((event: any) => (
+            <FeaturedEventCard key={event.id} event={event} />
+          ))}
+        </HorizontalScroller>
+      )}
+
       {/* Festivals */}
       {festivals.length > 0 && (
         <HorizontalScroller title="Festivals worth the trip" seeAllHref="/festivals">
@@ -122,6 +189,30 @@ export default async function HomePage() {
             <FeaturedEventCard key={event.id} event={event} />
           ))}
         </HorizontalScroller>
+      )}
+
+      {/* From the blog */}
+      {blogPosts.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">{translate(lang, "home_blog")}</h2>
+            <Link href="/blog" className="text-sm font-medium text-fuchsia-400 hover:text-fuchsia-300 transition-colors">
+              {translate(lang, "blog_back")} →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            {blogPosts.map((p) => (
+              <Link key={p.slug} href={`/blog/${p.slug}`} className="group rounded-2xl border border-white/10 bg-[#14141F] overflow-hidden hover:border-fuchsia-400/40 transition-colors">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.cover} alt={p.coverAlt} width={1200} height={630} loading="lazy" className="w-full aspect-[1200/630] object-cover" />
+                <div className="p-4">
+                  <h3 className="text-sm font-semibold leading-snug text-white group-hover:text-fuchsia-200 line-clamp-2">{p.title}</h3>
+                  <p className="mt-1.5 text-xs text-zinc-500">{translate(lang, "blog_min", { n: String(p.readingMinutes) })}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Browse by style */}
