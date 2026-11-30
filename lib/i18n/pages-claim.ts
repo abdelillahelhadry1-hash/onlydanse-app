@@ -3,6 +3,8 @@ import type { Lang } from "./index";
 
 export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
   en: {
+    nav_saved: "Saved",
+    hdr_menu: "Menu",
     cl_btn: "Is this your event? Claim it",
     cl_title: "Claim this listing",
     cl_intro: "Prove you run this event and we will let you edit it. We review every claim by hand.",
@@ -21,6 +23,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "Log in to claim",
   },
   fr: {
+    nav_saved: "Enregistrés",
+    hdr_menu: "Menu",
     cl_btn: "C'est votre événement ? Revendiquez-le",
     cl_title: "Revendiquer cette annonce",
     cl_intro: "Prouvez que vous gérez cet événement et nous vous laisserons le modifier. Chaque demande est vérifiée manuellement.",
@@ -39,6 +43,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "Connectez-vous pour revendiquer",
   },
   pt: {
+    nav_saved: "Guardados",
+    hdr_menu: "Menu",
     cl_btn: "Este evento é seu? Reivindique-o",
     cl_title: "Reivindicar este anúncio",
     cl_intro: "Prove que gere este evento e deixamos que o edite. Analisamos cada pedido manualmente.",
@@ -57,6 +63,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "Inicie sessão para reivindicar",
   },
   es: {
+    nav_saved: "Guardados",
+    hdr_menu: "Menú",
     cl_btn: "¿Es tu evento? Reclámalo",
     cl_title: "Reclamar este anuncio",
     cl_intro: "Demuestra que gestionas este evento y te dejaremos editarlo. Revisamos cada solicitud a mano.",
@@ -75,6 +83,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "Inicia sesión para reclamar",
   },
   zh: {
+    nav_saved: "已收藏",
+    hdr_menu: "菜单",
     cl_btn: "这是你的活动吗？认领它",
     cl_title: "认领此活动",
     cl_intro: "证明你是此活动的负责人，我们会允许你编辑。每个申请都会人工审核。",
@@ -93,6 +103,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "登录后认领",
   },
   ja: {
+    nav_saved: "保存済み",
+    hdr_menu: "メニュー",
     cl_btn: "あなたのイベントですか？ 所有者として申請",
     cl_title: "この掲載を申請する",
     cl_intro: "このイベントを運営していることを示してください。承認後に編集できます。すべての申請を手作業で確認します。",
@@ -111,6 +123,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "ログインして申請",
   },
   ko: {
+    nav_saved: "저장됨",
+    hdr_menu: "메뉴",
     cl_btn: "내 이벤트인가요? 소유권 신청",
     cl_title: "이 게시물 소유권 신청",
     cl_intro: "이 이벤트를 운영한다는 것을 증명하면 편집할 수 있게 해 드립니다. 모든 신청은 직접 검토합니다.",
@@ -129,6 +143,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "로그인 후 신청",
   },
   de: {
+    nav_saved: "Gespeichert",
+    hdr_menu: "Menü",
     cl_btn: "Ist das dein Event? Jetzt beanspruchen",
     cl_title: "Diesen Eintrag beanspruchen",
     cl_intro: "Weise nach, dass du dieses Event betreibst, dann darfst du es bearbeiten. Wir prüfen jede Anfrage von Hand.",

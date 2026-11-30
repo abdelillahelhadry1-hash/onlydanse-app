@@ -18,6 +18,7 @@ export default function Header() {
   const [roles, setRoles] = useState<UserRole[]>([]);
   const [primaryRole, setPrimaryRole] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const { t } = useLang();
 
@@ -122,6 +123,9 @@ export default function Header() {
             {loggedIn && (
               <Link href="/dashboard" className="hover:text-white transition-colors">{t("nav_dashboard")}</Link>
             )}
+            {loggedIn && (
+              <Link href="/dashboard#saved" className="hover:text-white transition-colors">♥ {t("nav_saved")}</Link>
+            )}
           </nav>
         </div>
 
@@ -129,7 +133,7 @@ export default function Header() {
           <LanguagePicker />
 
           {loggedIn && primaryRole && (
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button
                 onClick={() => setOpen(!open)}
                 className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-white/10"
@@ -167,7 +171,7 @@ export default function Header() {
           {loggedIn ? (
             <button
               onClick={handleLogout}
-              className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 hover:border-fuchsia-400/50 hover:text-white transition"
+              className="hidden md:block rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-300 hover:border-fuchsia-400/50 hover:text-white transition"
             >
               {t("auth_logout")}
             </button>
@@ -184,8 +188,57 @@ export default function Header() {
               </Link>
             </>
           )}
+          <button
+            type="button"
+            aria-label={t("hdr_menu")}
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+            className="md:hidden rounded-full border border-white/15 p-2 text-zinc-200"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              {menu ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
         </div>
       </div>
+
+      {menu && (
+        <nav className="md:hidden border-t border-white/10 bg-[#0A0A12] px-4 py-3 text-sm text-zinc-300" onClick={() => setMenu(false)}>
+          {loggedIn && (
+            <>
+              <Link href="/dashboard" className="block rounded-lg bg-white/5 px-3 py-3 font-semibold text-white">{t("nav_dashboard")}</Link>
+              <Link href="/dashboard#saved" className="mt-1 block rounded-lg px-3 py-3 font-semibold text-fuchsia-300">♥ {t("nav_saved")}</Link>
+              <div className="my-2 border-t border-white/10" />
+            </>
+          )}
+          <Link href="/events" className="block px-3 py-3">{t("nav_events")}</Link>
+          <Link href="/classes" className="block px-3 py-3">{t("nav_classes")}</Link>
+          <Link href="/festivals" className="block px-3 py-3">{t("nav_festivals")}</Link>
+          <Link href="/studios" className="block px-3 py-3">{t("nav_studios")}</Link>
+          <Link href="/blog" className="block px-3 py-3">{t("nav_blog")}</Link>
+          {loggedIn && primaryRole && (
+            <>
+              <div className="my-2 border-t border-white/10" />
+              {roles.map((r: UserRole) => (
+                <button key={r.role} onClick={(e) => { e.stopPropagation(); switchRole(r.role); }} className="block w-full px-3 py-3 text-left">
+                  {r.role === primaryRole ? "✓ " : ""}
+                  {t("db_role_" + r.role)}
+                </button>
+              ))}
+              {missingRoles.map((r) => (
+                <button key={r} onClick={(e) => { e.stopPropagation(); addRole(r); }} className="block w-full px-3 py-3 text-left text-fuchsia-300">
+                  + {t("hdr_add_role", { role: t("db_role_" + r) })}
+                </button>
+              ))}
+            </>
+          )}
+          {loggedIn ? (
+            <button onClick={handleLogout} className="mt-2 block w-full rounded-lg border border-white/15 px-3 py-3 text-left">{t("auth_logout")}</button>
+          ) : (
+            <Link href="/auth" className="mt-2 block rounded-lg border border-white/15 px-3 py-3">{t("auth_login")}</Link>
+          )}
+        </nav>
+      )}
     </header>
   );
 }
