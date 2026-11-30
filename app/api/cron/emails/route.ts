@@ -37,7 +37,7 @@ export async function GET(req: Request) {
   const members = (list ?? []) as { user_id: string; email: string }[];
   if (members.length === 0) return NextResponse.json(report);
   const ids = members.map((m) => m.user_id);
-  const { data: profs } = await supabase.from("profiles").select("user_id,language,city").in("user_id", ids);
+  const { data: profs } = await supabase.from("profiles").select("user_id,language,city,city_id,last_search_city,detected_city,home_city:city_id(formatted_name,city_name)").in("user_id", ids);
   const prof = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
 
   async function deliver(m: { user_id: string; email: string }, kind: string, ref: string, subject: string, html: string) {
@@ -75,7 +75,7 @@ export async function GET(req: Request) {
     const cityCache = new Map<string, any[]>();
     for (const m of members) {
       const p: any = prof.get(m.user_id);
-      const city = p?.city?.trim();
+      const city = p?.city?.trim() || p?.home_city?.formatted_name || p?.home_city?.city_name || p?.last_search_city?.trim() || p?.detected_city?.trim();
       if (!city) continue;
       if (!cityCache.has(city)) {
         const evs = await getEvents({ city, limit: 40 });
