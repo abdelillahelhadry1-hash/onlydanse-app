@@ -5,6 +5,8 @@ import LayoutClient from "@/app/components/LayoutClient";
 import { getLang } from "@/lib/i18n/server";
 import { SITE_URL } from "@/lib/site";
 
+export const viewport = { themeColor: "#09090b" };
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "OnlyDanse | Find dance events, classes and festivals",
@@ -20,6 +22,7 @@ export const metadata: Metadata = {
       "Discover salsa, bachata, kizomba and more: dance classes, socials, workshops and festivals in your city.",
     images: [{ url: "/blog/dance-outfits.png", width: 1200, height: 630, alt: "OnlyDanse" }],
   },
+  appleWebApp: { capable: true, title: "OnlyDanse", statusBarStyle: "black-translucent" },
   twitter: { card: "summary_large_image" },
   // Versioned icon URLs: browsers cache /favicon.ico hard (they often skip
   // revalidation for tab icons), so a plain swap keeps showing the old
