@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useLang } from "./LangProvider";
 
+// Banner is off until real apps exist. Set NEXT_PUBLIC_PWA_BANNER=1 to show it.
+const BANNER_ON = process.env.NEXT_PUBLIC_PWA_BANNER === "1";
 const KEY = "od_pwa_dismissed";
 
 function ShareIcon() {
@@ -24,6 +26,7 @@ export default function PwaInstall() {
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone;
+    if (!BANNER_ON) return;
     const preview = new URLSearchParams(window.location.search).get("pwa_preview");
     if (preview === "ios" || preview === "ios_other" || preview === "menu") { setManual(preview); return; }
     const dismissed = Number(localStorage.getItem(KEY) ?? 0);
