@@ -39,7 +39,16 @@ export async function GET(request: Request) {
     }
   );
 
-  await supabase.auth.exchangeCodeForSession(request.url);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(request.url);
+  console.log(
+    "[auth/callback] exchange",
+    JSON.stringify({
+      ok: !error && !!data?.session,
+      err: error?.message ?? null,
+      status: (error as any)?.status ?? null,
+      hasCode: new URL(request.url).searchParams.has("code"),
+    })
+  );
 
   return NextResponse.redirect(new URL("/dashboard", request.url));
 }
