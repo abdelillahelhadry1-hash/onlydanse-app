@@ -73,3 +73,17 @@ export function robotsAllows(robotsTxt: string, path: string): boolean {
   const hit = (list: string[]) => Math.max(0, ...list.filter((p) => path.startsWith(p.replace(/\$$/, ""))).map((p) => p.length));
   return hit(allow) >= hit(dis);
 }
+
+// Converts a local wall-clock time in a timezone to a UTC ISO string.
+export function localToUtc(ymd: string, hhmm: string, tz: string): string {
+  const [y, mo, d] = ymd.split("-").map(Number);
+  const [h, mi] = hhmm.split(":").map(Number);
+  let guess = Date.UTC(y, mo - 1, d, h, mi);
+  for (let i = 0; i < 2; i++) {
+    const f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(guess));
+    const g = (t: string) => Number(f.find((p) => p.type === t)!.value);
+    const shown = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"));
+    guess += Date.UTC(y, mo - 1, d, h, mi) - shown;
+  }
+  return new Date(guess).toISOString();
+}
