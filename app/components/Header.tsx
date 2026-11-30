@@ -19,6 +19,7 @@ export default function Header() {
   const [primaryRole, setPrimaryRole] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [savedCount, setSavedCount] = useState(0);
   const [loggedIn, setLoggedIn] = useState(false);
   const { t } = useLang();
 
@@ -73,6 +74,18 @@ export default function Header() {
     router.refresh();
   }
 
+  useEffect(() => {
+    if (!loggedIn) return;
+    const supabase = supabaseBrowserClient();
+    supabase
+      .from("saved_events")
+      .select("event_id", { count: "exact", head: true })
+      .then(({ count }) => setSavedCount(count ?? 0));
+    const onChange = () => supabase.from("saved_events").select("event_id", { count: "exact", head: true }).then(({ count }) => setSavedCount(count ?? 0));
+    window.addEventListener("od-saved-changed", onChange);
+    return () => window.removeEventListener("od-saved-changed", onChange);
+  }, [loggedIn]);
+
   const ALL_ROLES = ["dancer", "instructor", "studio", "organizer"];
   const missingRoles = ALL_ROLES.filter((r) => !roles.some((x) => x.role === r));
 
@@ -124,7 +137,7 @@ export default function Header() {
               <Link href="/dashboard" className="hover:text-white transition-colors">{t("nav_dashboard")}</Link>
             )}
             {loggedIn && (
-              <Link href="/dashboard#saved" className="hover:text-white transition-colors">♥ {t("nav_saved")}</Link>
+              <Link href="/dashboard#saved" className="hover:text-white transition-colors">♥ {t("nav_saved")}{savedCount > 0 ? ` (${savedCount})` : ""}</Link>
             )}
           </nav>
         </div>
@@ -207,7 +220,7 @@ export default function Header() {
           {loggedIn && (
             <>
               <Link href="/dashboard" className="block rounded-lg bg-white/5 px-3 py-3 font-semibold text-white">{t("nav_dashboard")}</Link>
-              <Link href="/dashboard#saved" className="mt-1 block rounded-lg px-3 py-3 font-semibold text-fuchsia-300">♥ {t("nav_saved")}</Link>
+              <Link href="/dashboard#saved" className="mt-1 block rounded-lg px-3 py-3 font-semibold text-fuchsia-300">♥ {t("nav_saved")}{savedCount > 0 ? ` (${savedCount})` : ""}</Link>
               <div className="my-2 border-t border-white/10" />
             </>
           )}

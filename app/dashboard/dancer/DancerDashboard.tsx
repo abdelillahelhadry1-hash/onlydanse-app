@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import EventCard from "@/app/components/EventCard";
 import { useLang } from "@/app/components/LangProvider";
@@ -57,11 +58,37 @@ export default function DancerDashboard({
   city?: string | null;
 }) {
   const { t } = useLang();
+  const [tab, setTab] = useState<"saved" | "upcoming" | "reco">("saved");
+  useEffect(() => {
+    const h = window.location.hash.replace("#", "");
+    if (h === "upcoming" || h === "reco" || h === "saved") setTab(h);
+  }, []);
+  const tabs: ["saved" | "upcoming" | "reco", string][] = [
+    ["saved", "♥ " + t("db_saved_events")],
+    ["upcoming", city ? t("db_upcoming_city", { city }) : t("db_upcoming")],
+    ["reco", t("db_recommended")],
+  ];
   return (
-    <div className="flex flex-col gap-10">
-      <SavedEvents />
+    <div className="flex flex-col gap-8">
+      <div role="tablist" className="flex gap-2 overflow-x-auto border-b border-white/10 pb-3 [scrollbar-width:none]">
+        {tabs.map(([k, label]) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
+              tab === k ? "bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 text-white" : "border border-white/10 bg-white/5 text-zinc-300 hover:text-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      <Section
+      {tab === "saved" && <SavedEvents />}
+
+      {tab === "upcoming" && <Section
         title={city ? t("db_upcoming_city", { city }) : t("db_upcoming")}
         subtitle={t("db_from_scene")}
         events={upcoming}
@@ -72,16 +99,16 @@ export default function DancerDashboard({
         }
         emptyHref="/events"
         emptyCta={t("db_browse_all")}
-      />
+      />}
 
-      <Section
+      {tab === "reco" && <Section
         title={t("db_recommended")}
         subtitle={t("db_trending")}
         events={recommended}
         emptyText={t("db_no_reco")}
         emptyHref="/events"
         emptyCta={t("db_explore")}
-      />
+      />}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-[#14141F] p-6">

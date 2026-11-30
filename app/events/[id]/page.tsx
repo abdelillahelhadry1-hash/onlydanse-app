@@ -240,6 +240,9 @@ export default async function EventDetailPage({
         )}
 
         <div className="pt-2 border-t border-white/5 space-y-3">
+          {(event as any).verified_owner && (
+            <p className="text-xs font-semibold text-emerald-400">✓ {translate(lang, "ev_verified")}</p>
+          )}
           {!(event as any).created_by && <ClaimButton eventId={event.id} />}
           <ReportButton eventId={event.id} />
         </div>

@@ -3,6 +3,9 @@ import type { Lang } from "./index";
 
 export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
   en: {
+    db_show_past: "Show past saved events",
+    db_hide_past: "Hide past events",
+    ev_verified: "Verified organizer",
     nav_saved: "Saved",
     hdr_menu: "Menu",
     cl_btn: "Is this your event? Claim it",
@@ -23,6 +26,9 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "Log in to claim",
   },
   fr: {
+    db_show_past: "Afficher les événements passés",
+    db_hide_past: "Masquer les événements passés",
+    ev_verified: "Organisateur vérifié",
     nav_saved: "Enregistrés",
     hdr_menu: "Menu",
     cl_btn: "C'est votre événement ? Revendiquez-le",
@@ -43,6 +49,9 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "Connectez-vous pour revendiquer",
   },
   pt: {
+    db_show_past: "Mostrar eventos passados",
+    db_hide_past: "Ocultar eventos passados",
+    ev_verified: "Organizador verificado",
     nav_saved: "Guardados",
     hdr_menu: "Menu",
     cl_btn: "Este evento é seu? Reivindique-o",
@@ -63,6 +72,9 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "Inicie sessão para reivindicar",
   },
   es: {
+    db_show_past: "Mostrar eventos pasados",
+    db_hide_past: "Ocultar eventos pasados",
+    ev_verified: "Organizador verificado",
     nav_saved: "Guardados",
     hdr_menu: "Menú",
     cl_btn: "¿Es tu evento? Reclámalo",
@@ -83,6 +95,9 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "Inicia sesión para reclamar",
   },
   zh: {
+    db_show_past: "显示已过期的收藏",
+    db_hide_past: "隐藏已过期活动",
+    ev_verified: "已验证主办方",
     nav_saved: "已收藏",
     hdr_menu: "菜单",
     cl_btn: "这是你的活动吗？认领它",
@@ -103,6 +118,9 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "登录后认领",
   },
   ja: {
+    db_show_past: "過去の保存を表示",
+    db_hide_past: "過去のイベントを隠す",
+    ev_verified: "認証済み主催者",
     nav_saved: "保存済み",
     hdr_menu: "メニュー",
     cl_btn: "あなたのイベントですか？ 所有者として申請",
@@ -123,6 +141,9 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "ログインして申請",
   },
   ko: {
+    db_show_past: "지난 저장 이벤트 보기",
+    db_hide_past: "지난 이벤트 숨기기",
+    ev_verified: "인증된 주최자",
     nav_saved: "저장됨",
     hdr_menu: "메뉴",
     cl_btn: "내 이벤트인가요? 소유권 신청",
@@ -143,6 +164,9 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     cl_login: "로그인 후 신청",
   },
   de: {
+    db_show_past: "Vergangene Events anzeigen",
+    db_hide_past: "Vergangene Events ausblenden",
+    ev_verified: "Verifizierter Veranstalter",
     nav_saved: "Gespeichert",
     hdr_menu: "Menü",
     cl_btn: "Ist das dein Event? Jetzt beanspruchen",
