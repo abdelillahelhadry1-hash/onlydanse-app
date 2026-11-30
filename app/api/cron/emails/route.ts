@@ -19,6 +19,7 @@ const item = (e: any) => ({
   start_time: e.start_time,
   city: e.cities?.formatted_name ?? null,
   tz: e.cities?.timezone ?? null,
+  image: e.event_images?.[0]?.image_url ?? null,
 });
 
 export async function GET(req: Request) {
@@ -56,7 +57,7 @@ export async function GET(req: Request) {
   const to = new Date(Date.now() + 40 * 3600e3).toISOString();
   const { data: saved } = await supabase
     .from("saved_events")
-    .select("user_id, event_id, events(id,name,start_time,cities:city_id(formatted_name,timezone))")
+    .select("user_id, event_id, events(id,name,start_time,event_images(image_url),cities:city_id(formatted_name,timezone))")
     .in("user_id", ids);
   for (const s of (saved ?? []) as any[]) {
     const e = s.events;
@@ -85,7 +86,7 @@ export async function GET(req: Request) {
       if (evs.length === 0) { report.skipped++; continue; } // never send an empty update
       const lang = normalizeLanguage(p?.language);
       await deliver(m, "digest", week, et(lang, "dig_sub", { city }),
-        layout({ lang, heading: et(lang, "dig_h", { city }), intro: et(lang, "dig_b"), items: evs.map(item), cta: { url: `${SITE}/`, label: et(lang, "cta") }, email: m.email, marketing: true }));
+        layout({ lang, heading: et(lang, "dig_h", { city }), intro: et(lang, "dig_b"), items: evs.map(item), cta: { url: `${SITE}/?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email: m.email, marketing: true }));
     }
   }
   return NextResponse.json(report);
