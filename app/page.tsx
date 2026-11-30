@@ -184,7 +184,7 @@ export default async function HomePage() {
 
       {/* Festivals */}
       {festivals.length > 0 && (
-        <HorizontalScroller title="Festivals worth the trip" seeAllHref="/festivals">
+        <HorizontalScroller title={translate(lang, "home_fest")} seeAllHref="/festivals" seeAllLabel={translate(lang, "see_all")}>
           {festivals.map((event: any) => (
             <FeaturedEventCard key={event.id} event={event} />
           ))}
@@ -219,7 +219,7 @@ export default async function HomePage() {
       {styles && styles.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white mb-5">
-            Browse by style
+            {translate(lang, "home_styles")}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {styles.map((s, i) => (
@@ -230,7 +230,7 @@ export default async function HomePage() {
               >
                 <div className="rounded-2xl bg-[#0A0A12]/85 px-4 py-6 group-hover:bg-[#0A0A12]/60 transition">
                   <p className="font-bold text-white">{s.name}</p>
-                  <p className="text-xs text-zinc-500 mt-1">Events & classes →</p>
+                  <p className="text-xs text-zinc-500 mt-1">{translate(lang, "home_ev_cl")} →</p>
                 </div>
               </Link>
             ))}
@@ -242,23 +242,23 @@ export default async function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-fuchsia-600/20 via-[#14141F] to-amber-500/10 p-8 sm:p-12 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Run a studio, teach, or organize events?
+            {translate(lang, "home_org_t")}
           </h2>
           <p className="mt-3 text-zinc-400 max-w-lg mx-auto">
-            List your classes and events on OnlyDanse and reach dancers in your city.
+            {translate(lang, "home_org_s")}
           </p>
           <Link
             href="/auth"
             className="mt-6 inline-block rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-8 py-3 text-sm font-bold text-white hover:opacity-90 transition"
           >
-            List your event
+            {translate(lang, "home_org_b")}
           </Link>
         </div>
       </section>
 
       {/* Studios */}
       {studios && studios.length > 0 && (
-        <HorizontalScroller title="Studios to check out" seeAllHref="/studios">
+        <HorizontalScroller title={translate(lang, "home_studios")} seeAllHref="/studios" seeAllLabel={translate(lang, "see_all")}>
           {studios.map((studio: any) => (
             <div
               key={studio.user_id}
