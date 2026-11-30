@@ -9,6 +9,7 @@ import { PAGE_DICTS_AUTH } from "./pages-auth";
 import { PAGE_DICTS_MISC } from "./pages-misc";
 import { PAGE_DICTS_DASH } from "./pages-dash";
 import { PAGE_DICTS_ORG } from "./pages-organizer";
+import { PAGE_DICTS_CLAIM } from "./pages-claim";
 import { PAGE_DICTS_LEGAL_TERMS } from "./pages-legal-terms";
 import { PAGE_DICTS_LEGAL_PRIV } from "./pages-legal-priv";
 
@@ -479,6 +480,9 @@ for (const [l, d] of Object.entries(PAGE_DICTS_MISC)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
 for (const [l, d] of Object.entries(PAGE_DICTS_DASH)) {
+  PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
+}
+for (const [l, d] of Object.entries(PAGE_DICTS_CLAIM)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
 for (const [l, d] of Object.entries(PAGE_DICTS_ORG)) {

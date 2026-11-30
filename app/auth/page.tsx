@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
 import { useLang } from "@/app/components/LangProvider";
@@ -16,13 +16,26 @@ export default function AuthPage() {
   const [error, setError] = useState("");
   const [updatesOptIn, setUpdatesOptIn] = useState(false);
 
-  async function signInWithProvider(provider: "google" | "facebook" | "apple") {
-    await supabase.auth.signInWithOAuth({
+  // Show a social button only once that provider is switched on in Supabase,
+  // so nobody lands on an error page.
+  const [providers, setProviders] = useState<{ google: boolean; facebook: boolean }>({ google: false, facebook: false });
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string },
+    })
+      .then((r) => r.json())
+      .then((j) => setProviders({ google: !!j?.external?.google, facebook: !!j?.external?.facebook }))
+      .catch(() => {});
+  }, []);
+
+  async function signInWithProvider(provider: "google" | "facebook") {
+    const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
       },
     });
+    if (error) setError(error.message);
   }
 
   async function handleEmailAuth(e: React.FormEvent) {
@@ -69,27 +82,21 @@ export default function AuthPage() {
         {mode === "login" ? t("au_welcome") : t("au_create")}
       </h1>
 
+      {(providers.google || providers.facebook) && (<>
       <div className="mb-8 space-y-3">
-        <button
+        {providers.google && <button
           onClick={() => signInWithProvider("google")}
           className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
         >
           {t("au_google")}
-        </button>
+        </button>}
 
-        <button
+        {providers.facebook && <button
           onClick={() => signInWithProvider("facebook")}
           className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
         >
           {t("au_facebook")}
-        </button>
-
-        <button
-          onClick={() => signInWithProvider("apple")}
-          className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm font-medium text-zinc-200 transition hover:border-fuchsia-400/50 hover:text-white"
-        >
-          {t("au_apple")}
-        </button>
+        </button>}
       </div>
 
       <div className="my-6 flex items-center gap-3 text-xs text-zinc-600">
@@ -97,6 +104,7 @@ export default function AuthPage() {
         {t("au_or")}
         <span className="h-px flex-1 bg-white/10" />
       </div>
+      </>)}
 
       <form onSubmit={handleEmailAuth} className="space-y-4">
         <input

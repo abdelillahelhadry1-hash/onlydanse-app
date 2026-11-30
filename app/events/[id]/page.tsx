@@ -8,6 +8,7 @@ import { sourceCredit } from "@/lib/sourceCredit";
 import { SITE_URL } from "@/lib/site";
 import EventPrice from "@/app/components/EventPrice";
 import ReportButton from "@/app/components/ReportButton";
+import ClaimButton from "@/app/components/ClaimButton";
 import SaveEventButton from "@/app/components/SaveEventButton";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
@@ -238,7 +239,8 @@ export default async function EventDetailPage({
           />
         )}
 
-        <div className="pt-2 border-t border-white/5">
+        <div className="pt-2 border-t border-white/5 space-y-3">
+          {!(event as any).created_by && <ClaimButton eventId={event.id} />}
           <ReportButton eventId={event.id} />
         </div>
       </div>
