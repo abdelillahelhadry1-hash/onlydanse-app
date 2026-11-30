@@ -72,6 +72,30 @@ export default function Header() {
     router.refresh();
   }
 
+  const ALL_ROLES = ["dancer", "instructor", "studio", "organizer"];
+  const missingRoles = ALL_ROLES.filter((r) => !roles.some((x) => x.role === r));
+
+  // Add a new profile (instructor, studio, organizer or dancer) to this
+  // account, then make it the active role and open its dashboard.
+  async function addRole(role: string) {
+    const supabase = supabaseBrowserClient();
+    const { data: u } = await supabase.auth.getUser();
+    const uid = u.user?.id;
+    if (!uid) return;
+    const { data: prof } = await supabase.from("profiles").select("name").eq("user_id", uid).maybeSingle();
+    const name = (prof as any)?.name || "My profile";
+    const { error } = await supabase.from("user_roles").insert({ user_id: uid, role });
+    if (error && !/duplicate/i.test(error.message)) return;
+    if (role === "instructor") await supabase.from("instructors").insert({ user_id: uid });
+    if (role === "studio") await supabase.from("studios").insert({ user_id: uid, studio_name: name });
+    if (role === "organizer") {
+      const slug = (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "organizer") + "-" + uid.slice(0, 6);
+      await supabase.from("organizers").insert({ user_id: uid, name, slug, organization_name: name });
+    }
+    await fetch("/api/switch-role", { method: "POST", body: JSON.stringify({ role }), credentials: "include" });
+    window.location.href = "/dashboard";
+  }
+
   async function switchRole(role: string) {
     await fetch("/api/switch-role", {
       method: "POST",
@@ -114,7 +138,7 @@ export default function Header() {
               </button>
 
               {open && (
-                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-white/10 bg-[#14141F] shadow-xl shadow-black/50 z-50 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-white/10 bg-[#14141F] shadow-xl shadow-black/50 z-50 overflow-hidden">
                   {roles.map((r: UserRole) => (
                     <button
                       key={r.role}
@@ -123,6 +147,16 @@ export default function Header() {
                     >
                       {r.role === primaryRole ? "✓ " : ""}
                       {t("db_role_" + r.role)}
+                    </button>
+                  ))}
+                  {missingRoles.length > 0 && <div className="border-t border-white/10" />}
+                  {missingRoles.map((r) => (
+                    <button
+                      key={r}
+                      onClick={() => addRole(r)}
+                      className="block w-full text-left px-4 py-2.5 text-sm text-fuchsia-300 hover:bg-white/10"
+                    >
+                      + {t("hdr_add_role", { role: t("db_role_" + r) })}
                     </button>
                   ))}
                 </div>
