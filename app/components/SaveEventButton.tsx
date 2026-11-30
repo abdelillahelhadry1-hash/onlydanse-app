@@ -42,6 +42,7 @@ export default function SaveEventButton({ eventId }: { eventId: string }) {
       supabase
         .from("saved_events")
         .select("event_id")
+        .eq("user_id", uid)
         .eq("event_id", eventId)
         .maybeSingle()
         .then(({ data: row }) => setSaved(!!row));
@@ -68,7 +69,7 @@ export default function SaveEventButton({ eventId }: { eventId: string }) {
       const { error } = await supabase.from("saved_events").delete().eq("event_id", eventId);
       if (!error) setSaved(false);
     } else {
-      const { error } = await supabase.from("saved_events").insert({ event_id: eventId });
+      const { error } = await supabase.from("saved_events").insert({ event_id: eventId, user_id: userId });
       if (!error) setSaved(true);
     }
     setBusy(false);
