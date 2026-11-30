@@ -34,7 +34,7 @@ export default function SavedEvents() {
   if (events === null) return null; // loading quietly
 
   return (
-    <section>
+    <section id="saved" className="scroll-mt-24">
       <div className="mb-4 flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-bold text-white">{t("db_saved_events")}</h2>
         {events.length > 0 && <p className="text-xs text-zinc-500">{t("db_n_saved", { n: String(events.length) })}</p>}
