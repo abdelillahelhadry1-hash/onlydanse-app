@@ -22,6 +22,7 @@ type Role = { role: string; is_primary: boolean };
 type Props = {
   user: { email: string | null };
   profile: {
+    marketing_opt_in?: boolean;
     name: string | null;
     city: string | null;
     currency: string | null;
@@ -76,6 +77,7 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
   const [languageInput, setLanguageInput] = useState(
     normalizeLanguage(profile.language)
   );
+  const [optIn, setOptIn] = useState(!!profile.marketing_opt_in);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedProfile, setSavedProfile] = useState(false);
   const [shownName, setShownName] = useState(profile.name ?? "");
@@ -92,11 +94,20 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
         city: cityInput.trim() || null,
         country: countryInput.trim() || null,
         language: normalizeLanguage(languageInput),
+        marketing_opt_in: optIn,
+        ...(optIn !== !!profile.marketing_opt_in
+          ? optIn
+            ? { marketing_consent_at: new Date().toISOString(), marketing_consent_source: "profile_settings" }
+            : { marketing_consent_source: "profile_settings_withdrawn" }
+          : {}),
       };
       const { error } = await supabase
         .from("profiles")
         .update(next)
         .eq("user_id", data.user.id);
+      if (!error && optIn && !profile.marketing_opt_in) {
+        await fetch("/api/marketing/resubscribe", { method: "POST" });
+      }
       if (!error) {
         setShownName(next.name ?? "");
         setShownCity(next.city ?? "");
@@ -224,6 +235,15 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="flex items-start gap-3 text-xs text-zinc-400 sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={optIn}
+                onChange={(e) => setOptIn(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-white/20 bg-white/5 accent-fuchsia-500"
+              />
+              <span>{t("au_updates")}</span>
             </label>
             <div className="flex items-center gap-3 sm:col-span-2">
               <button

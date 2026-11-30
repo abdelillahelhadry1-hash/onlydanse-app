@@ -77,7 +77,7 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("name, city, currency, country, language")
+    .select("name, city, currency, country, language, marketing_opt_in")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -103,6 +103,7 @@ export default async function DashboardPage() {
         currency: profile?.currency ?? null,
         country: profile?.country ?? null,
         language: profile?.language ?? null,
+        marketing_opt_in: !!profile?.marketing_opt_in,
       }}
       roles={roles}
       upcoming={upcoming}

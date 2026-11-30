@@ -30,7 +30,7 @@ export default function ClaimsAdmin() {
   async function review(id: string, approve: boolean) {
     setBusy(id);
     const note = approve ? null : window.prompt("Reason (optional)") || null;
-    await supabase.rpc("review_claim", { p_id: id, p_approve: approve, p_note: note });
+    await fetch("/api/admin/review-claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, approve, note }) });
     setBusy("");
     load();
   }
