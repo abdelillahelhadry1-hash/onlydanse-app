@@ -1,6 +1,7 @@
 // Email copy in the 8 UI languages (reminders, weekly digest, claim decisions).
 export const EMAIL_TEXT: Record<string, Record<string, string>> = {
   "en": {
+    "browse": "Explore more events",
     "rem_sub": "Tomorrow: {name}",
     "rem_h": "Your saved event is tomorrow",
     "rem_b": "A reminder from your saved events.",
@@ -22,6 +23,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "SAMPLE"
   },
   "fr": {
+    "browse": "Explorer les événements",
     "rem_sub": "Demain : {name}",
     "rem_h": "Votre événement enregistré a lieu demain",
     "rem_b": "Un rappel de vos événements enregistrés.",
@@ -43,6 +45,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EXEMPLE"
   },
   "pt": {
+    "browse": "Explorar mais eventos",
     "rem_sub": "Amanhã: {name}",
     "rem_h": "O seu evento guardado é amanhã",
     "rem_b": "Um lembrete dos seus eventos guardados.",
@@ -64,6 +67,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EXEMPLO"
   },
   "es": {
+    "browse": "Explorar más eventos",
     "rem_sub": "Mañana: {name}",
     "rem_h": "Tu evento guardado es mañana",
     "rem_b": "Un recordatorio de tus eventos guardados.",
@@ -85,6 +89,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EJEMPLO"
   },
   "zh": {
+    "browse": "发现更多活动",
     "rem_sub": "明天：{name}",
     "rem_h": "你收藏的活动就在明天",
     "rem_b": "来自你收藏活动的提醒。",
@@ -106,6 +111,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "示例"
   },
   "ja": {
+    "browse": "他のイベントを探す",
     "rem_sub": "明日：{name}",
     "rem_h": "保存したイベントは明日です",
     "rem_b": "保存したイベントのリマインダーです。",
@@ -127,6 +133,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "サンプル"
   },
   "ko": {
+    "browse": "더 많은 이벤트 보기",
     "rem_sub": "내일: {name}",
     "rem_h": "저장한 이벤트가 내일입니다",
     "rem_b": "저장한 이벤트 알림입니다.",
@@ -148,6 +155,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "샘플"
   },
   "de": {
+    "browse": "Weitere Events entdecken",
     "rem_sub": "Morgen: {name}",
     "rem_h": "Dein gespeichertes Event ist morgen",
     "rem_b": "Eine Erinnerung an deine gespeicherten Events.",

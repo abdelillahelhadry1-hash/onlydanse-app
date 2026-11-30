@@ -9,13 +9,17 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const kind = u.searchParams.get("kind") ?? "reminder";
   const lang = u.searchParams.get("lang") ?? "en";
-  const evs = await getEvents({ limit: 6 });
-  const items = evs.map((e: any) => ({ id: e.id, name: e.name, start_time: e.start_time, city: e.cities?.formatted_name ?? null, tz: e.cities?.timezone ?? null }));
+  const city = u.searchParams.get("city") ?? "Johannesburg";
+  const from = new Date();
+  from.setUTCDate(from.getUTCDate() + 1);
+  from.setUTCHours(0, 0, 0, 0);
+  const evs = await getEvents({ city, limit: 6, ...(kind === "reminder" ? { from: from.toISOString(), to: new Date(from.getTime() + 86400e3).toISOString() } : { to: new Date(Date.now() + 7 * 86400e3).toISOString() }) });
+  const items = evs.map((e: any) => ({ id: e.id, name: e.name, start_time: e.start_time, city: e.cities?.formatted_name ?? null, tz: e.cities?.timezone ?? null, image: e.event_images?.[0]?.image_url ?? null }));
   const first = items[0];
   const email = "you@example.com";
   let html = "";
   if (kind === "digest") {
-    html = layout({ lang, heading: et(lang, "dig_h", { city: first?.city ?? "Lisbon" }), intro: et(lang, "dig_b"), items, cta: { url: SITE, label: et(lang, "cta") }, email, marketing: true, sample: true });
+    html = layout({ lang, heading: et(lang, "dig_h", { city: first?.city ?? city }), intro: et(lang, "dig_b"), items, cta: { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email, marketing: true, sample: true });
   } else if (kind === "claim_ok" || kind === "claim_no") {
     const name = first?.name ?? "Event";
     const ok = kind === "claim_ok";
