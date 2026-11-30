@@ -1,3 +1,4 @@
+import { isEmailDanceEvent } from "@/lib/emailEvents";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getEvents } from "@/lib/events";
@@ -57,11 +58,11 @@ export async function GET(req: Request) {
   const to = new Date(Date.now() + 40 * 3600e3).toISOString();
   const { data: saved } = await supabase
     .from("saved_events")
-    .select("user_id, event_id, events(id,name,start_time,event_images(image_url),cities:city_id(formatted_name,timezone))")
+    .select("user_id, event_id, events(id,name,description,start_time,event_images(image_url),cities:city_id(formatted_name,timezone))")
     .in("user_id", ids);
   for (const s of (saved ?? []) as any[]) {
     const e = s.events;
-    if (!e || e.start_time < from || e.start_time > to) continue;
+    if (!e || !isEmailDanceEvent(e) || e.start_time < from || e.start_time > to) continue;
     const m = members.find((x) => x.user_id === s.user_id)!;
     const lang = normalizeLanguage(prof.get(m.user_id)?.language);
     await deliver(m, "reminder", e.id, et(lang, "rem_sub", { name: e.name }),
@@ -80,7 +81,7 @@ export async function GET(req: Request) {
       if (!cityCache.has(city)) {
         const evs = await getEvents({ city, limit: 40 });
         const weekEnd = Date.now() + 7 * 86400e3;
-        cityCache.set(city, evs.filter((e: any) => new Date(e.start_time).getTime() <= weekEnd).slice(0, 6));
+        cityCache.set(city, evs.filter((e: any) => isEmailDanceEvent(e) && new Date(e.start_time).getTime() <= weekEnd).slice(0, 6));
       }
       const evs = cityCache.get(city)!;
       if (evs.length === 0) { report.skipped++; continue; } // never send an empty update

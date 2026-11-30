@@ -1,3 +1,4 @@
+import { isEmailDanceEvent } from "@/lib/emailEvents";
 import { getEvents } from "@/lib/events";
 import { et, layout, SITE } from "@/lib/email";
 
@@ -13,8 +14,8 @@ export async function GET(req: Request) {
   const from = new Date();
   from.setUTCDate(from.getUTCDate() + 1);
   from.setUTCHours(0, 0, 0, 0);
-  const evs = await getEvents({ city, limit: 6, ...(kind === "reminder" ? { from: from.toISOString(), to: new Date(from.getTime() + 86400e3).toISOString() } : { to: new Date(Date.now() + 7 * 86400e3).toISOString() }) });
-  const items = evs.map((e: any) => ({ id: e.id, name: e.name, start_time: e.start_time, city: e.cities?.formatted_name ?? null, tz: e.cities?.timezone ?? null, image: e.event_images?.[0]?.image_url ?? null }));
+  const evs = await getEvents({ city, limit: 40, ...(kind === "reminder" ? { from: from.toISOString(), to: new Date(from.getTime() + 86400e3).toISOString() } : { to: new Date(Date.now() + 7 * 86400e3).toISOString() }) });
+  const items = evs.filter((e: any) => isEmailDanceEvent(e)).slice(0, 6).map((e: any) => ({ id: e.id, name: e.name, start_time: e.start_time, city: e.cities?.formatted_name ?? null, tz: e.cities?.timezone ?? null, image: e.event_images?.[0]?.image_url ?? null }));
   const first = items[0];
   const email = "you@example.com";
   let html = "";
