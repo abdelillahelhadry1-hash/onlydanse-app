@@ -9,6 +9,7 @@ import Header from "@/app/components/Header";
 import SearchBar from "@/app/components/SearchBar";
 import CategoryNav from "@/app/components/CategoryNav";
 import Footer from "@/app/components/Footer";
+import PwaInstall from "@/app/components/PwaInstall";
 import LangProvider from "@/app/components/LangProvider";
 import type { Lang } from "@/lib/i18n";
 
@@ -69,6 +70,7 @@ export default function LayoutClient({
       <main className="min-h-[60vh]">{children}</main>
 
       <Footer />
+      <PwaInstall />
     </LangProvider>
   );
 }
