@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
+import CityContext from "@/app/components/CityContext";
 import Header from "@/app/components/Header";
 import SearchBar from "@/app/components/SearchBar";
 import CategoryNav from "@/app/components/CategoryNav";
@@ -55,6 +56,7 @@ export default function LayoutClient({
 
   return (
     <LangProvider initialLang={initialLang}>
+      <Suspense fallback={null}><CityContext /></Suspense>
       <Header />
 
       {!isHome && !isAuth && <SearchBar />}
