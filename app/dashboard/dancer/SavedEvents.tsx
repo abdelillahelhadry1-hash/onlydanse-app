@@ -9,13 +9,14 @@ import { useLang } from "@/app/components/LangProvider";
 // because saved_events is private to the user (RLS).
 export default function SavedEvents() {
   const { t } = useLang();
-  const [events, setEvents] = useState<any[] | null>(null);
+  const [all, setAll] = useState<any[] | null>(null);
+  const [showPast, setShowPast] = useState(false);
 
   useEffect(() => {
     const supabase = supabaseBrowserClient();
     supabase.auth.getUser().then(async ({ data }) => {
       if (!data.user) {
-        setEvents([]);
+        setAll([]);
         return;
       }
       const { data: rows } = await supabase
@@ -24,14 +25,14 @@ export default function SavedEvents() {
           "event_id, created_at, events(*, cities:city_id(*), event_types:event_type_id(*), event_styles(style_id, styles(*)), event_images(*))"
         )
         .order("created_at", { ascending: false });
-      const list = (rows ?? [])
-        .map((r: any) => r.events)
-        .filter((e: any) => e?.id && new Date(e.start_time) >= new Date());
-      setEvents(list);
+      setAll((rows ?? []).map((r: any) => r.events).filter((e: any) => e?.id));
     });
   }, []);
 
-  if (events === null) return null; // loading quietly
+  if (all === null) return null; // loading quietly
+  const now = new Date();
+  const pastCount = all.filter((e) => new Date(e.start_time) < now).length;
+  const events = all.filter((e) => showPast || new Date(e.start_time) >= now);
 
   return (
     <section id="saved" className="scroll-mt-24">
@@ -39,6 +40,11 @@ export default function SavedEvents() {
         <h2 className="text-lg font-bold text-white">{t("db_saved_events")}</h2>
         {events.length > 0 && <p className="text-xs text-zinc-500">{t("db_n_saved", { n: String(events.length) })}</p>}
       </div>
+      {pastCount > 0 && (
+        <button type="button" onClick={() => setShowPast(!showPast)} className="mb-4 text-xs font-medium text-fuchsia-400 hover:text-fuchsia-300">
+          {showPast ? t("db_hide_past") : `${t("db_show_past")} (${pastCount})`}
+        </button>
+      )}
       {events.length > 0 ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((e) => (

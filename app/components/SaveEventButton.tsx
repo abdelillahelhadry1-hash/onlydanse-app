@@ -67,10 +67,10 @@ export default function SaveEventButton({ eventId }: { eventId: string }) {
     const supabase = supabaseBrowserClient();
     if (saved) {
       const { error } = await supabase.from("saved_events").delete().eq("event_id", eventId);
-      if (!error) setSaved(false);
+      if (!error) { setSaved(false); window.dispatchEvent(new Event("od-saved-changed")); }
     } else {
       const { error } = await supabase.from("saved_events").insert({ event_id: eventId, user_id: userId });
-      if (!error) setSaved(true);
+      if (!error) { setSaved(true); window.dispatchEvent(new Event("od-saved-changed")); }
     }
     setBusy(false);
   };
