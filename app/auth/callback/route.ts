@@ -39,16 +39,27 @@ export async function GET(request: Request) {
     }
   );
 
-  const { data, error } = await supabase.auth.exchangeCodeForSession(request.url);
-  console.log(
-    "[auth/callback] exchange",
-    JSON.stringify({
-      ok: !error && !!data?.session,
-      err: error?.message ?? null,
-      status: (error as any)?.status ?? null,
-      hasCode: new URL(request.url).searchParams.has("code"),
-    })
-  );
+  // supabase-js 2.x expects the bare auth code (and, for its flow-state
+  // storage, the sb_flow_id the client appends to the redirect), not the
+  // full callback URL.
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code");
+  const flowId = url.searchParams.get("sb_flow_id");
+  if (code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(
+      code,
+      flowId ? { flowId } : undefined
+    );
+    console.log(
+      "[auth/callback] exchange",
+      JSON.stringify({
+        ok: !error && !!data?.session,
+        err: error?.message ?? null,
+        status: (error as any)?.status ?? null,
+        hasFlowId: !!flowId,
+      })
+    );
+  }
 
   return NextResponse.redirect(new URL("/dashboard", request.url));
 }
