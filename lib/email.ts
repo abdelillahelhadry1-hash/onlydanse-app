@@ -1,3 +1,4 @@
+import { supabaseAdmin } from "./supabaseAdmin";
 import { EMAIL_TEXT } from "./emailText";
 import { formatEventDate } from "./events";
 
@@ -99,6 +100,12 @@ export async function emailsEnabled(supabase: any): Promise<boolean> {
 }
 
 export async function sendEmail(opts: { to: string; subject: string; html: string; marketing: boolean }) {
+  // Fail closed during owner review, including transactional claim messages.
+  // Only an explicit later release of this setting allows other recipients.
+  const { data: review } = await supabaseAdmin().from("app_settings").select("value").eq("key", "emails_owner_only").maybeSingle();
+  if (review?.value !== "false" && opts.to.trim().toLowerCase() !== "abdelillahelhadry1@gmail.com") {
+    return { ok: false, error: "owner review: recipient blocked" };
+  }
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, error: "no RESEND_API_KEY" };
   const headers: Record<string, string> = {};

@@ -35,7 +35,9 @@ export async function GET(req: Request) {
   let budget = MAX_PER_RUN;
 
   const { data: list } = await supabase.from("mailing_dancers").select("user_id,email");
-  const members = (list ?? []) as { user_id: string; email: string }[];
+  const { data: review } = await supabase.from("app_settings").select("value").eq("key", "emails_owner_only").maybeSingle();
+  const members = ((list ?? []) as { user_id: string; email: string }[])
+    .filter((m) => review?.value === "false" || m.email.toLowerCase() === "abdelillahelhadry1@gmail.com");
   if (members.length === 0) return NextResponse.json(report);
   const ids = members.map((m) => m.user_id);
   const { data: profs } = await supabase.from("profiles").select("user_id,language,city,city_id,last_search_city,detected_city,home_city:city_id(formatted_name,city_name)").in("user_id", ids);
