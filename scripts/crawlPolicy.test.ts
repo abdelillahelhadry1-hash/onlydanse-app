@@ -1,0 +1,13 @@
+import { demandTier, dueForRefresh } from "../lib/crawlPolicy";
+import assert from "node:assert/strict";
+const now = Date.parse("2026-12-01T12:00:00Z");
+const ago = (h: number) => new Date(now - h * 3600000).toISOString();
+assert.equal(demandTier(8).name, "hot");
+assert.equal(demandTier(2).name, "warm");
+assert.equal(demandTier(1).name, "cold");
+assert.equal(dueForRefresh(null, 0, 10, now), true);
+assert.equal(dueForRefresh(ago(5), 9, 10, now), false);
+assert.equal(dueForRefresh(ago(7), 9, 10, now), true);
+assert.equal(dueForRefresh(ago(7), 0, 1, now), true);
+assert.equal(dueForRefresh(ago(7), 0, 10, now), false);
+console.log("crawlPolicy ok");

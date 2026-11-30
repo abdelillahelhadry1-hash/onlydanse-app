@@ -4,17 +4,26 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "./LangProvider";
 
-function Spinner({ className }: { className?: string }) {
+function DanceWait({ className }: { className?: string }) {
+  // Two dancers swaying; animation is off for reduced-motion users.
   return (
-    <svg className={`animate-spin ${className ?? ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-      <path d="M21 12a9 9 0 1 1-6.2-8.56" />
-    </svg>
+    <span aria-hidden="true" className={`od-dance inline-flex items-end gap-1 ${className ?? ""}`}>
+      <span className="od-d1">💃</span>
+      <span className="od-d2">🕺</span>
+      <style>{`
+        .od-d1,.od-d2{display:inline-block;font-size:1.4rem;transform-origin:50% 90%;animation:od-sway 1.2s ease-in-out infinite}
+        .od-d2{animation-delay:.6s}
+        @keyframes od-sway{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(10deg) translateY(-4px)}}
+        @media (prefers-reduced-motion:reduce){.od-d1,.od-d2{animation:none}}
+      `}</style>
+    </span>
   );
 }
 
 type State =
   | "idle"
   | "searching"
+  | "queued"
   | "none"
   | "unavailable"
   | "quiet";
@@ -27,7 +36,6 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
   const router = useRouter();
   const { t } = useLang();
   const [state, setState] = useState<State>("idle");
-  const [added, setAdded] = useState(0);
 
   useEffect(() => {
     const name = city.trim();
@@ -48,13 +56,10 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
       .then((r) => r.json())
       .then((data) => {
         switch (data?.status) {
-          case "added":
-            setAdded(data.inserted ?? 0);
-            router.refresh();
-            setState("quiet");
+          case "queued":
+          case "running":
+            setState("queued");
             break;
-          case "none_found":
-          case "no_source":
           case "unknown_city":
             setState("none");
             break;
@@ -69,10 +74,32 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
       .catch(() => setState("quiet"));
   }, [city, count, state, router]);
 
+  // Durable queued state: the worker runs on a schedule, so refresh the page
+  // data a few times instead of holding a request open.
+  useEffect(() => {
+    if (state !== "queued") return;
+    let n = 0;
+    const id = window.setInterval(() => {
+      n += 1;
+      router.refresh();
+      if (n >= 8) window.clearInterval(id);
+    }, 45000);
+    return () => window.clearInterval(id);
+  }, [state, router]);
+
+  if (state === "queued") {
+    return (
+      <div role="status" aria-live="polite" className="mt-4 flex items-center gap-3 rounded-2xl border border-[#C62744]/30 bg-[#C62744]/10 px-5 py-4 text-sm text-zinc-200">
+        <DanceWait />
+        {t("ct_queued", { city })}
+      </div>
+    );
+  }
+
   if (state === "searching") {
     return (
       <div role="status" aria-live="polite" className="mt-4 flex items-center gap-3 rounded-2xl border border-[#C62744]/30 bg-[#C62744]/10 px-5 py-4 text-sm text-zinc-200">
-        <Spinner className="w-5 h-5 text-[#C62744]" />
+        <DanceWait />
         {t("ct_searching", { city })}
       </div>
     );
