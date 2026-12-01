@@ -238,6 +238,13 @@ export async function discoverSourcesForCity(
   // validation work and always write the attempt marker before time runs out.
   const deadline = Date.now() + 35000;
 
+  const { data: cityRow } = await supabase
+    .from("cities")
+    .select("aliases")
+    .eq("id", city.id)
+    .maybeSingle();
+  const cityRef = { ...city, aliases: (cityRow?.aliases as string[] | null) ?? [] };
+
   const markerUrl = `${ATTEMPT_MARKER_PREFIX}${city.id}`;
   const { data: marker } = await supabase
     .from("event_sources")
@@ -278,7 +285,7 @@ export async function discoverSourcesForCity(
     const robots = await fetchText(`https://${host}/robots.txt`);
     let winner: string | null = null;
     for (const page of pages) {
-      winner = await validatePage(page, robots, city);
+      winner = await validatePage(page, robots, cityRef);
       if (winner) break;
     }
     if (!winner) continue;
