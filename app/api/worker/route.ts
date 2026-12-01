@@ -1,3 +1,4 @@
+import { publishVenueNights } from "@/lib/venueNights";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadTaxonomy, ingestSource } from "@/lib/ingest/pipeline";
@@ -75,5 +76,13 @@ export async function POST(req: Request) {
   } catch {
     // chaining is best effort; the hourly schedule is the fallback
   }
-  return NextResponse.json({ ran: report.length, report, ms: Date.now() - t0 });
+  // Backstop for studio weekly classes (they are also published the moment an
+  // owner saves). Best effort: a failure here must not fail the crawl run.
+  let nights: any = null;
+  try {
+    nights = await publishVenueNights(admin, null);
+  } catch {
+    // next hourly run retries
+  }
+  return NextResponse.json({ ran: report.length, report, nights, ms: Date.now() - t0 });
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { publishVenueNights } from "@/lib/venueNights";
 import { parseWeeklyRules, expandNights, robotsAllows, localToUtc } from "@/lib/venueSchedule";
 
 // Re-reads each venue's own public page for its weekly pattern. Honours
@@ -67,47 +68,6 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const dry = new URL(req.url).searchParams.get("dry") === "1";
-  const admin = supabaseAdmin();
-  const nowIso = new Date().toISOString();
-  const { data: rules } = await admin.from("venue_schedules").select("*, venues(city_id, name)").eq("active", true).gt("valid_until", nowIso);
-  const { data: social } = await admin.from("event_types").select("id").eq("slug", "social").maybeSingle();
-  const { data: styleRows } = await admin.from("styles").select("id, slug");
-  const styleId = new Map((styleRows ?? []).map((x: any) => [x.slug, x.id]));
-  const created: string[] = [];
-  let skipped = 0;
-  for (const r of rules ?? []) {
-    const nights = expandNights([{ weekday: r.weekday, start: String(r.start_local).slice(0, 5), end: r.end_local ? String(r.end_local).slice(0, 5) : null, statement: r.statement }], r.timezone, new Date(), 6);
-    for (const n of nights) {
-      const start = localToUtc(n.date, n.start_local, r.timezone);
-      const crossesMidnight = n.end_local && n.end_local < n.start_local;
-      const endDate = crossesMidnight ? new Date(new Date(n.date + "T12:00:00Z").getTime() + 86400000).toISOString().slice(0, 10) : n.date;
-      const end = n.end_local ? localToUtc(endDate, n.end_local, r.timezone) : null;
-      const lo = new Date(new Date(start).getTime() - 8 * 3600000).toISOString();
-      const hi = new Date(new Date(start).getTime() + 8 * 3600000).toISOString();
-      const { data: near } = await admin.from("events").select("id, source").eq("venue_id", r.venue_id).gte("start_time", lo).lte("start_time", hi).neq("source", "venue_schedule");
-      if ((near ?? []).length > 0) { skipped += 1; continue; }
-      const url = `${r.source_url}#night-${n.date}-${n.start_local.replace(":", "")}`;
-      if (dry) { created.push(`${n.date} ${n.start_local} ${r.title}`); continue; }
-      const { data: ev } = await admin.from("events").upsert({
-        name: `${r.title} at ${r.venues?.name ?? "venue"}`,
-        description: `Recurring night, check the venue before you go. Weekly schedule stated by the venue: "${r.statement}". Source: ${r.source_url}`,
-        start_time: start, end_time: end, timezone: r.timezone, external_url: url, source: "venue_schedule",
-        city_id: r.venues?.city_id, event_type_id: social?.id ?? null, venue_id: r.venue_id,
-      }, { onConflict: "external_url" }).select("id").single();
-      if (ev) {
-        await admin.from("event_styles").delete().eq("event_id", ev.id);
-        const rows = (r.styles ?? []).map((sl: string) => styleId.get(sl)).filter(Boolean).map((id: any) => ({ event_id: ev.id, style_id: id }));
-        if (rows.length) await admin.from("event_styles").insert(rows);
-        created.push(url);
-      }
-    }
-  }
-  if (!dry) {
-    // Remove future generated nights whose rule is no longer valid.
-    const live = new Set((rules ?? []).map((r: any) => r.source_url));
-    const { data: gen } = await admin.from("events").select("id, external_url").eq("source", "venue_schedule").gte("start_time", nowIso);
-    const stale = (gen ?? []).filter((g: any) => !live.has(String(g.external_url).split("#")[0])).map((g: any) => g.id);
-    if (stale.length) await admin.from("events").delete().in("id", stale);
-  }
-  return NextResponse.json({ dry, created: created.length, skipped_dated_listing: skipped, sample: created.slice(0, 20) });
+  const r = await publishVenueNights(supabaseAdmin(), null, dry);
+  return NextResponse.json({ dry, ...r });
 }

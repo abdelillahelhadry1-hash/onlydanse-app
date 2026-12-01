@@ -24,9 +24,10 @@ function Schedule({ venueId }: { venueId: string }) {
   const [title, setTitle] = useState("");
   const [style, setStyle] = useState("salsa");
   const [err, setErr] = useState(false);
+  const publish = () => fetch("/api/studio/publish-classes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ venueId }) }).catch(() => {});
   const load = () =>
     supabaseBrowserClient().rpc("venue_weekly_schedule", { p_venue: venueId }).then(({ data }) => setRules((data as Rule[]) ?? []));
-  useEffect(() => { load(); }, [venueId]);
+  useEffect(() => { load(); publish(); }, [venueId]);
 
   async function add() {
     setErr(false);
@@ -35,10 +36,12 @@ function Schedule({ venueId }: { venueId: string }) {
     });
     if (error) return setErr(true);
     setTitle("");
+    await publish();
     load();
   }
   async function remove(id: string) {
     await supabaseBrowserClient().rpc("remove_my_class", { p_id: id });
+    await publish();
     load();
   }
   const field = "rounded-lg border border-white/10 bg-black/30 px-2 py-2 text-sm text-white";
