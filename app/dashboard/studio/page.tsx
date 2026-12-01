@@ -8,6 +8,73 @@ import { useLang } from "@/app/components/LangProvider";
 type V = { id: string; name: string; address: string | null; website: string | null; description: string | null };
 type Stats = { followers: number; views_30d: number; upcoming: number };
 
+const STYLES = ["salsa", "bachata", "kizomba", "zouk", "tango", "swing", "hip-hop", "ballroom", "flamenco", "samba", "forro", "contemporary", "ballet", "other"];
+type Rule = { id: string; weekday: number; start_local: string; end_local: string | null; title: string; styles: string[] };
+
+function dayName(lang: string, d: number) {
+  return new Intl.DateTimeFormat(lang, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + d)));
+}
+
+function Schedule({ venueId }: { venueId: string }) {
+  const { t, lang } = useLang();
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [day, setDay] = useState(1);
+  const [from, setFrom] = useState("20:00");
+  const [to, setTo] = useState("21:00");
+  const [title, setTitle] = useState("");
+  const [style, setStyle] = useState("salsa");
+  const [err, setErr] = useState(false);
+  const load = () =>
+    supabaseBrowserClient().rpc("venue_weekly_schedule", { p_venue: venueId }).then(({ data }) => setRules((data as Rule[]) ?? []));
+  useEffect(() => { load(); }, [venueId]);
+
+  async function add() {
+    setErr(false);
+    const { error } = await supabaseBrowserClient().rpc("add_my_class", {
+      p_venue: venueId, p_weekday: day, p_start: from, p_end: to || null, p_title: title, p_style: style,
+    });
+    if (error) return setErr(true);
+    setTitle("");
+    load();
+  }
+  async function remove(id: string) {
+    await supabaseBrowserClient().rpc("remove_my_class", { p_id: id });
+    load();
+  }
+  const field = "rounded-lg border border-white/10 bg-black/30 px-2 py-2 text-sm text-white";
+  return (
+    <div className="mt-6 border-t border-white/10 pt-5">
+      <h4 className="text-sm font-semibold text-white">{t("sd_sched")}</h4>
+      {rules.length === 0 && <p className="mt-2 text-xs text-zinc-500">{t("sd_sched_none")}</p>}
+      <ul className="mt-2 space-y-1">
+        {rules.map((r) => (
+          <li key={r.id} className="flex items-center justify-between rounded-lg bg-black/30 px-3 py-2 text-sm text-zinc-200">
+            <span>
+              {dayName(lang, r.weekday)} {r.start_local.slice(0, 5)}{r.end_local ? `–${r.end_local.slice(0, 5)}` : ""} · {r.title}
+            </span>
+            <button onClick={() => remove(r.id)} className="text-xs text-rose-400 hover:text-rose-300">{t("sd_remove")}</button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <select value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label={t("sd_day")} className={field}>
+          {[1, 2, 3, 4, 5, 6, 0].map((d) => <option key={d} value={d}>{dayName(lang, d)}</option>)}
+        </select>
+        <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t("sd_from")} className={field} />
+        <input type="time" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t("sd_to")} className={field} />
+        <select value={style} onChange={(e) => setStyle(e.target.value)} aria-label={t("sd_style")} className={field}>
+          {STYLES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("sd_class_title")} maxLength={80} className={`${field} mt-2 w-full`} />
+      <button onClick={add} disabled={title.trim().length < 2} className="mt-2 rounded-full border border-white/20 px-4 py-1.5 text-sm text-white hover:bg-white/10 disabled:opacity-40">
+        {t("sd_add")}
+      </button>
+      {err && <span className="ml-3 text-xs text-rose-400">{t("lc_err")}</span>}
+    </div>
+  );
+}
+
 function StudioCard({ v }: { v: V }) {
   const { t } = useLang();
   const [desc, setDesc] = useState(v.description ?? "");
@@ -61,6 +128,7 @@ function StudioCard({ v }: { v: V }) {
       </button>
       {state === "saved" && <span className="ml-3 text-sm text-emerald-400">{t("db_saved")}</span>}
       {state === "error" && <span className="ml-3 text-sm text-rose-400">{t("lc_err")}</span>}
+      <Schedule venueId={v.id} />
     </div>
   );
 }

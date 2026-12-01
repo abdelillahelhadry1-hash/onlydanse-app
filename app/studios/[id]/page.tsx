@@ -9,6 +9,7 @@ import EventCard from "@/app/components/EventCard";
 import FollowButton from "@/app/components/FollowButton";
 import ViewPing from "@/app/components/ViewPing";
 import ListingClaim from "@/app/components/ListingClaim";
+import { supabaseRead } from "@/lib/supabaseRead";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 
@@ -47,6 +48,9 @@ export default async function VenueDetailPage({
   }
 
   const events = await getEventsForVenue(venue.id);
+  const { data: weekly } = await supabaseRead().rpc("venue_weekly_schedule", { p_venue: venue.id });
+  const lang = getLang();
+  const dayName = (d: number) => new Intl.DateTimeFormat(lang, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + d)));
   const city = venue.cities?.formatted_name ?? null;
 
   const jsonLd: Record<string, any> = {
@@ -92,6 +96,20 @@ export default async function VenueDetailPage({
         <a href={venue.website} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300">
           {venue.website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")} ↗
         </a>
+      )}
+
+      {Array.isArray(weekly) && weekly.length > 0 && (
+        <div className="mt-6">
+          <h2 className="text-lg font-semibold text-white">{translate(lang, "sd_sched")}</h2>
+          <ul className="mt-2 space-y-1 text-sm text-zinc-300">
+            {weekly.map((r: any) => (
+              <li key={r.id}>
+                <span className="text-white">{dayName(r.weekday)}</span> {String(r.start_local).slice(0, 5)}
+                {r.end_local ? `–${String(r.end_local).slice(0, 5)}` : ""} · {r.title}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {venue.lat != null && venue.lng != null && (
