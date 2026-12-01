@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadTaxonomy, ingestSource } from "@/lib/ingest/pipeline";
 import { ensureSourcesForCity } from "@/lib/ingest/sources";
+import { kickWorker } from "@/lib/kickWorker";
 
 // Demand worker. Called hourly by a GitHub Actions schedule (free). Claims
 // queued cities (most-requested first) under a lease, crawls their sources
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const BUDGET_MS = 45_000;
+const CITY_BUDGET_MS = 25_000; // per-city cap: one city's discovery/sources must not starve the rest of the queue
 
 export async function POST(req: Request) {
   const secret = process.env.CRON_SECRET;
@@ -31,12 +33,13 @@ export async function POST(req: Request) {
     let inserted = 0;
     let failure: string | null = null;
     try {
+      const cityT0 = Date.now();
       const { data: city } = await admin.from("cities").select("*").eq("id", job.city_id).maybeSingle();
       const sources = city ? await ensureSourcesForCity(admin, city, { force: false }) : [];
       const list = [...sources].sort((a: any, b: any) => String(a.url).localeCompare(String(b.url)));
       let i = job.source_cursor ?? 0;
       for (; i < list.length; i++) {
-        if (Date.now() - t0 > BUDGET_MS) { done = false; break; }
+        if (Date.now() - t0 > BUDGET_MS || Date.now() - cityT0 > CITY_BUDGET_MS) { done = false; break; }
         const r = await ingestSource(admin, list[i], typeIds, styleIds, 8);
         inserted += r.inserted ?? 0;
         await admin.from("event_sources").update({ last_fetched_at: new Date().toISOString(), last_success_at: new Date().toISOString(), last_result_count: r.found ?? 0 }).eq("url", list[i].url).eq("city_id", job.city_id);
@@ -56,6 +59,21 @@ export async function POST(req: Request) {
     }
     report.push({ city_id: job.city_id, inserted, done, failure });
     if (!done) break;
+  }
+  // If work is still due (an unfinished city or more queued cities), chain one
+  // more run so a burst of fresh-city searches drains within minutes instead
+  // of waiting for the hourly schedule. Failed jobs back off into the future,
+  // so the chain always ends.
+  try {
+    const { data: more } = await admin
+      .from("city_crawl_jobs")
+      .select("city_id")
+      .eq("status", "queued")
+      .lte("next_run_at", new Date().toISOString())
+      .limit(1);
+    if (more && more.length > 0) kickWorker();
+  } catch {
+    // chaining is best effort; the hourly schedule is the fallback
   }
   return NextResponse.json({ ran: report.length, report, ms: Date.now() - t0 });
 }
