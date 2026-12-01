@@ -6,7 +6,8 @@ import { normalizeLanguage } from "@/lib/languages";
 import { et, layout, sendEmail, emailsEnabled, SITE } from "@/lib/email";
 
 // Daily job (Vercel Cron). Sends opted-in dancers (1) a reminder the day before
-// a saved event and (2) on Mondays a short "this week in your city" update.
+// a saved event and (2) on Mondays a short "this week" update: new events from
+// followed organizers/studios first, then the city list.
 // Nothing is sent unless app_settings.emails_enabled = 'true'; otherwise this
 // is a dry run that only reports what would be sent. Each email is logged once
 // (email_log unique key) so a re-run never double-sends.
@@ -74,20 +75,64 @@ export async function GET(req: Request) {
   if (monday) {
     const week = new Date().toISOString().slice(0, 10);
     const cityCache = new Map<string, any[]>();
+    const followCache = new Map<string, any[]>();
+    const { data: allFollows } = await supabase
+      .from("follows")
+      .select("user_id, target_type, target_id")
+      .in("user_id", ids);
     for (const m of members) {
       const p: any = prof.get(m.user_id);
-      const city = p?.city?.trim() || p?.home_city?.formatted_name || p?.home_city?.city_name || p?.last_search_city?.trim() || p?.detected_city?.trim();
-      if (!city) continue;
-      if (!cityCache.has(city)) {
-        const evs = await getEvents({ city, limit: 40 });
-        const weekEnd = Date.now() + 7 * 86400e3;
-        cityCache.set(city, evs.filter((e: any) => isEmailDanceEvent(e) && new Date(e.start_time).getTime() <= weekEnd).slice(0, 6));
-      }
-      const evs = cityCache.get(city)!;
-      if (evs.length === 0) { report.skipped++; continue; } // never send an empty update
       const lang = normalizeLanguage(p?.language);
-      await deliver(m, "digest", week, et(lang, "dig_sub", { city }),
-        layout({ lang, heading: et(lang, "dig_h", { city }), intro: et(lang, "dig_b"), items: evs.map(item), cta: { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email: m.email, marketing: true }));
+
+      // New events (next 7 days) from organizers and studios this dancer follows.
+      const mine = (allFollows ?? []).filter((f: any) => f.user_id === m.user_id);
+      const orgIds = mine.filter((f: any) => f.target_type === "organizer").map((f: any) => f.target_id);
+      const venIds = mine.filter((f: any) => f.target_type === "venue").map((f: any) => f.target_id);
+      let followEvs: any[] = [];
+      if (orgIds.length || venIds.length) {
+        const key = [...orgIds].sort().join(",") + "|" + [...venIds].sort().join(",");
+        if (!followCache.has(key)) {
+          const nowIso = new Date().toISOString();
+          const weekEndIso = new Date(Date.now() + 7 * 86400e3).toISOString();
+          const sel = "id,name,description,start_time,cities:city_id(formatted_name,timezone),event_images(image_url)";
+          const [byOrg, byVen] = await Promise.all([
+            orgIds.length
+              ? supabase.from("events").select(sel).in("organizer_id", orgIds).gte("start_time", nowIso).lte("start_time", weekEndIso).limit(10)
+              : Promise.resolve({ data: [] as any[] }),
+            venIds.length
+              ? supabase.from("events").select(sel).in("venue_id", venIds).gte("start_time", nowIso).lte("start_time", weekEndIso).limit(10)
+              : Promise.resolve({ data: [] as any[] }),
+          ]);
+          const seen = new Set<string>();
+          followCache.set(key, [...(byOrg.data ?? []), ...(byVen.data ?? [])]
+            .filter((e: any) => e?.id && isEmailDanceEvent(e) && !seen.has(e.id) && seen.add(e.id))
+            .sort((a: any, b: any) => String(a.start_time).localeCompare(String(b.start_time)))
+            .slice(0, 4));
+        }
+        followEvs = followCache.get(key)!;
+      }
+
+      const city = p?.city?.trim() || p?.home_city?.formatted_name || p?.home_city?.city_name || p?.last_search_city?.trim() || p?.detected_city?.trim();
+      let cityEvs: any[] = [];
+      if (city) {
+        if (!cityCache.has(city)) {
+          const evs = await getEvents({ city, limit: 40 });
+          const weekEnd = Date.now() + 7 * 86400e3;
+          cityCache.set(city, evs.filter((e: any) => isEmailDanceEvent(e) && new Date(e.start_time).getTime() <= weekEnd).slice(0, 6));
+        }
+        cityEvs = cityCache.get(city)!;
+      }
+
+      const seenIds = new Set(followEvs.map((e: any) => e.id));
+      const items = [...followEvs, ...cityEvs.filter((e: any) => !seenIds.has(e.id))];
+      if (items.length === 0) { report.skipped++; continue; } // never send an empty update
+      const heading = city ? et(lang, "dig_h", { city }) : et(lang, "dig_sub_follow");
+      const intro = followEvs.length ? et(lang, "dig_b_follow") : et(lang, "dig_b");
+      const cta = city
+        ? { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }
+        : { url: `${SITE}/dashboard#following`, label: et(lang, "browse") };
+      await deliver(m, "digest", week, city ? et(lang, "dig_sub", { city }) : et(lang, "dig_sub_follow"),
+        layout({ lang, heading, intro, items: items.map(item), cta, email: m.email, marketing: true }));
     }
   }
   return NextResponse.json(report);

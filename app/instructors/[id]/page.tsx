@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getOrganizerById, getEventsForOrganizer } from "@/lib/directory";
 import { SITE_URL } from "@/lib/site";
 import EventCard from "@/app/components/EventCard";
+import FollowButton from "@/app/components/FollowButton";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 
@@ -74,6 +75,9 @@ export default async function InstructorDetailPage({
           {organizer.organization_name && (
             <p className="mt-1 text-sm text-zinc-500">{organizer.organization_name}</p>
           )}
+          <div className="mt-3">
+            <FollowButton targetType="organizer" targetId={organizer.id} />
+          </div>
         </div>
       </div>
 
