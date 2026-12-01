@@ -39,6 +39,43 @@ const QUERY_PATTERNS = [
   "kizomba salsa bachata events",
 ];
 
+// Free tier is 1,000 searches/month and each city is searched once per 30
+// days, so cap one city at MAX_SEARCHES_PER_CITY (about 100 cities/month).
+export const MAX_SEARCHES_PER_CITY = 10;
+
+// Local-language phrasing by country. Local studios and agendas are rarely
+// indexed under English words. {c} is the city name.
+const LOCAL_QUERIES: Record<string, string[]> = {
+  es: ["bailes latinos {c}", "clases de salsa bachata {c}", "agenda baile social {c}", "fiesta salsa bachata kizomba {c}", "festival de baile {c}", "academia de baile horario {c}"],
+  pt: ["festas de dança latina {c}", "aulas de salsa bachata kizomba {c}", "agenda dança social {c}", "festival de dança {c}", "escola de dança horários {c}", "bailes {c} semba kizomba"],
+  fr: ["soirées salsa bachata {c}", "cours de danse latine {c}", "agenda danse sociale {c}", "festival de danse {c}", "école de danse horaires {c}", "soirée kizomba {c}"],
+  de: ["Salsa Bachata Party {c}", "Tanzkurse Salsa Bachata {c}", "Tanzveranstaltungen Kalender {c}", "Tanzfestival {c}", "Tanzschule Kursplan {c}", "Kizomba Party {c}"],
+  it: ["serate salsa bachata {c}", "corsi di ballo latino {c}", "agenda balli sociali {c}", "festival di ballo {c}", "scuola di ballo orari {c}", "serata kizomba {c}"],
+  nl: ["salsa bachata feest {c}", "danslessen salsa bachata {c}", "dansagenda {c}", "dansfestival {c}", "dansschool lesrooster {c}", "kizomba party {c}"],
+};
+
+const COUNTRY_LANG: Record<string, string> = {
+  spain: "es", mexico: "es", argentina: "es", colombia: "es", chile: "es", peru: "es", uruguay: "es", venezuela: "es", ecuador: "es", bolivia: "es", "costa rica": "es", panama: "es", "dominican republic": "es", cuba: "es", "puerto rico": "es",
+  portugal: "pt", brazil: "pt", angola: "pt", "cape verde": "pt", mozambique: "pt",
+  france: "fr", belgium: "fr", luxembourg: "fr", senegal: "fr",
+  germany: "de", austria: "de", switzerland: "de",
+  italy: "it",
+  netherlands: "nl",
+};
+
+export function buildQueries(cityName: string, countryName: string | null): string[] {
+  const english = [
+    ...QUERY_STYLES.map((s) => `${cityName} ${s} dance classes events`),
+    ...QUERY_PATTERNS.map((p) => `${cityName} ${p}`),
+  ];
+  const lang = COUNTRY_LANG[(countryName ?? "").trim().toLowerCase()];
+  const local = lang ? LOCAL_QUERIES[lang].map((q) => q.replace("{c}", cityName)) : [];
+  if (local.length === 0) return english.slice(0, MAX_SEARCHES_PER_CITY);
+  // Local language first (6), then the best English ones for the rest.
+  const englishKeep = [english[0], english[1], english[2], english[QUERY_STYLES.length]].filter(Boolean);
+  return [...local, ...englishKeep].slice(0, MAX_SEARCHES_PER_CITY);
+}
+
 // Platforms we already ingest first-party, sites that disallow automated
 // reading, and noise domains that never carry a studio's own schedule.
 const SKIP_DOMAINS = [
@@ -214,15 +251,12 @@ export async function discoverSourcesForCity(
     return [];
   }
 
-  const queries = [
-    ...QUERY_STYLES.map((s) => `${city.city_name} ${s} dance classes events`),
-    ...QUERY_PATTERNS.map((p) => `${city.city_name} ${p}`),
-  ];
+  const queries = buildQueries(city.city_name, city.country_name);
   const urls: string[] = [];
   for (const q of queries) {
     urls.push(...(await tavilySearch(q)));
     // Stay well under the free tier rate limit.
-    await new Promise((r) => setTimeout(r, 1100));
+    await new Promise((r) => setTimeout(r, 700));
   }
 
   const byDomain = new Map<string, string[]>();
