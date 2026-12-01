@@ -11,6 +11,7 @@ import type { ExtractedEvent } from "./extract";
 
 export type CityRef = {
   city_name: string;
+  aliases?: string[] | null;
   lat?: number | null;
   lng?: number | null;
 };
@@ -81,5 +82,10 @@ export function eventProvesCity(
   }
   if (!city.city_name) return false;
   const text = norm(`${e.venueName ?? ""} ${e.address ?? ""} ${e.name}`);
-  return text.includes(norm(city.city_name));
+  // Any known name of the same city (native name, alias): still an exact,
+  // accent-insensitive match.
+  const names = [city.city_name, ...(city.aliases ?? [])]
+    .map((n) => norm(n ?? "").trim())
+    .filter((n) => n.length >= 3);
+  return names.some((n) => text.includes(n));
 }
