@@ -9,14 +9,15 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@supabase/auth-helpers-nextjs": "latest",
+    "@supabase/supabase-js": "^2.45.0",
+    "autoprefixer": "^10.4.16",
     "next": "14.1.0",
+    "postcss": "^8.4.31",
     "react": "18.2.0",
     "react-dom": "18.2.0",
-    "@supabase/supabase-js": "^2.45.0",
-    "@supabase/auth-helpers-nextjs": "latest",
     "tailwindcss": "^3.4.1",
-    "postcss": "^8.4.31",
-    "autoprefixer": "^10.4.16"
+    "tz-lookup": "^6.1.25"
   },
   "devDependencies": {
     "@types/node": "^20",

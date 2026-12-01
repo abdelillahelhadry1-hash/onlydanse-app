@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { supabaseServerClient } from "@/lib/supabaseServer";
 import { formatCity } from "@/lib/formatCity";
+import tzLookup from "tz-lookup";
 
 export async function POST(req: Request) {
   const supabase = supabaseServerClient();
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
       google_place_id: google_place_id || null,
       lat: lat || null,
       lng: lng || null,
+      timezone: lat && lng ? tzLookup(Number(lat), Number(lng)) ?? null : null,
     })
     .select()
     .single();

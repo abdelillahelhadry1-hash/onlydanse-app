@@ -11,6 +11,7 @@
 import type { ExtractedEvent } from "./extract";
 import { safeFetchText } from "@/lib/ssrf";
 import { EventDedupeIndex } from "./dedupe";
+import tzLookup from "tz-lookup";
 
 type RawFestival = ExtractedEvent & {
   cityName: string | null;
@@ -268,6 +269,7 @@ export async function ingestGlobalFestivals(
         lat: p.lat,
         lng: p.lng,
         first_seen_source: source.name,
+        timezone: p.lat != null && p.lng != null ? tzLookup(p.lat, p.lng) ?? null : null,
       });
     }
 
