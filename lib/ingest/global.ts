@@ -12,6 +12,7 @@ import type { ExtractedEvent } from "./extract";
 import { safeFetchText } from "@/lib/ssrf";
 import { EventDedupeIndex } from "./dedupe";
 import tzLookup from "tz-lookup";
+import { localWallToUtcIso } from "./localTime";
 
 type RawFestival = ExtractedEvent & {
   cityName: string | null;
@@ -23,12 +24,27 @@ type RawFestival = ExtractedEvent & {
 
 const UA = "Mozilla/5.0 (compatible; OnlyDanseBot/1.0; +https://onlydanse.com)";
 
-function dayStart(date: string): string | null {
+function coordTz(lat: number | null, lng: number | null): string | null {
+  return lat != null && lng != null ? tzLookup(lat, lng) ?? null : null;
+}
+
+// Festival feeds carry dates only. Interpret them in the festival's own
+// timezone so the stored instant lands on the right local day; fall back
+// to UTC when coordinates (and therefore the timezone) are unknown.
+function dayStart(date: string, timeZone?: string | null): string | null {
+  if (timeZone) {
+    const iso = localWallToUtcIso(date, "00:00:00", timeZone);
+    if (iso) return iso;
+  }
   const d = new Date(`${date}T00:00:00Z`);
   return isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-function dayEnd(date: string): string | null {
+function dayEnd(date: string, timeZone?: string | null): string | null {
+  if (timeZone) {
+    const iso = localWallToUtcIso(date, "23:59:59", timeZone);
+    if (iso) return iso;
+  }
   const d = new Date(`${date}T23:59:59Z`);
   return isNaN(d.getTime()) ? null : d.toISOString();
 }
@@ -57,8 +73,9 @@ async function fetchSocialmap(): Promise<RawFestival[]> {
   const out: RawFestival[] = [];
   for (const f of festivals) {
     if (f?.status !== "confirmed" || !f.start || !f.end) continue;
-    const start = dayStart(f.start);
-    const end = dayEnd(f.end);
+    const tz = coordTz(f.lat, f.lng);
+    const start = dayStart(f.start, tz);
+    const end = dayEnd(f.end, tz);
     if (!start || !end || new Date(end) < now) continue;
     const description = [
       f.description ?? null,
@@ -119,8 +136,9 @@ async function fetchSocialdance(): Promise<RawFestival[]> {
   const out: RawFestival[] = [];
   for (const e of events) {
     if (e?.status !== "approved" || !e.dateFrom || !e.dateTo) continue;
-    const start = dayStart(e.dateFrom);
-    const end = dayEnd(e.dateTo);
+    const tz = coordTz(e.lat ?? null, e.lng ?? null);
+    const start = dayStart(e.dateFrom, tz);
+    const end = dayEnd(e.dateTo, tz);
     if (!start || !end || new Date(end) < now) continue;
     const url =
       e.website ?? (e.id ? `https://socialdance.info/events.html#event-${e.id}` : null);

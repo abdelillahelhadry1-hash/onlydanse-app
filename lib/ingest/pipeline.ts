@@ -10,6 +10,7 @@ const DANCE_DIRECTORY_URL =
   /\/d\/[^/]+\/dance-events|allevents\.in\/[^/]+\/dance|sabaki\.dance|salsavida\.com/;
 import { eventInCity } from "./locality";
 import { makeEventCityResolver } from "./eventCity";
+import { localWallToUtcIso, utcDayEndDate, utcMidnightDate } from "./localTime";
 import { fetchTicketmasterEvents, isTicketmasterSource } from "./ticketmaster";
 import { safeFetchText } from "@/lib/ssrf";
 
@@ -139,6 +140,40 @@ async function resolveOrganizerId(
   return inserted.id;
 }
 
+const cityTzCache = new Map<string, string | null>();
+
+async function cityTimezone(supabase: any, cityId: string): Promise<string | null> {
+  if (cityTzCache.has(cityId)) return cityTzCache.get(cityId) ?? null;
+  const { data } = await supabase
+    .from("cities")
+    .select("timezone")
+    .eq("id", cityId)
+    .maybeSingle();
+  const tz = (data?.timezone as string | null) ?? null;
+  cityTzCache.set(cityId, tz);
+  return tz;
+}
+
+// Date-only source data arrives as exactly-midnight-UTC instants. Those
+// belong to the event city's local day: stored as UTC they render as the
+// previous afternoon in US timezones.
+async function localizeAllDay(
+  supabase: any,
+  cityId: string,
+  e: ExtractedEvent
+): Promise<ExtractedEvent> {
+  const startDate = utcMidnightDate(e.start);
+  if (!startDate) return e;
+  const tz = await cityTimezone(supabase, cityId);
+  if (!tz) return e;
+  const start = localWallToUtcIso(startDate, "00:00:00", tz);
+  if (!start) return e;
+  let end = e.end;
+  const endDate = utcDayEndDate(e.end);
+  if (endDate) end = localWallToUtcIso(endDate, "23:59:59", tz) ?? end;
+  return { ...e, start, end };
+}
+
 async function upsertEvent(
   supabase: any,
   resolveCityId: (e: ExtractedEvent) => Promise<string>,
@@ -153,6 +188,7 @@ async function upsertEvent(
   // A source covers a whole area; the event itself belongs to its own city
   // (see eventCity.ts). Metro search then groups it back under the hub city.
   const cityId = await resolveCityId(e);
+  e = await localizeAllDay(supabase, cityId, e);
 
   const [venueId, organizerId] = await Promise.all([
     resolveVenueId(supabase, cityId, e),
