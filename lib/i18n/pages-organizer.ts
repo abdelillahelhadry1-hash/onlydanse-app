@@ -68,6 +68,9 @@ export const PAGE_DICTS_ORG: Record<Lang, Record<string, string>> = {
     og_close: "Close",
     og_dup_note: "Copied into the form above. Set the new date and publish.",
     og_edit_saved: "Saved",
+    og_stat_views: "views",
+    og_stat_saves: "saves",
+    og_stat_followers: "Followers",
   },
   fr: {
     og_publish_t: "Publier un événement",
@@ -135,6 +138,9 @@ export const PAGE_DICTS_ORG: Record<Lang, Record<string, string>> = {
     og_close: "Fermer",
     og_dup_note: "Copié dans le formulaire ci-dessus. Choisissez la nouvelle date et publiez.",
     og_edit_saved: "Enregistré",
+    og_stat_views: "vues",
+    og_stat_saves: "enregistrements",
+    og_stat_followers: "Abonnés",
   },
   pt: {
     og_publish_t: "Publicar um evento",
@@ -202,6 +208,9 @@ export const PAGE_DICTS_ORG: Record<Lang, Record<string, string>> = {
     og_close: "Fechar",
     og_dup_note: "Copiado para o formulário acima. Escolha a nova data e publique.",
     og_edit_saved: "Guardado",
+    og_stat_views: "visualizações",
+    og_stat_saves: "guardados",
+    og_stat_followers: "Seguidores",
   },
   es: {
     og_publish_t: "Publicar un evento",
@@ -269,6 +278,9 @@ export const PAGE_DICTS_ORG: Record<Lang, Record<string, string>> = {
     og_close: "Cerrar",
     og_dup_note: "Copiado al formulario de arriba. Elige la nueva fecha y publica.",
     og_edit_saved: "Guardado",
+    og_stat_views: "visitas",
+    og_stat_saves: "guardados",
+    og_stat_followers: "Seguidores",
   },
   zh: {
     og_publish_t: "发布活动",
@@ -336,6 +348,9 @@ export const PAGE_DICTS_ORG: Record<Lang, Record<string, string>> = {
     og_close: "关闭",
     og_dup_note: "已复制到上方表单。设置新日期后发布。",
     og_edit_saved: "已保存",
+    og_stat_views: "浏览",
+    og_stat_saves: "收藏",
+    og_stat_followers: "关注者",
   },
   ja: {
     og_publish_t: "イベントを公開",
@@ -403,6 +418,9 @@ export const PAGE_DICTS_ORG: Record<Lang, Record<string, string>> = {
     og_close: "閉じる",
     og_dup_note: "上のフォームにコピーしました。新しい日付を設定して公開してください。",
     og_edit_saved: "保存しました",
+    og_stat_views: "閲覧",
+    og_stat_saves: "保存",
+    og_stat_followers: "フォロワー",
   },
   ko: {
     og_publish_t: "이벤트 게시",
@@ -470,6 +488,9 @@ export const PAGE_DICTS_ORG: Record<Lang, Record<string, string>> = {
     og_close: "닫기",
     og_dup_note: "위 양식에 복사했습니다. 새 날짜를 설정하고 게시하세요.",
     og_edit_saved: "저장됨",
+    og_stat_views: "조회",
+    og_stat_saves: "저장",
+    og_stat_followers: "팔로워",
   },
   de: {
     og_publish_t: "Event veröffentlichen",
@@ -537,5 +558,8 @@ export const PAGE_DICTS_ORG: Record<Lang, Record<string, string>> = {
     og_close: "Schließen",
     og_dup_note: "In das Formular oben kopiert. Neues Datum wählen und veröffentlichen.",
     og_edit_saved: "Gespeichert",
+    og_stat_views: "Aufrufe",
+    og_stat_saves: "Gespeichert",
+    og_stat_followers: "Follower",
   },
 };

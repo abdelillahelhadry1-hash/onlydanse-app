@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import ViewPing from "@/app/components/ViewPing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getEventById, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
@@ -144,6 +145,7 @@ export default async function EventDetailPage({
         <SaveEventButton eventId={event.id} />
         <div className="w-full bg-gradient-to-t from-black/80 to-transparent px-4 py-8">
           <div className="max-w-3xl mx-auto">
+            <ViewPing eventId={event.id} />
             <h1 className="text-2xl sm:text-3xl font-bold text-white">{event.name}</h1>
             {(event as any).cancelled && (
               <p className="mt-2 inline-block rounded-full bg-rose-500/20 px-3 py-1 text-xs font-semibold uppercase text-rose-300">{translate(lang, "og_cancelled")}</p>

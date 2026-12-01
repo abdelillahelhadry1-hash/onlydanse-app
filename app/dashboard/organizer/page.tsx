@@ -99,6 +99,8 @@ export default function OrganizerDashboard() {
 
   // my events
   const [mine, setMine] = useState<any[]>([]);
+  const [stats, setStats] = useState<Record<string, { views: number; saves: number }>>({});
+  const [followers, setFollowers] = useState<number | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [edit, setEdit] = useState<any>(null);
   const [editNote, setEditNote] = useState("");
@@ -128,6 +130,12 @@ export default function OrganizerDashboard() {
       .gte("start_time", new Date(Date.now() - 86400000).toISOString())
       .order("start_time", { ascending: true });
     setMine(data ?? []);
+    const { data: st } = await supabase.rpc("my_event_stats");
+    const m: Record<string, { views: number; saves: number }> = {};
+    for (const r of (st as any[]) ?? []) m[r.event_id] = { views: Number(r.views_30d), saves: Number(r.saves) };
+    setStats(m);
+    const { data: f } = await supabase.rpc("my_organizer_followers");
+    setFollowers(typeof f === "number" ? f : f != null ? Number(f) : null);
   }
 
   // City typeahead against our own directory (needs a cities row for the id).
@@ -666,6 +674,7 @@ export default function OrganizerDashboard() {
       {/* My events */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="text-lg font-bold text-white">{t("og_your_events")}</h2>
+        {followers ? <p className="mt-1 text-xs text-zinc-400">{followers} {t("og_stat_followers")}</p> : null}
         {mine.length === 0 ? (
           <p className="mt-2 text-sm text-zinc-500">{t("og_nothing")}</p>
         ) : (
@@ -680,6 +689,9 @@ export default function OrganizerDashboard() {
                     {e.cancelled && <span className="ml-2 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-rose-300">{t("og_cancelled")}</span>}
                     <p className="text-xs text-zinc-500">
                       {new Date(e.start_time).toLocaleString()} · {e.cities?.formatted_name ?? ""}
+                    </p>
+                    <p className="text-xs text-zinc-400">
+                      {stats[e.id]?.views ?? 0} {t("og_stat_views")} · {stats[e.id]?.saves ?? 0} {t("og_stat_saves")}
                     </p>
                   </div>
                   <div className="flex flex-shrink-0 gap-2">
