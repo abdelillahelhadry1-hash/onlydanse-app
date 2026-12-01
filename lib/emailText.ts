@@ -1,6 +1,8 @@
 // Email copy in the 8 UI languages (reminders, weekly digest, claim decisions).
 export const EMAIL_TEXT: Record<string, Record<string, string>> = {
   "en": {
+    "dig_sub_follow": "New events from people you follow",
+    "dig_b_follow": "Starts with new events from organizers and studios you follow.",
     "browse": "Explore more events",
     "rem_sub": "Tomorrow: {name}",
     "rem_h": "Your saved event is tomorrow",
@@ -23,6 +25,8 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "SAMPLE"
   },
   "fr": {
+    "dig_sub_follow": "Nouveaux événements de vos abonnements",
+    "dig_b_follow": "Commence par les nouveaux événements des organisateurs et studios que vous suivez.",
     "browse": "Explorer les événements",
     "rem_sub": "Demain : {name}",
     "rem_h": "Votre événement enregistré a lieu demain",
@@ -45,6 +49,8 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EXEMPLE"
   },
   "pt": {
+    "dig_sub_follow": "Novos eventos de quem segue",
+    "dig_b_follow": "Começa com os novos eventos dos organizadores e estúdios que segue.",
     "browse": "Explorar mais eventos",
     "rem_sub": "Amanhã: {name}",
     "rem_h": "O seu evento guardado é amanhã",
@@ -67,6 +73,8 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EXEMPLO"
   },
   "es": {
+    "dig_sub_follow": "Nuevos eventos de quienes sigues",
+    "dig_b_follow": "Empieza con los nuevos eventos de los organizadores y estudios que sigues.",
     "browse": "Explorar más eventos",
     "rem_sub": "Mañana: {name}",
     "rem_h": "Tu evento guardado es mañana",
@@ -89,6 +97,8 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EJEMPLO"
   },
   "zh": {
+    "dig_sub_follow": "你关注的人的新活动",
+    "dig_b_follow": "首先是你关注的组织者和工作室的新活动。",
     "browse": "发现更多活动",
     "rem_sub": "明天：{name}",
     "rem_h": "你收藏的活动就在明天",
@@ -111,6 +121,8 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "示例"
   },
   "ja": {
+    "dig_sub_follow": "フォロー中の新着イベント",
+    "dig_b_follow": "フォローしている主催者やスタジオの新しいイベントからお届けします。",
     "browse": "他のイベントを探す",
     "rem_sub": "明日：{name}",
     "rem_h": "保存したイベントは明日です",
@@ -133,6 +145,8 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "サンプル"
   },
   "ko": {
+    "dig_sub_follow": "팔로우한 사람들의 새 이벤트",
+    "dig_b_follow": "팔로우한 주최자와 스튜디오의 새 이벤트부터 시작합니다.",
     "browse": "더 많은 이벤트 보기",
     "rem_sub": "내일: {name}",
     "rem_h": "저장한 이벤트가 내일입니다",
@@ -155,6 +169,8 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "샘플"
   },
   "de": {
+    "dig_sub_follow": "Neue Events von deinen Kontakten",
+    "dig_b_follow": "Beginnt mit neuen Events der Organisatoren und Studios, denen du folgst.",
     "browse": "Weitere Events entdecken",
     "rem_sub": "Morgen: {name}",
     "rem_h": "Dein gespeichertes Event ist morgen",

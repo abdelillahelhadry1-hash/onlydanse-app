@@ -5,6 +5,7 @@ import Link from "next/link";
 import EventCard from "@/app/components/EventCard";
 import { useLang } from "@/app/components/LangProvider";
 import SavedEvents from "./SavedEvents";
+import FollowingEvents from "./FollowingEvents";
 
 function Section({
   title,
@@ -58,13 +59,14 @@ export default function DancerDashboard({
   city?: string | null;
 }) {
   const { t } = useLang();
-  const [tab, setTab] = useState<"saved" | "upcoming" | "reco">("saved");
+  const [tab, setTab] = useState<"saved" | "following" | "upcoming" | "reco">("saved");
   useEffect(() => {
     const h = window.location.hash.replace("#", "");
-    if (h === "upcoming" || h === "reco" || h === "saved") setTab(h);
+    if (h === "upcoming" || h === "reco" || h === "saved" || h === "following") setTab(h);
   }, []);
-  const tabs: ["saved" | "upcoming" | "reco", string][] = [
+  const tabs: ["saved" | "following" | "upcoming" | "reco", string][] = [
     ["saved", "♥ " + t("db_saved_events")],
+    ["following", t("fol_tab")],
     ["upcoming", city ? t("db_upcoming_city", { city }) : t("db_upcoming")],
     ["reco", t("db_recommended")],
   ];
@@ -87,6 +89,8 @@ export default function DancerDashboard({
       </div>
 
       {tab === "saved" && <SavedEvents />}
+
+      {tab === "following" && <FollowingEvents />}
 
       {tab === "upcoming" && <Section
         title={city ? t("db_upcoming_city", { city }) : t("db_upcoming")}
@@ -114,7 +118,7 @@ export default function DancerDashboard({
         <div className="rounded-2xl border border-white/10 bg-[#14141F] p-6">
           <h3 className="font-semibold text-white">{t("db_follow_t")}</h3>
           <p className="mt-1.5 text-sm text-zinc-500">
-            {t("db_follow_p")}
+            {t("db_follow_p2")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
