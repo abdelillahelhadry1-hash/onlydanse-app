@@ -45,10 +45,10 @@ export default function FollowButton({
     setBusy(true);
     if (state === "in") {
       const { error } = await supabase.from("follows").delete()
-        .eq("target_type", targetType).eq("target_id", targetId);
+        .eq("user_id", data.user.id).eq("target_type", targetType).eq("target_id", targetId);
       if (!error) { setState("out"); setCount((c) => (c == null ? c : Math.max(0, c - 1))); }
     } else {
-      const { error } = await supabase.from("follows").insert({ target_type: targetType, target_id: targetId });
+      const { error } = await supabase.from("follows").insert({ user_id: data.user.id, target_type: targetType, target_id: targetId });
       if (!error) { setState("in"); setCount((c) => (c == null ? c : c + 1)); }
     }
     setBusy(false);
