@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { resolveOrCreateCity } from "@/lib/cities";
+import { kickWorker } from "@/lib/kickWorker";
 
 // Demand endpoint. It never crawls and never sees an IP: it records city-only
 // demand in a queue (deduplicated per city in 15 minute buckets). A scheduled
@@ -29,5 +30,6 @@ export async function POST(req: Request) {
 
   const { data, error } = await admin.rpc("enqueue_city_demand", { p_city: city.id });
   if (error) return NextResponse.json({ error: "queue_error" }, { status: 500 });
+  if (data === "queued") kickWorker(new URL(req.url).origin);
   return NextResponse.json({ status: data === "queued" || data === "running" ? data : "ready", city: city.city_name });
 }
