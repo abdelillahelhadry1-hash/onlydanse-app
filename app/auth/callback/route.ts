@@ -21,7 +21,6 @@ export async function GET(request: Request) {
             path: "/",          
             sameSite: "lax",    
             secure: true,       
-            domain: ".onlydanse.com",   // ⭐ REQUIRED
           });
         },
         remove(name: string, options: any) {
@@ -32,7 +31,6 @@ export async function GET(request: Request) {
             path: "/",
             sameSite: "lax",
             secure: true,
-            domain: ".onlydanse.com",   // ⭐ REQUIRED
           });
         },
       },

@@ -43,14 +43,25 @@ export default function AuthPage() {
     setError("");
 
     if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      try {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) return setError(error.message);
+      } catch (err: any) {
+        return setError(err?.message || "Login failed. Please try again.");
+      }
+      // Old logins left a cookie scoped to .onlydanse.com next to the normal
+      // one; the stale copy could win and bounce you back here. Drop it, then
+      // do a full page load so the server sees the fresh session.
+      document.cookie.split(";").forEach((c) => {
+        const name = c.split("=")[0].trim();
+        if (name.startsWith("sb-")) {
+          document.cookie = `${name}=; Max-Age=0; path=/; domain=.onlydanse.com; secure; samesite=lax`;
+        }
       });
-
-      if (error) return setError(error.message);
-
-      router.push("/auth/callback");
+      window.location.assign("/dashboard");
       return;
     }
 
