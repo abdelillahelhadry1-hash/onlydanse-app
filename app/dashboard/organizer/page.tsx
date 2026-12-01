@@ -42,6 +42,18 @@ function zonedToUtc(local: string, timeZone: string | null): string {
   }
 }
 
+function utcToLocalInput(iso: string | null, timeZone: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  try {
+    const f = new Intl.DateTimeFormat("en-CA", { timeZone: timeZone ?? undefined, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d);
+    const g = (t: string) => f.find((p) => p.type === t)!.value;
+    return `${g("year")}-${g("month")}-${g("day")}T${g("hour") === "24" ? "00" : g("hour")}:${g("minute")}`;
+  } catch {
+    return iso.slice(0, 16);
+  }
+}
+
 const inputCls =
   "mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-fuchsia-400/50 focus:outline-none";
 const labelCls = "block text-xs text-zinc-500";
@@ -87,6 +99,9 @@ export default function OrganizerDashboard() {
 
   // my events
   const [mine, setMine] = useState<any[]>([]);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [edit, setEdit] = useState<any>(null);
+  const [editNote, setEditNote] = useState("");
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
@@ -108,7 +123,7 @@ export default function OrganizerDashboard() {
     if (!userId) return;
     const { data } = await supabase
       .from("events")
-      .select("id, name, start_time, cities:city_id(formatted_name)")
+      .select("id, name, start_time, cancelled, cities:city_id(formatted_name)")
       .eq("created_by", userId)
       .gte("start_time", new Date(Date.now() - 86400000).toISOString())
       .order("start_time", { ascending: true });
@@ -350,6 +365,67 @@ export default function OrganizerDashboard() {
     } else {
       setIcalNote(data.error ?? t("og_feed_failed"));
     }
+  }
+
+  async function openEdit(id: string) {
+    if (editId === id) { setEditId(null); return; }
+    const { data } = await supabase
+      .from("events")
+      .select("id, name, description, start_time, end_time, price_min, price_max, currency, external_url, timezone, cancelled")
+      .eq("id", id).maybeSingle();
+    if (!data) return;
+    setEdit({
+      name: data.name ?? "", description: data.description ?? "", tz: data.timezone,
+      start: utcToLocalInput(data.start_time, data.timezone), end: utcToLocalInput(data.end_time, data.timezone),
+      priceMin: data.price_min ?? "", priceMax: data.price_max ?? "", currency: data.currency ?? "EUR",
+      url: data.external_url ?? "", cancelled: !!data.cancelled,
+    });
+    setEditNote("");
+    setEditId(id);
+  }
+
+  async function saveEdit(cancelledOverride?: boolean) {
+    if (!editId || !userId || !edit || !edit.name.trim() || !edit.start) return;
+    const cancelled = cancelledOverride ?? edit.cancelled;
+    const { error } = await supabase.from("events").update({
+      name: edit.name.trim(),
+      description: edit.description.trim() || null,
+      start_time: zonedToUtc(edit.start, edit.tz),
+      end_time: edit.end ? zonedToUtc(edit.end, edit.tz) : null,
+      price_min: edit.priceMin === "" ? null : Number(edit.priceMin),
+      price_max: edit.priceMax === "" ? null : Number(edit.priceMax),
+      currency: edit.currency,
+      external_url: edit.url.trim() || null,
+      cancelled,
+    }).eq("id", editId).eq("created_by", userId);
+    if (error) { setEditNote(t("og_publish_failed", { error: error.message })); return; }
+    setEdit({ ...edit, cancelled });
+    setEditNote(t("og_edit_saved"));
+    loadMine();
+  }
+
+  async function handleDuplicate(id: string) {
+    const { data } = await supabase
+      .from("events")
+      .select("name, description, event_type_id, price_min, price_max, currency, external_url, venues:venue_id(name), cities:city_id(id, formatted_name, timezone), event_styles(style_id), event_images(image_url)")
+      .eq("id", id).maybeSingle();
+    if (!data) return;
+    const d: any = data;
+    setName(d.name ?? "");
+    setDescription(d.description ?? "");
+    setTypeId(d.event_type_id ?? "");
+    setStyleIds((d.event_styles ?? []).map((x: any) => x.style_id));
+    setVenueName(d.venues?.name ?? "");
+    setPriceMin(d.price_min != null ? String(d.price_min) : "");
+    setPriceMax(d.price_max != null ? String(d.price_max) : "");
+    setCurrency(d.currency ?? "EUR");
+    setTicketUrl(d.external_url ?? "");
+    setImageUrl(d.event_images?.[0]?.image_url ?? "");
+    if (d.cities) { setCity(d.cities as CityRow); setCityQuery(d.cities.formatted_name ?? ""); }
+    setStart(""); setEnd("");
+    setPublishedUrl(null);
+    setMessage({ kind: "ok", text: t("og_dup_note") });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleDelete(id: string, eventName: string) {
@@ -595,21 +671,57 @@ export default function OrganizerDashboard() {
         ) : (
           <div className="mt-3 divide-y divide-white/5">
             {mine.map((e) => (
-              <div key={e.id} className="flex items-center justify-between gap-3 py-3">
-                <div>
-                  <Link href={`/events/${e.id}`} className="text-sm font-medium text-white hover:text-fuchsia-300">
-                    {e.name}
-                  </Link>
-                  <p className="text-xs text-zinc-500">
-                    {new Date(e.start_time).toLocaleString()} · {e.cities?.formatted_name ?? ""}
-                  </p>
+              <div key={e.id} className="py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <Link href={`/events/${e.id}`} className="text-sm font-medium text-white hover:text-fuchsia-300">
+                      {e.name}
+                    </Link>
+                    {e.cancelled && <span className="ml-2 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-rose-300">{t("og_cancelled")}</span>}
+                    <p className="text-xs text-zinc-500">
+                      {new Date(e.start_time).toLocaleString()} · {e.cities?.formatted_name ?? ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-shrink-0 gap-2">
+                    <button onClick={() => openEdit(e.id)} className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-white transition hover:bg-white/10">
+                      {editId === e.id ? t("og_close") : t("og_edit")}
+                    </button>
+                    <button onClick={() => handleDuplicate(e.id)} className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-white transition hover:bg-white/10">
+                      {t("og_duplicate")}
+                    </button>
+                    <button
+                      onClick={() => handleDelete(e.id, e.name)}
+                      className="rounded-full border border-rose-500/30 px-3 py-1.5 text-xs text-rose-300 transition hover:bg-rose-500/10"
+                    >
+                      {t("og_remove")}
+                    </button>
+                  </div>
                 </div>
-                <button
-                  onClick={() => handleDelete(e.id, e.name)}
-                  className="flex-shrink-0 rounded-full border border-rose-500/30 px-3 py-1.5 text-xs text-rose-300 transition hover:bg-rose-500/10"
-                >
-                  {t("og_remove")}
-                </button>
+                {editId === e.id && edit && (
+                  <div className="mt-3 grid gap-3 rounded-xl bg-black/20 p-4 sm:grid-cols-2">
+                    <label className={`${labelCls} sm:col-span-2`}>{t("og_name")}
+                      <input value={edit.name} onChange={(x) => setEdit({ ...edit, name: x.target.value })} className={inputCls} /></label>
+                    <label className={labelCls}>{t("og_starts")}
+                      <input type="datetime-local" value={edit.start} onChange={(x) => setEdit({ ...edit, start: x.target.value })} className={inputCls} /></label>
+                    <label className={labelCls}>{t("og_ends")}
+                      <input type="datetime-local" value={edit.end} onChange={(x) => setEdit({ ...edit, end: x.target.value })} className={inputCls} /></label>
+                    <label className={labelCls}>{t("og_price_min")}
+                      <input type="number" min="0" value={edit.priceMin} onChange={(x) => setEdit({ ...edit, priceMin: x.target.value })} className={inputCls} /></label>
+                    <label className={labelCls}>{t("og_price_max")}
+                      <input type="number" min="0" value={edit.priceMax} onChange={(x) => setEdit({ ...edit, priceMax: x.target.value })} className={inputCls} /></label>
+                    <label className={`${labelCls} sm:col-span-2`}>{t("og_ticket")}
+                      <input value={edit.url} onChange={(x) => setEdit({ ...edit, url: x.target.value })} className={inputCls} /></label>
+                    <label className={`${labelCls} sm:col-span-2`}>{t("og_description")}
+                      <textarea rows={3} value={edit.description} onChange={(x) => setEdit({ ...edit, description: x.target.value })} className={inputCls} /></label>
+                    <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                      <button onClick={() => saveEdit()} className="rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white">{t("og_save_changes")}</button>
+                      <button onClick={() => saveEdit(!edit.cancelled)} className="rounded-full border border-white/20 px-4 py-2 text-sm text-white hover:bg-white/10">
+                        {edit.cancelled ? t("og_reopen_ev") : t("og_cancel_ev")}
+                      </button>
+                      {editNote && <span className="text-xs text-emerald-400">{editNote}</span>}
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

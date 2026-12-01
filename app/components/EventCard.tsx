@@ -15,7 +15,7 @@ const GRADIENTS = [
 ];
 
 export default function EventCard({ event }: { event: any }) {
-  const { lang } = useLang();
+  const { lang, t } = useLang();
   if (!event?.id) return null;
 
   const image = eventImage(event);
@@ -57,7 +57,10 @@ export default function EventCard({ event }: { event: any }) {
         <p className="text-xs font-semibold uppercase tracking-wide text-fuchsia-400">
           {formatEventDate(event.start_time, event.cities?.timezone)}
         </p>
-        <h3 className="mt-1.5 font-semibold text-white leading-snug line-clamp-2">{event.name}</h3>
+        <h3 className="mt-1.5 font-semibold text-white leading-snug line-clamp-2">
+          {(event as any).cancelled && <span className="mr-1.5 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-rose-300">{t("og_cancelled")}</span>}
+          {event.name}
+        </h3>
         <p className="mt-1 text-sm text-zinc-500 line-clamp-1">
           {event.venues?.name ? `${event.venues.name} · ` : ""}
           {event.cities?.formatted_name ?? "Location TBA"}
