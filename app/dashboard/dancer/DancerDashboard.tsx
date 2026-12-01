@@ -6,6 +6,7 @@ import EventCard from "@/app/components/EventCard";
 import { useLang } from "@/app/components/LangProvider";
 import SavedEvents from "./SavedEvents";
 import FollowingEvents from "./FollowingEvents";
+import ForYou from "./ForYou";
 
 function Section({
   title,
@@ -68,7 +69,7 @@ export default function DancerDashboard({
     ["saved", "♥ " + t("db_saved_events")],
     ["following", t("fol_tab")],
     ["upcoming", city ? t("db_upcoming_city", { city }) : t("db_upcoming")],
-    ["reco", t("db_recommended")],
+    ["reco", t("fy_tab")],
   ];
   return (
     <div className="flex flex-col gap-8">
@@ -105,14 +106,7 @@ export default function DancerDashboard({
         emptyCta={t("db_browse_all")}
       />}
 
-      {tab === "reco" && <Section
-        title={t("db_recommended")}
-        subtitle={t("db_trending")}
-        events={recommended}
-        emptyText={t("db_no_reco")}
-        emptyHref="/events"
-        emptyCta={t("db_explore")}
-      />}
+      {tab === "reco" && <ForYou pool={recommended} city={city} />}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-[#14141F] p-6">

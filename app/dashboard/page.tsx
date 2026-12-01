@@ -85,14 +85,13 @@ export default async function DashboardPage() {
 
   const [upcoming, recommendedPool] = await Promise.all([
     city ? getEvents({ city, limit: 6 }) : Promise.resolve([]),
-    getEvents({ limit: 18 }),
+    city ? getEvents({ city, limit: 80 }) : getEvents({ limit: 80 }),
   ]);
 
   // Don't recommend what's already in the upcoming row.
   const upcomingIds = new Set(upcoming.map((e: any) => e.id));
-  const recommended = recommendedPool
-    .filter((e: any) => !upcomingIds.has(e.id))
-    .slice(0, 6);
+  void upcomingIds;
+  const recommended = recommendedPool;
 
   return (
     <DashboardWrapper
