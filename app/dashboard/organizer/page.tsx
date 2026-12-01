@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import OwnedPages from "@/app/components/OwnedPages";
 import { useLang } from "@/app/components/LangProvider";
 
 // Organizer tools: publish an event instantly (no review step — the site
@@ -444,6 +445,7 @@ export default function OrganizerDashboard() {
 
   return (
     <div className="flex flex-col gap-8">
+      <OwnedPages showEmpty={false} />
       {/* Publish form */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="text-lg font-bold text-white">{t("og_publish_t")}</h2>
@@ -674,7 +676,7 @@ export default function OrganizerDashboard() {
       {/* My events */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="text-lg font-bold text-white">{t("og_your_events")}</h2>
-        {followers ? <p className="mt-1 text-xs text-zinc-400">{followers} {t("og_stat_followers")}</p> : null}
+        {followers ? <p className="mt-1 text-xs text-zinc-400">{t("og_stat_followers")}: {followers}</p> : null}
         {mine.length === 0 ? (
           <p className="mt-2 text-sm text-zinc-500">{t("og_nothing")}</p>
         ) : (
