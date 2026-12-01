@@ -1,3 +1,5 @@
+import tzLookup from "tz-lookup";
+
 // Shared city resolution: exact/prefix/fuzzy lookup against our cities table,
 // plus on-demand creation of cities we do not list yet (via OpenStreetMap
 // Nominatim), so a search for any world city can trigger a crawl.
@@ -83,6 +85,7 @@ const { data, error } = await admin
         lng: r.lon ? Number(r.lon) : null,
         state_code: stateCode,
         first_seen_source: "search",
+        timezone: r.lat && r.lon ? tzLookup(Number(r.lat), Number(r.lon)) ?? null : null,
       })
       .select("id, city_name, country_name, state_code, formatted_name, lat, lng, timezone")
       .single();
