@@ -56,7 +56,24 @@ export async function resolveOrCreateCity(admin: any, query: string): Promise<Ci
     const iso: string | undefined = r?.address?.["ISO3166-2-lvl4"];
     const stateCode = iso?.startsWith("US-") ? iso.slice(3) : null;
 
-    const { data, error } = await admin
+          // Standing rule: never create a duplicate city. Reuse an existing
+      // same-name city within 25 km (covers country-name variants like
+      // "USA" vs "United States" that text matching misses).
+      const { data: dupId } = await admin.rpc("city_dup_id", {
+        p_name: cityName,
+        p_lat: r.lat ? Number(r.lat) : null,
+        p_lng: r.lon ? Number(r.lon) : null,
+      });
+      if (dupId) {
+        const { data: dup } = await admin
+          .from("cities")
+          .select("id, city_name, country_name, state_code, formatted_name, lat, lng, timezone")
+          .eq("id", dupId)
+          .single();
+        if (dup) return dup as CityRow;
+      }
+
+const { data, error } = await admin
       .from("cities")
       .insert({
         city_name: cityName,

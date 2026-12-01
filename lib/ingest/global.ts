@@ -251,6 +251,16 @@ export async function ingestGlobalFestivals(
         resolved.set(key, nearest.id);
         continue;
       }
+      // Standing rule: never create a duplicate city (same name within 25 km).
+      const { data: dupId } = await supabase.rpc("city_dup_id", {
+        p_name: p.city,
+        p_lat: p.lat,
+        p_lng: p.lng,
+      });
+      if (dupId) {
+        resolved.set(key, dupId);
+        continue;
+      }
       toInsert.push({
         city_name: p.city,
         country_name: p.country || null,

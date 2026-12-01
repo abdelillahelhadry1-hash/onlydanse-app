@@ -18,6 +18,17 @@ export async function POST(req: Request) {
 
   const formatted = formatCity(city, state, country);
 
+  // Standing rule: never create a duplicate city.
+  const { data: dupId } = await supabase.rpc("city_dup_id", {
+    p_name: city,
+    p_lat: lat || null,
+    p_lng: lng || null,
+  });
+  if (dupId) {
+    const { data: dup } = await supabase.from("cities").select().eq("id", dupId).single();
+    if (dup) return Response.json(dup);
+  }
+
   const { data, error } = await supabase
     .from("cities")
     .insert({
