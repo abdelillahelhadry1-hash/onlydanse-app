@@ -40,6 +40,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     lc_check: "Check now",
     lc_fail: "We could not find the code and the listing name on that page. Check both are visible, then try again. Nothing is published until it matches.",
     lc_unres: "Your claim is not verified yet. Nothing changes on the listing until the code check passes.",
+    lc_fallback: "Can't verify it? You can instead use a normal organizer account and add your own events. You just won't manage this existing page.",
+    lc_fallback_cta: "Create an organizer account",
   },
   fr: {
     db_show_past: "Afficher les événements passés",
@@ -79,6 +81,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     lc_check: "Vérifier",
     lc_fail: "Nous n'avons pas trouvé le code et le nom de la fiche sur cette page. Vérifiez qu'ils sont visibles, puis réessayez. Rien n'est publié tant que ça ne correspond pas.",
     lc_unres: "Votre demande n'est pas encore vérifiée. Rien ne change sur la fiche tant que le code n'est pas validé.",
+    lc_fallback: "Impossible de vérifier ? Utilisez plutôt un compte organisateur classique et ajoutez vos propres événements. Vous ne gérerez simplement pas cette fiche existante.",
+    lc_fallback_cta: "Créer un compte organisateur",
   },
   pt: {
     db_show_past: "Mostrar eventos passados",
@@ -118,6 +122,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     lc_check: "Verificar",
     lc_fail: "Não encontrámos o código e o nome da ficha nessa página. Confirme que ambos estão visíveis e tente de novo. Nada é publicado até haver correspondência.",
     lc_unres: "O seu pedido ainda não está verificado. Nada muda na ficha até o código ser validado.",
+    lc_fallback: "Não consegue verificar? Pode usar uma conta de organizador normal e adicionar os seus próprios eventos. Apenas não irá gerir esta ficha existente.",
+    lc_fallback_cta: "Criar conta de organizador",
   },
   es: {
     db_show_past: "Mostrar eventos pasados",
@@ -157,6 +163,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     lc_check: "Comprobar",
     lc_fail: "No encontramos el código y el nombre de la ficha en esa página. Comprueba que ambos se ven e inténtalo de nuevo. No se publica nada hasta que coincida.",
     lc_unres: "Tu solicitud aún no está verificada. No cambia nada en la ficha hasta que el código se valide.",
+    lc_fallback: "¿No puedes verificarlo? Puedes usar una cuenta de organizador normal y añadir tus propios eventos. Simplemente no gestionarás esta ficha existente.",
+    lc_fallback_cta: "Crear cuenta de organizador",
   },
   zh: {
     db_show_past: "显示已过期的收藏",
@@ -196,6 +204,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     lc_check: "立即检查",
     lc_fail: "我们在该页面上没有找到验证码和名称。请确认两者都可见，然后重试。匹配之前不会发布任何内容。",
     lc_unres: "你的申请尚未验证。验证码通过之前，页面不会有任何改动。",
+    lc_fallback: "无法验证？你可以改用普通的主办方账户并自行添加活动，只是不能管理这个已有页面。",
+    lc_fallback_cta: "创建主办方账户",
   },
   ja: {
     db_show_past: "過去の保存を表示",
@@ -235,6 +245,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     lc_check: "今すぐ確認",
     lc_fail: "そのページでコードと掲載名が見つかりませんでした。両方が表示されているか確認して、もう一度お試しください。一致するまで何も公開されません。",
     lc_unres: "申請はまだ確認されていません。コードの確認が通るまで、掲載は何も変更されません。",
+    lc_fallback: "確認できない場合は、通常の主催者アカウントを作成して自分のイベントを追加できます。ただし、この既存の掲載は管理できません。",
+    lc_fallback_cta: "主催者アカウントを作成",
   },
   ko: {
     db_show_past: "지난 저장 이벤트 보기",
@@ -274,6 +286,8 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     lc_check: "지금 확인",
     lc_fail: "그 페이지에서 코드와 목록 이름을 찾지 못했습니다. 둘 다 보이는지 확인하고 다시 시도하세요. 일치할 때까지 아무것도 게시되지 않습니다.",
     lc_unres: "신청이 아직 확인되지 않았습니다. 코드 확인이 통과될 때까지 목록은 바뀌지 않습니다.",
+    lc_fallback: "인증이 어렵다면 일반 주최자 계정을 만들어 직접 이벤트를 추가할 수 있습니다. 다만 이 기존 페이지는 관리할 수 없습니다.",
+    lc_fallback_cta: "주최자 계정 만들기",
   },
   de: {
     db_show_past: "Vergangene Events anzeigen",
@@ -313,5 +327,7 @@ export const PAGE_DICTS_CLAIM: Record<Lang, Record<string, string>> = {
     lc_check: "Jetzt prüfen",
     lc_fail: "Auf dieser Seite wurden Code und Eintragsname nicht gefunden. Prüfen Sie, ob beides sichtbar ist, und versuchen Sie es erneut. Es wird nichts veröffentlicht, bis es passt.",
     lc_unres: "Ihre Anfrage ist noch nicht verifiziert. Am Eintrag ändert sich nichts, bis die Code-Prüfung besteht.",
+    lc_fallback: "Nicht verifizierbar? Sie können stattdessen ein normales Veranstalterkonto nutzen und eigene Events hinzufügen. Diesen bestehenden Eintrag verwalten Sie dann nicht.",
+    lc_fallback_cta: "Veranstalterkonto erstellen",
   },
 };

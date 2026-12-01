@@ -56,6 +56,8 @@ export default function ListingClaim({ type, id }: { type: "venue" | "organizer"
       {state === "pending" && (
         <div className="max-w-md rounded-2xl border border-amber-400/20 bg-[#14141F] p-4 text-sm">
           <p className="text-amber-300">{note || t("lc_unres")}</p>
+          <p className="mt-3 text-xs text-zinc-400">{t("lc_fallback")}</p>
+          <a href="/dashboard" className="mt-1 inline-block text-xs font-semibold text-fuchsia-400 underline">{t("lc_fallback_cta")}</a>
           {code && (
             <>
               <p className="mt-3 text-xs text-zinc-400">{t("lc_code_h")}</p>
