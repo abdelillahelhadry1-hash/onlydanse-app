@@ -17,6 +17,8 @@ export type OrganizerRow = {
 
 export type VenueRow = {
   id: string;
+  description?: string | null;
+  website?: string | null;
   name: string;
   address: string | null;
   city_id: string | null;
@@ -87,7 +89,7 @@ export async function getVenueById(id: string): Promise<VenueRow | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data } = await supabaseRead()
     .from("venues")
-    .select("id, name, address, city_id, lat, lng, cities:city_id(formatted_name), events(count)")
+    .select("id, name, address, description, website, city_id, lat, lng, cities:city_id(formatted_name), events(count)")
     .eq("id", id)
     .maybeSingle();
   return data ? withCount([data])[0] : null;

@@ -7,6 +7,7 @@ import { getVenueById, getEventsForVenue } from "@/lib/directory";
 import { SITE_URL } from "@/lib/site";
 import EventCard from "@/app/components/EventCard";
 import FollowButton from "@/app/components/FollowButton";
+import ViewPing from "@/app/components/ViewPing";
 import ListingClaim from "@/app/components/ListingClaim";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
@@ -65,6 +66,7 @@ export default async function VenueDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <ViewPing venueId={venue.id} />
       <Link href="/studios" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">
         ← Back to studios
       </Link>
@@ -84,6 +86,13 @@ export default async function VenueDetailPage({
           <ListingClaim type="venue" id={venue.id} />
         </div>
       </div>
+
+      {venue.description && <p className="mt-6 max-w-3xl whitespace-pre-line text-zinc-300">{venue.description}</p>}
+      {venue.website && /^https?:\/\//i.test(venue.website) && (
+        <a href={venue.website} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 inline-block text-sm text-fuchsia-400 hover:text-fuchsia-300">
+          {venue.website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")} ↗
+        </a>
+      )}
 
       {venue.lat != null && venue.lng != null && (
         <iframe
