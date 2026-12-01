@@ -49,7 +49,12 @@ export async function publishVenueNights(admin: any, venueId: string | null, dry
     let gq = admin.from("events").select("id, external_url").eq("source", "venue_schedule").gte("start_time", nowIso);
     if (venueId) gq = gq.eq("venue_id", venueId);
     const { data: gen } = await gq;
-    const stale = (gen ?? []).filter((g: any) => !liveSet.has(String(g.external_url).split("#")[0])).map((g: any) => g.id);
+    // Only owner-rule nights are cleaned up here. Nights generated earlier from
+  // scraped venue pages stay until they pass: no event is deleted without the
+  // user's OK.
+  const stale = (gen ?? [])
+    .filter((g: any) => String(g.external_url).includes("?rule=") && !liveSet.has(String(g.external_url).split("#")[0]))
+    .map((g: any) => g.id);
     if (stale.length) await admin.from("events").delete().in("id", stale);
   }
   return { created: created.length, skipped_dated_listing: skipped, sample: created.slice(0, 20) };
