@@ -74,6 +74,23 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
   const [cityPicks, setCityPicks] = useState<{ description: string }[]>([]);
   const [city, setCity] = useState<CityRow | null>(null);
   const [venueName, setVenueName] = useState("");
+  // Studios this user owns: events at one of them are linked to its page.
+  const [studios, setStudios] = useState<{ id: string; name: string; city_id: string | null }[]>([]);
+  const [studioId, setStudioId] = useState("");
+  useEffect(() => {
+    if (!userId) return;
+    supabase.from("venues").select("id, name, city_id").eq("owner_user_id", userId).then(({ data }) => setStudios((data as any[]) ?? []));
+  }, [userId]);
+  async function pickStudio(id: string) {
+    setStudioId(id);
+    const st = studios.find((x) => x.id === id);
+    if (!st) return;
+    setVenueName(st.name);
+    if (st.city_id) {
+      const { data } = await supabase.from("cities").select("id, formatted_name, timezone").eq("id", st.city_id).maybeSingle();
+      if (data) { setCity(data as CityRow); setCityQuery((data as CityRow).formatted_name ?? ""); }
+    }
+  }
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [priceMin, setPriceMin] = useState("");
@@ -188,8 +205,8 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
   }): Promise<{ id?: string; error?: string }> {
     if (!userId || !city) return { error: "missing user or city" };
 
-    let venueId: string | null = null;
-    if (e.venueName?.trim()) {
+    let venueId: string | null = studioId || null;
+    if (!venueId && e.venueName?.trim()) {
       const { data: v } = await supabase
         .from("venues")
         .insert({ name: e.venueName.trim(), city_id: city.id })
@@ -498,9 +515,19 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
             )}
           </label>
 
+          {studios.length > 0 && (
+            <label className={labelCls}>
+              {t("og_studio_pick")}
+              <select value={studioId} onChange={(e) => pickStudio(e.target.value)} className={inputCls}>
+                <option value="">–</option>
+                {studios.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </label>
+          )}
+
           <label className={labelCls}>
             {t("og_venue")}
-            <input value={venueName} onChange={(e) => setVenueName(e.target.value)} className={inputCls} placeholder={t("og_venue_ph")} />
+            <input value={venueName} onChange={(e) => { setVenueName(e.target.value); setStudioId(""); }} className={inputCls} placeholder={t("og_venue_ph")} />
           </label>
 
           <label className={labelCls}>
