@@ -7,7 +7,7 @@ import { kickWorker } from "@/lib/kickWorker";
 // demand in a queue (deduplicated per city in 15 minute buckets). A scheduled
 // worker does the crawling within a fixed budget.
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60; // the kick's waitUntil outlives the response
 
 export async function POST(req: Request) {
   let body: { city?: string };
