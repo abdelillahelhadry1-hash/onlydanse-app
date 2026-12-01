@@ -199,7 +199,11 @@ async function ensureBaseSourcesForCity(
   const found: { id: string; url: string; city_id: string }[] = [];
   for (const url of candidateUrls(city)) {
     const html = await fetchPage(url);
-    const events = html ? extractEventsFromHtml(html, url) : [];
+    // No page, no verdict: a timeout/block is transient, so record nothing
+    // and let the next crawl probe again. Only a fetched page with no
+    // in-city events earns the disabled row and its 7-day backoff.
+    if (html == null) continue;
+    const events = extractEventsFromHtml(html, url);
     // A broadening directory only counts when it lists at least one event
     // actually in this city; otherwise discovery gets its turn below.
     const ok = events.some((e) => eventInCity(e, cityRef, url));
@@ -352,11 +356,15 @@ async function addCategorySources(
   const results = await Promise.all(
     batch.map(async (url) => {
       const html = await fetchPage(url);
-      const events = html ? extractEventsFromHtml(html, url) : [];
+      // null page = transient failure, no verdict; skip the upsert so the
+      // next crawl probes this candidate again instead of waiting a week.
+      if (html == null) return { url, ok: null };
+      const events = extractEventsFromHtml(html, url);
       return { url, ok: events.some((e) => eventInCity(e, cityRef, url)) };
     })
   );
   for (const r of results) {
+    if (r.ok == null) continue;
     const { data: row, error } = await supabase
       .from("event_sources")
       .upsert(
