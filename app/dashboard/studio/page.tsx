@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import CreateStudio from "@/app/components/CreateStudio";
 import { useLang } from "@/app/components/LangProvider";
 
 type V = { id: string; name: string; address: string | null; website: string | null; description: string | null };
@@ -140,6 +141,7 @@ export default function StudioDashboard() {
   const { t } = useLang();
   const [rows, setRows] = useState<V[] | null>(null);
 
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     const sb = supabaseBrowserClient();
     sb.auth.getUser().then(async ({ data }) => {
@@ -147,7 +149,7 @@ export default function StudioDashboard() {
       const { data: vs } = await sb.from("venues").select("id, name, address, website, description").eq("owner_user_id", data.user.id);
       setRows((vs as V[]) ?? []);
     });
-  }, []);
+  }, [reload]);
 
   if (rows === null) return null;
   if (rows.length === 0) {
@@ -158,6 +160,8 @@ export default function StudioDashboard() {
         <Link href="/studios" className="mt-6 inline-block rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-6 py-2.5 text-sm font-semibold text-white hover:opacity-90">
           {t("sd_find")}
         </Link>
+        <p className="mt-8 text-sm text-zinc-500">{t("cs_or")}</p>
+        <div className="mx-auto mt-3 max-w-lg"><CreateStudio onCreated={() => setReload((n) => n + 1)} /></div>
       </div>
     );
   }
@@ -165,6 +169,10 @@ export default function StudioDashboard() {
     <div className="space-y-5">
       <h2 className="text-xl font-bold text-white">{t("sd_title")}</h2>
       {rows.map((v) => <StudioCard key={v.id} v={v} />)}
+      <details className="rounded-2xl border border-white/10 bg-[#14141F] p-4">
+        <summary className="cursor-pointer text-sm text-zinc-300">{t("cs_or")} {t("cs_title")}</summary>
+        <div className="mt-4"><CreateStudio onCreated={() => setReload((n) => n + 1)} /></div>
+      </details>
     </div>
   );
 }

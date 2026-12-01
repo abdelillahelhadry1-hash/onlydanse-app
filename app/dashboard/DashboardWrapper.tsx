@@ -15,7 +15,7 @@ import type { Lang } from "@/lib/i18n";
 import DancerDashboard from "./dancer/DancerDashboard";
 import InstructorDashboard from "./instructor/page";
 import StudioDashboard from "./studio/page";
-import OrganizerDashboard from "./organizer/page";
+import OrganizerDashboard from "./organizer/OrganizerPanel";
 
 type Role = { role: string; is_primary: boolean };
 
@@ -290,8 +290,8 @@ export default function DashboardWrapper({ user, profile, roles, upcoming, recom
         {activeRole === "dancer" && (
           <DancerDashboard upcoming={upcoming} recommended={recommended} city={profile.city} />
         )}
-        {activeRole === "instructor" && <InstructorDashboard />}
-        {activeRole === "studio" && <StudioDashboard />}
+        {activeRole === "instructor" && (<div className="space-y-8"><InstructorDashboard /><OrganizerDashboard embedded /></div>)}
+        {activeRole === "studio" && (<div className="space-y-8"><StudioDashboard /><OrganizerDashboard embedded /></div>)}
         {activeRole === "organizer" && <OrganizerDashboard />}
       </div>
     </div>
