@@ -143,14 +143,14 @@ export default async function EventDetailPage({
         }}
       >
         <SaveEventButton eventId={event.id} />
-        <div className="w-full bg-gradient-to-t from-black/80 to-transparent px-4 py-8">
+        <div className="w-full bg-gradient-to-t from-black/95 via-black/80 to-black/10 px-4 pb-6 pt-24">
           <div className="max-w-3xl mx-auto">
             <ViewPing eventId={event.id} />
-            <h1 className="text-2xl sm:text-3xl font-bold text-white">{event.name}</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">{event.name}</h1>
             {(event as any).cancelled && (
               <p className="mt-2 inline-block rounded-full bg-rose-500/20 px-3 py-1 text-xs font-semibold uppercase text-rose-300">{translate(lang, "og_cancelled")}</p>
             )}
-            <p className="mt-1 text-zinc-300">
+            <p className="mt-1 text-zinc-200 [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]">
               {event.cities?.formatted_name ?? translate(lang, "ed_tba")} ·{" "}
               {formatEventDate(event.start_time, event.cities?.timezone)}
             </p>
