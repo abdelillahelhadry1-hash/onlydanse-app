@@ -42,6 +42,14 @@ export async function GET(req: Request) {
   const { data: profs } = await supabase.from("profiles").select("user_id,language,city,city_id,last_search_city,detected_city,home_city:city_id(formatted_name,city_name)").in("user_id", ids);
   const prof = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
 
+  // Styles and days each dancer picked in "For you" (none picked = whole city list).
+  const { data: prefRows } = await supabase.from("dancer_prefs").select("user_id,style_ids,weekdays").in("user_id", ids);
+  const prefs = new Map((prefRows ?? []).map((r: any) => [r.user_id, r]));
+  const dayOf = (iso: string, tz: string | null) => {
+    try { return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz || undefined }).format(new Date(iso))); }
+    catch { return (new Date(iso).getUTCDay() + 6) % 7; }
+  };
+
   async function deliver(m: { user_id: string; email: string }, kind: string, ref: string, subject: string, html: string) {
     if (budget <= 0) return;
     const { data: done } = await supabase.from("email_log").select("id").eq("user_id", m.user_id).eq("kind", kind).eq("ref", ref).maybeSingle();
@@ -114,20 +122,33 @@ export async function GET(req: Request) {
 
       const city = p?.city?.trim() || p?.home_city?.formatted_name || p?.home_city?.city_name || p?.last_search_city?.trim() || p?.detected_city?.trim();
       let cityEvs: any[] = [];
+      let personalised = false;
       if (city) {
         if (!cityCache.has(city)) {
-          const evs = await getEvents({ city, limit: 40 });
+          const evs = await getEvents({ city, limit: 80 });
           const weekEnd = Date.now() + 7 * 86400e3;
-          cityCache.set(city, evs.filter((e: any) => isEmailDanceEvent(e) && new Date(e.start_time).getTime() <= weekEnd).slice(0, 6));
+          cityCache.set(city, evs.filter((e: any) => isEmailDanceEvent(e) && !e.cancelled && new Date(e.start_time).getTime() <= weekEnd));
         }
         cityEvs = cityCache.get(city)!;
+        const pr: any = prefs.get(m.user_id);
+        const hasPrefs = !!pr && ((pr.style_ids?.length ?? 0) > 0 || (pr.weekdays?.length ?? 0) > 0);
+        if (hasPrefs) {
+          cityEvs = cityEvs.filter((e: any) => {
+            const sids: string[] = (e.event_styles ?? []).map((x: any) => x.style_id);
+            const styleOk = !pr.style_ids?.length || sids.some((x) => pr.style_ids.includes(x));
+            const dayOk = !pr.weekdays?.length || pr.weekdays.includes(dayOf(e.start_time, e.cities?.timezone));
+            return styleOk && dayOk;
+          });
+          personalised = true;
+        }
+        cityEvs = cityEvs.slice(0, 6);
       }
 
       const seenIds = new Set(followEvs.map((e: any) => e.id));
       const items = [...followEvs, ...cityEvs.filter((e: any) => !seenIds.has(e.id))];
       if (items.length === 0) { report.skipped++; continue; } // never send an empty update
       const heading = city ? et(lang, "dig_h", { city }) : et(lang, "dig_sub_follow");
-      const intro = followEvs.length ? et(lang, "dig_b_follow") : et(lang, "dig_b");
+      const intro = followEvs.length ? et(lang, "dig_b_follow") : personalised ? et(lang, "dig_b_pref") : et(lang, "dig_b");
       const cta = city
         ? { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }
         : { url: `${SITE}/dashboard#following`, label: et(lang, "browse") };

@@ -26,17 +26,20 @@ export default function ForYou({ pool, city }: { pool: any[]; city: string | nul
   const [pickedDays, setPickedDays] = useState<number[]>([]);
   const [followed, setFollowed] = useState<Set<string>>(new Set());
   const [ready, setReady] = useState(false);
+  const [optIn, setOptIn] = useState(false);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   useEffect(() => {
     const sb = supabaseBrowserClient();
     sb.auth.getUser().then(async ({ data }) => {
       if (!data.user) return setReady(true);
-      const [{ data: st }, { data: pr }, { data: fo }] = await Promise.all([
+      const [{ data: st }, { data: pr }, { data: fo }, { data: prof }] = await Promise.all([
         sb.from("styles").select("id, name").order("name"),
         sb.from("dancer_prefs").select("style_ids, weekdays").eq("user_id", data.user.id).maybeSingle(),
         sb.from("follows").select("target_type, target_id"),
+        sb.from("profiles").select("marketing_opt_in").eq("user_id", data.user.id).maybeSingle(),
       ]);
+      setOptIn(!!(prof as any)?.marketing_opt_in);
       setStyles((st as Style[]) ?? []);
       setPickedStyles((pr as any)?.style_ids ?? []);
       setPickedDays((pr as any)?.weekdays ?? []);
@@ -50,6 +53,16 @@ export default function ForYou({ pool, city }: { pool: any[]; city: string | nul
     const sb = supabaseBrowserClient();
     const { data } = await sb.auth.getUser();
     if (!data.user) return setState("error");
+    // Same consent record as Edit profile; ticking it records when and where.
+    const { data: cur } = await sb.from("profiles").select("marketing_opt_in").eq("user_id", data.user.id).maybeSingle();
+    if (!!(cur as any)?.marketing_opt_in !== optIn) {
+      const patch: any = { marketing_opt_in: optIn };
+      if (optIn) { patch.marketing_consent_at = new Date().toISOString(); patch.marketing_consent_source = "for_you_preferences"; }
+      else patch.marketing_consent_source = "for_you_preferences_withdrawn";
+      const { error: pe } = await sb.from("profiles").update(patch).eq("user_id", data.user.id);
+      if (pe) return setState("error");
+      if (optIn) await fetch("/api/marketing/resubscribe", { method: "POST" });
+    }
     const { error } = await sb.from("dancer_prefs").upsert({
       user_id: data.user.id, style_ids: pickedStyles, weekdays: pickedDays, updated_at: new Date().toISOString(),
     });
@@ -98,8 +111,12 @@ export default function ForYou({ pool, city }: { pool: any[]; city: string | nul
             <button key={i} type="button" onClick={() => setPickedDays(toggle(pickedDays, i))} className={chip(pickedDays.includes(i))}>{d}</button>
           ))}
         </div>
+        <label className="mt-5 flex items-start gap-3 text-xs text-zinc-400">
+          <input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-white/20 bg-white/5 accent-fuchsia-500" />
+          <span>{t("au_updates")}</span>
+        </label>
         <button type="button" onClick={save} disabled={state === "saving"}
-          className="mt-5 rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          className="mt-4 rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">
           {state === "saving" ? t("db_saving") : t("db_save")}
         </button>
         {state === "saved" && <span className="ml-3 text-sm text-emerald-400">{t("db_saved")}</span>}

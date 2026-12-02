@@ -1,6 +1,7 @@
 // Email copy in the 8 UI languages (reminders, weekly digest, claim decisions).
 export const EMAIL_TEXT: Record<string, Record<string, string>> = {
   "en": {
+    "dig_b_pref": "Matched to the styles and days you picked.",
     "dig_sub_follow": "New events from people you follow",
     "dig_b_follow": "Starts with new events from organizers and studios you follow.",
     "browse": "Explore more events",
@@ -25,6 +26,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "SAMPLE"
   },
   "fr": {
+    "dig_b_pref": "Choisis selon les styles et les jours que vous avez indiqués.",
     "dig_sub_follow": "Nouveaux événements de vos abonnements",
     "dig_b_follow": "Commence par les nouveaux événements des organisateurs et studios que vous suivez.",
     "browse": "Explorer les événements",
@@ -49,6 +51,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EXEMPLE"
   },
   "pt": {
+    "dig_b_pref": "Escolhidos segundo os estilos e dias que indicou.",
     "dig_sub_follow": "Novos eventos de quem segue",
     "dig_b_follow": "Começa com os novos eventos dos organizadores e estúdios que segue.",
     "browse": "Explorar mais eventos",
@@ -73,6 +76,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EXEMPLO"
   },
   "es": {
+    "dig_b_pref": "Elegidos según los estilos y días que indicaste.",
     "dig_sub_follow": "Nuevos eventos de quienes sigues",
     "dig_b_follow": "Empieza con los nuevos eventos de los organizadores y estudios que sigues.",
     "browse": "Explorar más eventos",
@@ -97,6 +101,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EJEMPLO"
   },
   "zh": {
+    "dig_b_pref": "根据你选择的舞种和日期挑选。",
     "dig_sub_follow": "你关注的人的新活动",
     "dig_b_follow": "首先是你关注的组织者和工作室的新活动。",
     "browse": "发现更多活动",
@@ -121,6 +126,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "示例"
   },
   "ja": {
+    "dig_b_pref": "選んだスタイルと曜日に合わせています。",
     "dig_sub_follow": "フォロー中の新着イベント",
     "dig_b_follow": "フォローしている主催者やスタジオの新しいイベントからお届けします。",
     "browse": "他のイベントを探す",
@@ -145,6 +151,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "サンプル"
   },
   "ko": {
+    "dig_b_pref": "선택하신 스타일과 요일에 맞춰 골랐습니다.",
     "dig_sub_follow": "팔로우한 사람들의 새 이벤트",
     "dig_b_follow": "팔로우한 주최자와 스튜디오의 새 이벤트부터 시작합니다.",
     "browse": "더 많은 이벤트 보기",
@@ -169,6 +176,7 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "샘플"
   },
   "de": {
+    "dig_b_pref": "Passend zu den Stilen und Tagen, die du gewählt hast.",
     "dig_sub_follow": "Neue Events von deinen Kontakten",
     "dig_b_follow": "Beginnt mit neuen Events der Organisatoren und Studios, denen du folgst.",
     "browse": "Weitere Events entdecken",
