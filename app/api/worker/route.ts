@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadTaxonomy, ingestSource } from "@/lib/ingest/pipeline";
 import { ensureSourcesForCity } from "@/lib/ingest/sources";
+import { resolveOrCreateCity } from "@/lib/cities";
 import { kickWorker } from "@/lib/kickWorker";
 
 // Demand worker. Called hourly by a GitHub Actions schedule (free). Claims
@@ -34,6 +35,17 @@ export async function POST(req: Request) {
       await fetch(u, { headers: { authorization: `Bearer ${secret}` } });
     } catch {}
   }
+
+  // Most-requested unknown places (3+ requests) become real cities and join the
+  // crawl queue. Max 2 per run; Nominatim is free and we call it gently.
+  try {
+    const { data: wanted } = await admin.from("city_requests").select("name_key,name").is("promoted_at", null).gte("hits", 3).order("hits", { ascending: false }).limit(2);
+    for (const w of wanted ?? []) {
+      await admin.from("city_requests").update({ promoted_at: new Date().toISOString() }).eq("name_key", w.name_key);
+      const c = await resolveOrCreateCity(admin, w.name);
+      if (c) await admin.rpc("enqueue_city_demand", { p_city: c.id });
+    }
+  } catch {}
 
   const { typeIds, styleIds } = await loadTaxonomy(admin);
   const t0 = Date.now();

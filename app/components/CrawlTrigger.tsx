@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "./LangProvider";
 
@@ -32,7 +33,7 @@ type State =
 // events in that city once, then refresh the page if it found some. The
 // server applies its own rate limits; the localStorage guard below just
 // avoids re-firing on every page view.
-export default function CrawlTrigger({ city, count }: { city: string; count: number }) {
+function Trigger({ city, count }: { city: string; count: number }) {
   const router = useRouter();
   const { t } = useLang();
   const [state, setState] = useState<State>("idle");
@@ -122,4 +123,18 @@ export default function CrawlTrigger({ city, count }: { city: string; count: num
   }
 
   return null;
+}
+
+export default function CrawlTrigger({ city, count }: { city: string; count: number }) {
+  const { t } = useLang();
+  return (
+    <>
+      <Trigger city={city} count={count} />
+      {count < 3 && (
+        <Link href={`/subscribe?city=${encodeURIComponent(city)}`} className="mt-3 block text-sm font-medium text-[#ff6b86] hover:underline">
+          {t("ct_notify", { city })}
+        </Link>
+      )}
+    </>
+  );
 }

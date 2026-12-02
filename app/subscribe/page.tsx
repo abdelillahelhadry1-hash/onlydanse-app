@@ -11,7 +11,9 @@ const ROLES = ["dancer", "instructor", "studio", "organizer", "fan"];
 
 function Form() {
   const { t, lang } = useLang();
-  const status = useSearchParams().get("status");
+  const sp = useSearchParams();
+  const status = sp.get("status");
+  const cityParam = sp.get("city");
   const [styles, setStyles] = useState<Style[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [role, setRole] = useState("dancer");
@@ -34,6 +36,17 @@ function Form() {
     }, 250);
     return () => clearTimeout(h);
   }, [cityQuery, city]);
+
+  useEffect(() => {
+    if (!cityParam) return;
+    (async () => {
+      const res = await fetch(`/api/places?input=${encodeURIComponent(cityParam)}`);
+      const d = await res.json().catch(() => ({}));
+      const first = d.predictions?.[0]?.description;
+      if (first) { await pickCity(first); } else setCityQuery(cityParam);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cityParam]);
 
   async function pickCity(description: string) {
     setPicks([]); setCityQuery(description);
