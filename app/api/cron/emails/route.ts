@@ -36,7 +36,12 @@ export async function GET(req: Request) {
   let budget = MAX_PER_RUN;
 
   const { data: list } = await supabase.from("mailing_dancers").select("user_id,email");
-  const members = (list ?? []) as { user_id: string; email: string }[];
+  let members = (list ?? []) as { user_id: string; email: string }[];
+  // ?only=<address>&test=1: send just to that one opted-in member, subject marked
+  // [TEST], and leave the send log alone so the real weekly run is not blocked.
+  const only = url.searchParams.get("only")?.toLowerCase();
+  const test = url.searchParams.get("test") === "1";
+  if (only) members = members.filter((m) => m.email.toLowerCase() === only);
   if (members.length === 0) return NextResponse.json(report);
   const ids = members.map((m) => m.user_id);
   const { data: profs } = await supabase.from("profiles").select("user_id,language,city,city_id,last_search_city,detected_city,home_city:city_id(formatted_name,city_name)").in("user_id", ids);
@@ -52,13 +57,14 @@ export async function GET(req: Request) {
 
   async function deliver(m: { user_id: string; email: string }, kind: string, ref: string, subject: string, html: string) {
     if (budget <= 0) return;
-    const { data: done } = await supabase.from("email_log").select("id").eq("user_id", m.user_id).eq("kind", kind).eq("ref", ref).maybeSingle();
+    if (test) subject = `[TEST] ${subject}`;
+    const { data: done } = !test ? await supabase.from("email_log").select("id").eq("user_id", m.user_id).eq("kind", kind).eq("ref", ref).maybeSingle() : { data: null };
     if (done) { report.skipped++; return; }
     if (!live) { report.sample.push(`${kind}:${ref}`); (kind === "reminder" ? report.reminders++ : report.digests++); return; }
     budget--;
     const r = await sendEmail({ to: m.email, subject, html, marketing: true });
     if (!r.ok) { report.errors++; return; }
-    await supabase.from("email_log").insert({ user_id: m.user_id, email: m.email, kind, ref });
+    if (!test) await supabase.from("email_log").insert({ user_id: m.user_id, email: m.email, kind, ref });
     kind === "reminder" ? report.reminders++ : report.digests++;
   }
 

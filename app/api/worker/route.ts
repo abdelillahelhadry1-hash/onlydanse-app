@@ -20,6 +20,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const admin = supabaseAdmin();
+
+  // One-shot: a [TEST] weekly digest to a single opted-in member. Set
+  // app_settings 'email_test_to' = address; the next run sends it once and clears it.
+  const { data: testRow } = await admin.from("app_settings").select("value").eq("key", "email_test_to").maybeSingle();
+  if (testRow?.value) {
+    await admin.from("app_settings").delete().eq("key", "email_test_to");
+    try {
+      const u = new URL("/api/cron/emails", req.url);
+      u.searchParams.set("only", String(testRow.value));
+      u.searchParams.set("digest", "1");
+      u.searchParams.set("test", "1");
+      await fetch(u, { headers: { authorization: `Bearer ${secret}` } });
+    } catch {}
+  }
+
   const { typeIds, styleIds } = await loadTaxonomy(admin);
   const t0 = Date.now();
   const report: any[] = [];
