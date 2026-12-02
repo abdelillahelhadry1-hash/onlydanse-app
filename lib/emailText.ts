@@ -1,6 +1,10 @@
 // Email copy in the 8 UI languages (reminders, weekly digest, claim decisions).
 export const EMAIL_TEXT: Record<string, Record<string, string>> = {
   "en": {
+    "conf_sub": "Confirm your OnlyDanse weekly email",
+    "conf_h": "Confirm your weekly email",
+    "conf_b": "Tap to confirm you want the weekly list for {city}. If this wasn't you, ignore this email.",
+    "conf_cta": "Confirm",
     "dig_b_pref": "Matched to the styles and days you picked.",
     "dig_sub_follow": "New events from people you follow",
     "dig_b_follow": "Starts with new events from organizers and studios you follow.",
@@ -26,6 +30,10 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "SAMPLE"
   },
   "fr": {
+    "conf_sub": "Confirmez votre email hebdomadaire OnlyDanse",
+    "conf_h": "Confirmez votre email hebdomadaire",
+    "conf_b": "Appuyez pour confirmer que vous voulez la liste hebdomadaire pour {city}. Si ce n'était pas vous, ignorez cet email.",
+    "conf_cta": "Confirmer",
     "dig_b_pref": "Choisis selon les styles et les jours que vous avez indiqués.",
     "dig_sub_follow": "Nouveaux événements de vos abonnements",
     "dig_b_follow": "Commence par les nouveaux événements des organisateurs et studios que vous suivez.",
@@ -51,6 +59,10 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EXEMPLE"
   },
   "pt": {
+    "conf_sub": "Confirme o seu email semanal OnlyDanse",
+    "conf_h": "Confirme o seu email semanal",
+    "conf_b": "Toque para confirmar que quer a lista semanal para {city}. Se não foi você, ignore este email.",
+    "conf_cta": "Confirmar",
     "dig_b_pref": "Escolhidos segundo os estilos e dias que indicou.",
     "dig_sub_follow": "Novos eventos de quem segue",
     "dig_b_follow": "Começa com os novos eventos dos organizadores e estúdios que segue.",
@@ -76,6 +88,10 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EXEMPLO"
   },
   "es": {
+    "conf_sub": "Confirma tu email semanal de OnlyDanse",
+    "conf_h": "Confirma tu email semanal",
+    "conf_b": "Pulsa para confirmar que quieres la lista semanal de {city}. Si no fuiste tú, ignora este email.",
+    "conf_cta": "Confirmar",
     "dig_b_pref": "Elegidos según los estilos y días que indicaste.",
     "dig_sub_follow": "Nuevos eventos de quienes sigues",
     "dig_b_follow": "Empieza con los nuevos eventos de los organizadores y estudios que sigues.",
@@ -101,6 +117,10 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "EJEMPLO"
   },
   "zh": {
+    "conf_sub": "确认你的 OnlyDanse 每周邮件",
+    "conf_h": "确认你的每周邮件",
+    "conf_b": "点击确认你想接收 {city} 的每周列表。如果不是你本人操作，请忽略此邮件。",
+    "conf_cta": "确认",
     "dig_b_pref": "根据你选择的舞种和日期挑选。",
     "dig_sub_follow": "你关注的人的新活动",
     "dig_b_follow": "首先是你关注的组织者和工作室的新活动。",
@@ -126,6 +146,10 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "示例"
   },
   "ja": {
+    "conf_sub": "OnlyDanse の週刊メールを確認してください",
+    "conf_h": "週刊メールの確認",
+    "conf_b": "{city} の週刊リストを受け取る場合は、タップして確認してください。心当たりがない場合は、このメールを無視してください。",
+    "conf_cta": "確認する",
     "dig_b_pref": "選んだスタイルと曜日に合わせています。",
     "dig_sub_follow": "フォロー中の新着イベント",
     "dig_b_follow": "フォローしている主催者やスタジオの新しいイベントからお届けします。",
@@ -151,6 +175,10 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "サンプル"
   },
   "ko": {
+    "conf_sub": "OnlyDanse 주간 이메일을 확인해 주세요",
+    "conf_h": "주간 이메일 확인",
+    "conf_b": "{city}의 주간 목록을 받으시려면 눌러서 확인해 주세요. 본인이 아니라면 이 이메일을 무시하세요.",
+    "conf_cta": "확인",
     "dig_b_pref": "선택하신 스타일과 요일에 맞춰 골랐습니다.",
     "dig_sub_follow": "팔로우한 사람들의 새 이벤트",
     "dig_b_follow": "팔로우한 주최자와 스튜디오의 새 이벤트부터 시작합니다.",
@@ -176,6 +204,10 @@ export const EMAIL_TEXT: Record<string, Record<string, string>> = {
     "sample": "샘플"
   },
   "de": {
+    "conf_sub": "Bestätige deine OnlyDanse Wochen-E-Mail",
+    "conf_h": "Bestätige deine Wochen-E-Mail",
+    "conf_b": "Tippe, um zu bestätigen, dass du die Wochenliste für {city} möchtest. Wenn du das nicht warst, ignoriere diese E-Mail.",
+    "conf_cta": "Bestätigen",
     "dig_b_pref": "Passend zu den Stilen und Tagen, die du gewählt hast.",
     "dig_sub_follow": "Neue Events von deinen Kontakten",
     "dig_b_follow": "Beginnt mit neuen Events der Organisatoren und Studios, denen du folgst.",

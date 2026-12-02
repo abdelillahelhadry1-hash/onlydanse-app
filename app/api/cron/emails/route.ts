@@ -42,7 +42,6 @@ export async function GET(req: Request) {
   const only = url.searchParams.get("only")?.toLowerCase();
   const test = url.searchParams.get("test") === "1";
   if (only) members = members.filter((m) => m.email.toLowerCase() === only);
-  if (members.length === 0) return NextResponse.json(report);
   const ids = members.map((m) => m.user_id);
   const { data: profs } = await supabase.from("profiles").select("user_id,language,city,city_id,last_search_city,detected_city,home_city:city_id(formatted_name,city_name)").in("user_id", ids);
   const prof = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
@@ -86,6 +85,7 @@ export async function GET(req: Request) {
 
   // 2) Weekly update, Mondays (UTC) or ?digest=1.
   const monday = new Date().getUTCDay() === 1 || url.searchParams.get("digest") === "1";
+  const monday2 = monday;
   if (monday) {
     const week = new Date().toISOString().slice(0, 10);
     const cityCache = new Map<string, any[]>();
@@ -160,6 +160,44 @@ export async function GET(req: Request) {
         : { url: `${SITE}/dashboard#following`, label: et(lang, "browse") };
       await deliver(m, "digest", week, city ? et(lang, "dig_sub", { city }) : et(lang, "dig_sub_follow"),
         layout({ lang, heading, intro, items: items.map(item), cta, email: m.email, marketing: true }));
+    }
+  }
+
+  // 3) Public subscribers (confirmed only): weekly list per area and styles,
+  // Mondays (UTC) or ?digest=1. Same send log and cap; one per person per week.
+  if (monday2) {
+    const week = new Date().toISOString().slice(0, 10);
+    const { data: subs } = await supabase.from("email_subscribers").select("id,email,city_id,style_ids,language,cities:city_id(formatted_name,city_name)").not("confirmed_at", "is", null);
+    const { data: supp } = await supabase.from("email_suppressions").select("email");
+    const blocked = new Set((supp ?? []).map((x: any) => String(x.email).toLowerCase()));
+    const byCity = new Map<string, any[]>();
+    for (const sb of (subs ?? []) as any[]) {
+      if (blocked.has(sb.email.toLowerCase())) continue;
+      if (only && sb.email.toLowerCase() !== only) continue;
+      if (members.some((m) => m.email.toLowerCase() === sb.email.toLowerCase())) continue; // account holders already get the member digest
+      if (budget <= 0) break;
+      if (!byCity.has(sb.city_id)) {
+        const evs = await getEvents({ city_id: sb.city_id, limit: 80 });
+        const weekEnd = Date.now() + 7 * 86400e3;
+        byCity.set(sb.city_id, evs.filter((e: any) => isEmailDanceEvent(e) && !e.cancelled && new Date(e.start_time).getTime() <= weekEnd));
+      }
+      let evs = byCity.get(sb.city_id)!;
+      const hasStyles = (sb.style_ids?.length ?? 0) > 0;
+      if (hasStyles) evs = evs.filter((e: any) => (e.event_styles ?? []).some((x: any) => sb.style_ids.includes(x.style_id)));
+      evs = evs.slice(0, 6);
+      if (evs.length === 0) { report.skipped++; continue; }
+      const lang = normalizeLanguage(sb.language);
+      const city = sb.cities?.formatted_name ?? sb.cities?.city_name ?? "";
+      if (!test) {
+        const { data: done } = await supabase.from("email_log").select("id").eq("email", sb.email).eq("kind", "sub_digest").eq("ref", week).maybeSingle();
+        if (done) { report.skipped++; continue; }
+      }
+      if (!live) { report.digests++; report.sample.push(`sub_digest:${sb.id}`); continue; }
+      budget--;
+      const r = await sendEmail({ to: sb.email, subject: (test ? "[TEST] " : "") + et(lang, "dig_sub", { city }), html: layout({ lang, heading: et(lang, "dig_h", { city }), intro: et(lang, hasStyles ? "dig_b_pref" : "dig_b"), items: evs.map(item), cta: { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email: sb.email, marketing: true }), marketing: true });
+      if (!r.ok) { report.errors++; continue; }
+      if (!test) await supabase.from("email_log").insert({ email: sb.email, kind: "sub_digest", ref: week });
+      report.digests++;
     }
   }
   return NextResponse.json(report);
