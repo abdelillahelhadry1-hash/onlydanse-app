@@ -174,7 +174,7 @@ export async function GET(req: Request) {
     for (const sb of (subs ?? []) as any[]) {
       if (blocked.has(sb.email.toLowerCase())) continue;
       if (only && sb.email.toLowerCase() !== only) continue;
-      if (members.some((m) => m.email.toLowerCase() === sb.email.toLowerCase())) continue; // account holders already get the member digest
+      if (!test && members.some((m) => m.email.toLowerCase() === sb.email.toLowerCase())) continue; // account holders already get the member digest
       if (budget <= 0) break;
       if (!byCity.has(sb.city_id)) {
         const evs = await getEvents({ city_id: sb.city_id, limit: 80 });
