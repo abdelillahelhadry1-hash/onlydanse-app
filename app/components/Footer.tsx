@@ -33,6 +33,7 @@ export default function Footer() {
           <ul className="space-y-2 text-zinc-500">
             <li><Link href="/about" className="hover:text-white transition-colors">{t("footer_about")}</Link></li>
             <li><Link href="/contact" className="hover:text-white transition-colors">{t("footer_contact")}</Link></li>
+            <li><Link href="/dashboard" className="hover:text-white transition-colors">{t("pub_cta_short")}</Link></li>
             <li><Link href="/subscribe" className="hover:text-white transition-colors">{t("sub_footer")}</Link></li>
           </ul>
         </div>

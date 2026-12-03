@@ -180,7 +180,7 @@ export function eventStyles(event: any): { id: string; name: string; slug: strin
 
 // Renders in the event's own city timezone (with the zone label) when the
 // city row carries one; otherwise in the viewer's/server's timezone.
-export function formatEventDate(startIso: string, timeZone?: string | null) {
+export function formatEventDate(startIso: string, timeZone?: string | null, showZone = false) {
   try {
     return new Intl.DateTimeFormat("en-GB", {
       weekday: "short",
@@ -189,7 +189,7 @@ export function formatEventDate(startIso: string, timeZone?: string | null) {
       hour: "2-digit",
       minute: "2-digit",
       timeZone: timeZone ?? undefined,
-      timeZoneName: "short",
+      ...(showZone ? { timeZoneName: "short" as const } : {}),
     }).format(new Date(startIso));
   } catch {
     return "";

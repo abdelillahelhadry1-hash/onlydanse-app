@@ -118,6 +118,12 @@ export default async function HomePage() {
             </div>
           )}
 
+          <p className="mt-4 text-center text-sm text-zinc-400">
+            <Link href="/dashboard" className="underline decoration-white/30 underline-offset-4 hover:text-white">
+              {translate(lang, "pub_cta")}
+            </Link>
+          </p>
+
           {styles && styles.length > 0 && (
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {styles.slice(0, 8).map((s) => (

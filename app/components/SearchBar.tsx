@@ -74,7 +74,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   const [date, setDate] = useState("");
   // Quick date choice: default "This week" per product decision; "custom"
   // uses the native calendar input below.
-  const [dateOpt, setDateOpt] = useState<"any" | "today" | "tomorrow" | "week" | "custom">("week");
+  const [dateOpt, setDateOpt] = useState<"any" | "today" | "tomorrow" | "weekend" | "week" | "month" | "custom">("week");
   const [styles, setStyles] = useState<Option[]>([]);
   const [eventTypes, setEventTypes] = useState<Option[]>([]);
   const [styleId, setStyleId] = useState("");
@@ -195,6 +195,21 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
       const d = new Date();
       if (dateOpt === "tomorrow") d.setDate(d.getDate() + 1);
       out.push(["date", isoDay(d)]);
+    } else if (dateOpt === "weekend") {
+      // Friday 00:00 to Sunday 23:59 (if it is already the weekend: from now).
+      const now = new Date();
+      const dow = now.getDay();
+      const start = new Date(now);
+      if (dow >= 1 && dow <= 4) { start.setDate(now.getDate() + (5 - dow)); start.setHours(0, 0, 0, 0); }
+      const end = new Date(now);
+      end.setDate(now.getDate() + ((7 - dow) % 7));
+      end.setHours(23, 59, 59, 999);
+      out.push(["from", start.toISOString()], ["to", end.toISOString()]);
+    } else if (dateOpt === "month") {
+      const end = new Date();
+      end.setDate(end.getDate() + 30);
+      end.setHours(23, 59, 59, 999);
+      out.push(["from", new Date().toISOString()], ["to", end.toISOString()]);
     } else if (dateOpt === "week") {
       // "This week" = rolling next 7 days (on a Sunday, "through Sunday" was only today).
       const end = new Date();
@@ -389,6 +404,10 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
               ? t("date_today")
               : dateOpt === "tomorrow"
               ? t("date_tomorrow")
+              : dateOpt === "weekend"
+              ? t("date_weekend")
+              : dateOpt === "month"
+              ? t("date_30d")
               : dateOpt === "any"
               ? t("date_any")
               : t("date_this_week")}
@@ -435,6 +454,8 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
               ["today", t("date_today")],
               ["tomorrow", t("date_tomorrow")],
               ["week", t("date_this_week")],
+              ["weekend", t("date_weekend")],
+              ["month", t("date_30d")],
             ] as const
           ).map(([opt, label]) => (
             <button

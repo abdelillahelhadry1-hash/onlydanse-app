@@ -1,6 +1,8 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import AddToCalendar from "@/app/components/AddToCalendar";
+import { googleCalendarUrl, outlookCalendarUrl, mapsUrl } from "@/lib/calendar";
 import ShareButton from "@/app/components/ShareButton";
 import { breadcrumbLd } from "@/lib/seo";
 import ViewPing from "@/app/components/ViewPing";
@@ -124,6 +126,10 @@ export default async function EventDetailPage({
       : {}),
   };
 
+  const evUrl = `${SITE_URL}/events/${event.id}`;
+  const where = [event.venues?.name, event.venues?.address, event.cities?.formatted_name].filter(Boolean).join(", ");
+  const mapLink = mapsUrl(event.venues, event.cities?.formatted_name);
+
   return (
     <div className="pb-20">
       <script
@@ -230,6 +236,16 @@ export default async function EventDetailPage({
               {translate(lang, "ed_tickets")}
             </a>
           )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <AddToCalendar google={googleCalendarUrl(event, evUrl, where)} outlook={outlookCalendarUrl(event, evUrl, where)} ics={`/api/events/${event.id}/ics`} />
+          {mapLink && (
+            <a href={mapLink} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-zinc-200 hover:bg-white/10">
+              {translate(lang, "mp_open")}
+            </a>
+          )}
+          <span className="basis-full text-xs text-zinc-500">{translate(lang, "ed_local_time", { city: event.cities?.formatted_name ?? "" })}</span>
         </div>
 
         {images.length > 1 && (

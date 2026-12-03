@@ -60,7 +60,7 @@ ${image ? `<tr><td align="center" bgcolor="#eee9f0" style="border-radius:12px 12
 <td width="62" valign="top" style="width:62px"><table role="presentation" width="56" cellpadding="0" cellspacing="0" border="0" bgcolor="#faedf2" style="border:1px solid #f0cbd9;border-radius:9px"><tr><td align="center" style="padding:7px 3px 0;color:#a81e50;font-size:11px;line-height:16px;font-weight:700;text-transform:uppercase">${esc(badge.month)}</td></tr><tr><td align="center" style="padding:0 3px 7px;color:#421b38;font-size:25px;line-height:29px;font-weight:800">${esc(badge.day)}</td></tr></table></td>
 <td valign="top" style="padding-left:10px"><a href="${esc(url)}" style="color:#25152e;font-size:19px;line-height:25px;font-weight:700;text-decoration:none">${esc(e.name)}</a>${e.city ? `<p style="margin:7px 0 0;color:#725a75;font-size:13px;line-height:20px">${esc(e.city)}</p>` : ""}</td>
 </tr></table>
-<p style="margin:17px 0 18px;color:#62566c;font-size:13px;line-height:21px">${esc(formatEventDate(e.start_time, e.tz))}</p>
+<p style="margin:17px 0 18px;color:#62566c;font-size:13px;line-height:21px">${esc(formatEventDate(e.start_time, e.tz, true))}</p>
 ${button(url, et(lang, "cta"), true)}
 </td></tr></table></td></tr>`;
   }).join("");
