@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import ShareButton from "@/app/components/ShareButton";
 import { breadcrumbLd } from "@/lib/seo";
 import ViewPing from "@/app/components/ViewPing";
 import type { Metadata } from "next";
@@ -133,10 +134,11 @@ export default async function EventDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([{ name: "OnlyDanse", path: "/" }, { name: "Events", path: "/events" }, { name: event.name, path: `/events/${event.id}` }])) }}
       />
-      <div className="max-w-3xl mx-auto px-4 pt-6">
+      <div className="max-w-3xl mx-auto px-4 pt-6 flex items-center justify-between gap-3">
         <Link href="/events" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">
           {translate(lang, "ed_back")}
         </Link>
+        <ShareButton url={`${SITE_URL}/events/${event.id}`} name={event.name} />
       </div>
 
       <div

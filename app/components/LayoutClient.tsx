@@ -9,6 +9,7 @@ import Header from "@/app/components/Header";
 import SearchBar from "@/app/components/SearchBar";
 import CategoryNav from "@/app/components/CategoryNav";
 import Footer from "@/app/components/Footer";
+import BlogNudge from "@/app/components/BlogNudge";
 import PwaInstall from "@/app/components/PwaInstall";
 import LangProvider from "@/app/components/LangProvider";
 import type { Lang } from "@/lib/i18n";
@@ -71,6 +72,7 @@ export default function LayoutClient({
 
       <Footer />
       <PwaInstall />
+      <Suspense fallback={null}><BlogNudge /></Suspense>
     </LangProvider>
   );
 }
