@@ -71,7 +71,7 @@ export default function FollowButton({
         {following ? "♥ " + t("fol_following") : "♡ " + t("fol_follow")}
       </button>
       {count != null && count > 0 && (
-        <span className="text-xs text-zinc-500">{t("fol_n_followers", { n: String(count) })}</span>
+        <span className="text-xs text-zinc-500">{t(count === 1 ? "fol_n_follower" : "fol_n_followers", { n: String(count) })}</span>
       )}
     </span>
   );

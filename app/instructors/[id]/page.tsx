@@ -64,7 +64,7 @@ export default async function InstructorDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Link href="/instructors" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">
-        ← Back to instructors
+        {translate(getLang(), "od_back")}
       </Link>
 
       <div className="mt-4 flex items-start gap-4">
