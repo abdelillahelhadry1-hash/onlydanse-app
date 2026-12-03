@@ -8,5 +8,8 @@
       "path": "/api/ingest",
       "schedule": "0 6 * * *"
     }
+  ],
+  "regions": [
+    "fra1"
   ]
 }
