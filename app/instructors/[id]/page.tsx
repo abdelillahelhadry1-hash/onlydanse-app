@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import type { Metadata } from "next";
+import { breadcrumbLd } from "@/lib/seo";
 import Link from "next/link";
 import { getOrganizerById, getEventsForOrganizer } from "@/lib/directory";
 import { SITE_URL } from "@/lib/site";
@@ -22,7 +23,8 @@ export async function generateMetadata(props: {
     title,
     description,
     alternates: { canonical: `${SITE_URL}/instructors/${organizer.id}` },
-    openGraph: { title, description, siteName: "OnlyDanse", type: "profile" },
+    openGraph: { title, description, siteName: "OnlyDanse", type: "profile", url: `${SITE_URL}/instructors/${organizer.id}`, images: [{ url: "/blog/dance-outfits.png", width: 1200, height: 630, alt: "OnlyDanse" }] },
+    twitter: { card: "summary_large_image", title, description, images: ["/blog/dance-outfits.png"] },
   };
 }
 
@@ -62,6 +64,10 @@ export default async function InstructorDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([{ name: "OnlyDanse", path: "/" }, { name: "Instructors", path: "/instructors" }, { name: organizer.name, path: `/instructors/${params.id}` }])) }}
       />
       <Link href="/instructors" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">
         {translate(getLang(), "od_back")}

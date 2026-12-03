@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { breadcrumbLd } from "@/lib/seo";
 import ViewPing from "@/app/components/ViewPing";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -127,6 +128,10 @@ export default async function EventDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([{ name: "OnlyDanse", path: "/" }, { name: "Events", path: "/events" }, { name: event.name, path: `/events/${event.id}` }])) }}
       />
       <div className="max-w-3xl mx-auto px-4 pt-6">
         <Link href="/events" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">

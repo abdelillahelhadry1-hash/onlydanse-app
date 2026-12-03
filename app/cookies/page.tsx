@@ -2,9 +2,8 @@ import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 import LegalPage, { LegalSection } from "@/app/components/LegalPage";
 
-export const metadata = {
-  title: "Cookie Policy · OnlyDanse",
-};
+import { pageMeta } from "@/lib/seo";
+export const metadata = pageMeta({ title: "Cookie Policy | OnlyDanse", description: "The few cookies OnlyDanse uses and why.", path: "/cookies" });
 
 export default function CookiesPage() {
   const lang = getLang();

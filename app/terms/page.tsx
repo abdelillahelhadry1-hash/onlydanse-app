@@ -2,9 +2,8 @@ import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 import LegalPage, { LegalSection } from "@/app/components/LegalPage";
 
-export const metadata = {
-  title: "Terms of Service · OnlyDanse",
-};
+import { pageMeta } from "@/lib/seo";
+export const metadata = pageMeta({ title: "Terms of Service | OnlyDanse", description: "The terms for using OnlyDanse.", path: "/terms" });
 
 export default function TermsPage() {
   const lang = getLang();

@@ -8,6 +8,18 @@ import { pickCity, metroLabel } from "@/lib/cityPref";
 import { getVenues } from "@/lib/directory";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
+import { pageMeta } from "@/lib/seo";
+import type { Metadata } from "next";
+export async function generateMetadata({ searchParams }: { searchParams: { city?: string } }): Promise<Metadata> {
+  const c = searchParams?.city?.trim();
+  const named = c && c.toLowerCase() !== "anywhere" ? c.split(",")[0].slice(0, 60) : null;
+  return pageMeta({
+    title: named ? `Dance studios in ${named} | OnlyDanse` : "Dance studios and venues | OnlyDanse",
+    description: named ? `Dance studios and venues in ${named}: where to learn and dance, with upcoming events.` : "Find dance studios and venues in your city, with their upcoming events.",
+    path: named ? `/studios?city=${encodeURIComponent(named)}` : "/studios",
+  });
+}
+
 
 // Studios tab. The selected city rides in from the URL (carried across tabs
 // by CategoryNav); with no city in the URL we scope to the visitor's

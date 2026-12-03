@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import type { Metadata } from "next";
+import { breadcrumbLd } from "@/lib/seo";
 import Link from "next/link";
 import { getVenueById, getEventsForVenue } from "@/lib/directory";
 import { SITE_URL } from "@/lib/site";
@@ -25,7 +26,8 @@ export async function generateMetadata(props: {
     title,
     description,
     alternates: { canonical: `${SITE_URL}/studios/${venue.id}` },
-    openGraph: { title, description, siteName: "OnlyDanse", type: "website" },
+    openGraph: { title, description, siteName: "OnlyDanse", type: "website", url: `${SITE_URL}/studios/${venue.id}`, images: [{ url: "/blog/dance-outfits.png", width: 1200, height: 630, alt: "OnlyDanse" }] },
+    twitter: { card: "summary_large_image", title, description, images: ["/blog/dance-outfits.png"] },
   };
 }
 
@@ -69,6 +71,10 @@ export default async function VenueDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([{ name: "OnlyDanse", path: "/" }, { name: "Studios", path: "/studios" }, { name: venue.name, path: `/studios/${params.id}` }])) }}
       />
       <ViewPing venueId={venue.id} />
       <Link href="/studios" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">

@@ -8,6 +8,18 @@ import { pickCity, metroLabel } from "@/lib/cityPref";
 import { getOrganizers } from "@/lib/directory";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
+import { pageMeta } from "@/lib/seo";
+import type { Metadata } from "next";
+export async function generateMetadata({ searchParams }: { searchParams: { city?: string } }): Promise<Metadata> {
+  const c = searchParams?.city?.trim();
+  const named = c && c.toLowerCase() !== "anywhere" ? c.split(",")[0].slice(0, 60) : null;
+  return pageMeta({
+    title: named ? `Dance instructors and organizers in ${named} | OnlyDanse` : "Dance instructors and organizers | OnlyDanse",
+    description: named ? `Dance instructors and organizers in ${named}: who teaches and runs the events.` : "Meet the dance teachers and organizers behind the events.",
+    path: named ? `/instructors?city=${encodeURIComponent(named)}` : "/instructors",
+  });
+}
+
 
 // Instructors tab: claimed teacher profiles first, then the organizers
 // actually running events (collected from public listings). City rides in

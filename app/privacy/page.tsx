@@ -2,9 +2,8 @@ import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 import LegalPage, { LegalSection } from "@/app/components/LegalPage";
 
-export const metadata = {
-  title: "Privacy Policy · OnlyDanse",
-};
+import { pageMeta } from "@/lib/seo";
+export const metadata = pageMeta({ title: "Privacy Policy | OnlyDanse", description: "How OnlyDanse handles your data: what we collect, why, and your choices.", path: "/privacy" });
 
 export default function PrivacyPage() {
   const lang = getLang();

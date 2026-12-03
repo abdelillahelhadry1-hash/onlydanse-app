@@ -10,6 +10,18 @@ import { supabaseRead } from "@/lib/supabaseRead";
 import { logCitySearch } from "@/lib/logCitySearch";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
+import { pageMeta } from "@/lib/seo";
+import type { Metadata } from "next";
+export async function generateMetadata({ searchParams }: { searchParams: { city?: string } }): Promise<Metadata> {
+  const c = searchParams?.city?.trim();
+  const named = c && c.toLowerCase() !== "anywhere" ? c.split(",")[0].slice(0, 60) : null;
+  return pageMeta({
+    title: named ? `Dance events in ${named} | OnlyDanse` : "Dance events near you | OnlyDanse",
+    description: named ? `Upcoming dance events in ${named}: socials, classes, workshops and festivals, by style and date.` : "Find upcoming salsa, bachata, kizomba and other dance events: socials, classes, workshops and festivals in your city.",
+    path: named ? `/events?city=${encodeURIComponent(named)}` : "/events",
+  });
+}
+
 
 export default async function EventsPage({
   searchParams,

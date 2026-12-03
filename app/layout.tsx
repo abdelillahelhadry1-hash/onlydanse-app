@@ -12,11 +12,9 @@ export const metadata: Metadata = {
   title: "OnlyDanse | Find dance events, classes and festivals",
   description:
     "Discover salsa, bachata, kizomba and more: dance classes, socials, workshops and festivals in your city.",
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "OnlyDanse",
-    url: SITE_URL,
     title: "OnlyDanse | Find dance events, classes and festivals",
     description:
       "Discover salsa, bachata, kizomba and more: dance classes, socials, workshops and festivals in your city.",

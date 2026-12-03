@@ -3,9 +3,8 @@ import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 import LegalPage, { LegalSection } from "@/app/components/LegalPage";
 
-export const metadata = {
-  title: "About · OnlyDanse",
-};
+import { pageMeta } from "@/lib/seo";
+export const metadata = pageMeta({ title: "About OnlyDanse", description: "OnlyDanse lists dance events, classes, workshops and festivals worldwide, so dancers can find a night out in any city.", path: "/about" });
 
 export default function AboutPage() {
   const lang = getLang();
