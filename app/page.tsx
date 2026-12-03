@@ -27,9 +27,6 @@ export default async function HomePage() {
   const lang = getLang();
 
   const supabase = supabaseRead();
-  // Start the independent queries together instead of one after another.
-  const festivalsP = getEvents({ type_slug: "festival", limit: 8 });
-  const globalPoolP = getEvents({ limit: 120 });
   const [{ data: styles }, { data: studios }] = await Promise.all([
     supabase.from("styles").select("id, name, slug").order("name"),
     supabase.from("studios").select("user_id, studio_name, city_id").limit(8),
@@ -56,13 +53,13 @@ export default async function HomePage() {
     cityLabel = null;
   }
 
-  const festivals = await festivalsP;
+  const festivals = await getEvents({ type_slug: "festival", limit: 8 });
 
   // Extra home sections, all derived from one pull of the same city (or
   // global) events: no invented data, just different cuts of real listings.
   const pool: any[] = cityEventCount
     ? await getEvents({ city: geo.city, limit: 120 })
-    : await globalPoolP;
+    : await getEvents({ limit: 120 });
   const now = new Date();
   const dow = now.getDay(); // 0 Sun .. 6 Sat
   const wkStart = new Date(now);
