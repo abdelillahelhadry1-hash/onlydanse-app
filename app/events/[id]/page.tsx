@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import GoingButton from "@/app/components/GoingButton";
 import AddToCalendar from "@/app/components/AddToCalendar";
 import { googleCalendarUrl, outlookCalendarUrl, mapsUrl } from "@/lib/calendar";
 import ShareButton from "@/app/components/ShareButton";
@@ -239,6 +240,7 @@ export default async function EventDetailPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <GoingButton eventId={event.id} />
           <AddToCalendar google={googleCalendarUrl(event, evUrl, where)} outlook={outlookCalendarUrl(event, evUrl, where)} ics={`/api/events/${event.id}/ics`} />
           {mapLink && (
             <a href={mapLink} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-zinc-200 hover:bg-white/10">
