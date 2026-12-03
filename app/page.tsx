@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { geoFromHeaders } from "@/lib/geo";
+import { pickCity } from "@/lib/cityPref";
 import { getEvents } from "@/lib/events";
 import { supabaseRead } from "@/lib/supabaseRead";
 import SearchBar from "./components/SearchBar";
@@ -23,7 +24,8 @@ const STYLE_GRADIENTS = [
 ];
 
 export default async function HomePage() {
-  const geo = geoFromHeaders(headers());
+  // Visitor's saved city (same as the search box) wins over IP detection.
+  const geo = { ...geoFromHeaders(headers()), city: pickCity(null) };
   const lang = getLang();
 
   const supabase = supabaseRead();
