@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ONLINE_ON } from "@/lib/flags";
 import Link from "next/link";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
+import PhotoUpload from "@/app/components/PhotoUpload";
 import OwnedPages from "@/app/components/OwnedPages";
 import { useLang } from "@/app/components/LangProvider";
 
@@ -406,7 +407,7 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
     if (editId === id) { setEditId(null); return; }
     const { data } = await supabase
       .from("events")
-      .select("id, name, description, start_time, end_time, price_min, price_max, currency, external_url, timezone, cancelled")
+      .select("id, name, description, start_time, end_time, price_min, price_max, currency, external_url, timezone, cancelled, event_images(image_url)")
       .eq("id", id).maybeSingle();
     if (!data) return;
     setEdit({
@@ -414,6 +415,7 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
       start: utcToLocalInput(data.start_time, data.timezone), end: utcToLocalInput(data.end_time, data.timezone),
       priceMin: data.price_min ?? "", priceMax: data.price_max ?? "", currency: data.currency ?? "EUR",
       url: data.external_url ?? "", cancelled: !!data.cancelled,
+      image: (data as any).event_images?.[0]?.image_url ?? "", imageWas: (data as any).event_images?.[0]?.image_url ?? "",
     });
     setEditNote("");
     setEditId(id);
@@ -434,7 +436,11 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
       cancelled,
     }).eq("id", editId).eq("created_by", userId);
     if (error) { setEditNote(t("og_publish_failed", { error: error.message })); return; }
-    setEdit({ ...edit, cancelled });
+    if ((edit.image ?? "") !== (edit.imageWas ?? "")) {
+      await supabase.from("event_images").delete().eq("event_id", editId);
+      if (edit.image) await supabase.from("event_images").insert({ event_id: editId, image_url: edit.image });
+    }
+    setEdit({ ...edit, cancelled, imageWas: edit.image ?? "" });
     setEditNote(t("og_edit_saved"));
     loadMine();
   }
@@ -582,6 +588,8 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
             {t("og_ticket")}
             <input type="url" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} className={inputCls} placeholder="https://…" />
           </label>
+
+          {userId && <PhotoUpload userId={userId} value={imageUrl} onChange={setImageUrl} />}
 
           <label className={`${labelCls} sm:col-span-2`}>
             {t("og_image")}
@@ -771,6 +779,7 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
                       <input type="number" min="0" value={edit.priceMax} onChange={(x) => setEdit({ ...edit, priceMax: x.target.value })} className={inputCls} /></label>
                     <label className={`${labelCls} sm:col-span-2`}>{t("og_ticket")}
                       <input value={edit.url} onChange={(x) => setEdit({ ...edit, url: x.target.value })} className={inputCls} /></label>
+                    {userId && <PhotoUpload userId={userId} value={edit.image ?? ""} onChange={(u) => setEdit({ ...edit, image: u })} />}
                     <label className={`${labelCls} sm:col-span-2`}>{t("og_description")}
                       <textarea rows={3} value={edit.description} onChange={(x) => setEdit({ ...edit, description: x.target.value })} className={inputCls} /></label>
                     <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
