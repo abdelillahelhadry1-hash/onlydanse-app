@@ -81,6 +81,10 @@ export default function PrivacyPage() {
       <LegalSection title={t("pv_s9_t")}>
         <p>{t("pv_s9_p1")}</p>
       </LegalSection>
+      <LegalSection title={t("pv_photo_t")}>
+        <p>{t("pv_photo_p")}</p>
+      </LegalSection>
+
     </LegalPage>
   );
 }

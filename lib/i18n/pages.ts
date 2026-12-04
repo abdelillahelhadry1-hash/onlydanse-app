@@ -3,6 +3,7 @@
 // falls back to these, then to English. Values may use {var} interpolation.
 import type { Lang } from "./index";
 import { PAGE_DICTS_ONLINE } from "./pages-online";
+import { PAGE_DICTS_PHOTO } from "./pages-photo";
 import { PAGE_DICTS_ZH_JA } from "./pages-zh-ja";
 import { PAGE_DICTS_KO_DE } from "./pages-ko-de";
 import { PAGE_DICTS_EXTRA } from "./pages-extra";
@@ -534,6 +535,9 @@ for (const [l, d] of Object.entries(PAGE_DICTS_ORG)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
 for (const [l, d] of Object.entries(PAGE_DICTS_LEGAL_TERMS)) {
+  PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
+}
+for (const [l, d] of Object.entries(PAGE_DICTS_PHOTO)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
 for (const [l, d] of Object.entries(PAGE_DICTS_ONLINE)) {

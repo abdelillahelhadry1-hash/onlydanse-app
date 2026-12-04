@@ -11,6 +11,7 @@ const REASONS: [string, string][] = [
   ["rb_r3", "Spam or scam"],
   ["rb_r4", "Duplicate listing"],
   ["rb_r5", "Inappropriate content"],
+  ["rb_r7", "Problem with the photo"],
   ["rb_r6", "Other"],
 ];
 
