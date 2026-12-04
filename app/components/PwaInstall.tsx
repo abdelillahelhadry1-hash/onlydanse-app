@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useLang } from "./LangProvider";
 
 // Banner is on. Set NEXT_PUBLIC_PWA_BANNER=0 to hide it.
@@ -23,6 +24,17 @@ export default function PwaInstall() {
   const [evt, setEvt] = useState<any>(null);
   const [manual, setManual] = useState<"" | "ios" | "ios_other" | "menu">("");
   const [steps, setSteps] = useState(false);
+  // Only offer the install after the visitor has done something: from their
+  // second page view in this visit (a search or any click through counts).
+  const pathname = usePathname();
+  const [engaged, setEngaged] = useState(false);
+  useEffect(() => {
+    try {
+      const n = Number(sessionStorage.getItem("od_pv") ?? 0) + 1;
+      sessionStorage.setItem("od_pv", String(n));
+      if (n >= 2) setEngaged(true);
+    } catch { setEngaged(true); }
+  }, [pathname]);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -52,7 +64,7 @@ export default function PwaInstall() {
     return () => { window.removeEventListener("beforeinstallprompt", onPrompt); if (timer) window.clearTimeout(timer); };
   }, []);
 
-  if (!evt && !manual) return null;
+  if (!engaged || (!evt && !manual)) return null;
   const close = () => { localStorage.setItem(KEY, String(Date.now())); setEvt(null); setManual(""); };
 
   const hint = manual === "ios" && !evt ? null : (evt ? t("pwa_body") : manual === "ios_other" ? t("pwa_ios_other") : t("pwa_menu"));
