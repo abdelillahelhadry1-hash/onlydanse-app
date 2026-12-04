@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { eventImage, formatEventDate } from "@/lib/events";
+import { eventImage, eventTz, formatEventDate } from "@/lib/events";
 
 export default function FeaturedEventCard({ event }: { event: any }) {
   if (!event?.id) return null;
@@ -20,10 +20,10 @@ export default function FeaturedEventCard({ event }: { event: any }) {
       </div>
       <div className="p-3.5">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-fuchsia-400">
-          {formatEventDate(event.start_time, event.cities?.timezone)}
+          {formatEventDate(event.start_time, eventTz(event), !!event.is_online)}
         </p>
         <h3 className="mt-1 text-sm font-semibold text-white leading-snug line-clamp-2">{event.name}</h3>
-        <p className="mt-1 text-xs text-zinc-500 line-clamp-1">{event.cities?.formatted_name ?? ""}</p>
+        <p className="mt-1 text-xs text-zinc-500 line-clamp-1">{event.is_online ? "Online" : event.cities?.formatted_name ?? ""}</p>
       </div>
     </Link>
   );

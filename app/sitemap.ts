@@ -46,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // City pages: cities with at least 3 upcoming events (thinner ones stay out).
   const perCity = new Map<string, number>();
-  for (const e of (events ?? []) as any[]) perCity.set(e.city_id, (perCity.get(e.city_id) ?? 0) + 1);
+  for (const e of ((events ?? []) as any[]).filter((x) => x.city_id)) perCity.set(e.city_id, (perCity.get(e.city_id) ?? 0) + 1);
   const cityIds = Array.from(perCity.entries()).filter(([, n]) => n >= 3).map(([id]) => id);
   const { data: cityRows } = cityIds.length
     ? await supabase.from("cities").select("id, city_name").in("id", cityIds)
