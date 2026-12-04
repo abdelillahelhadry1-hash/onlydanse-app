@@ -12,6 +12,7 @@ import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 import { pageMeta } from "@/lib/seo";
 import { ONLINE_ON } from "@/lib/flags";
+import OnlineFilters from "../components/OnlineFilters";
 import Link from "next/link";
 import type { Metadata } from "next";
 export async function generateMetadata({ searchParams }: { searchParams: { city?: string } }): Promise<Metadata> {
@@ -74,6 +75,18 @@ export default async function EventsPage({
     styleName = data?.name ?? null;
   }
 
+  let onlineStyles: any[] = [];
+  let onlineTypes: any[] = [];
+  if (onlineMode) {
+    const sb = supabaseRead();
+    const [s, t] = await Promise.all([
+      sb.from("styles").select("id, name").order("name"),
+      sb.from("event_types").select("id, name").order("name"),
+    ]);
+    onlineStyles = s.data ?? [];
+    onlineTypes = t.data ?? [];
+  }
+
   const cityLabel = city ? await metroLabel(city) : null;
 
   return (
@@ -97,7 +110,8 @@ export default async function EventsPage({
           ? translate(lang, "ev_title_city", { city: cityLabel })
           : translate(lang, "nav_events")}
       </h1>
-      <p className="mt-2 text-sm text-zinc-500">
+      {onlineMode && <OnlineFilters styles={onlineStyles} types={onlineTypes} />}
+      <p className="mt-4 text-sm text-zinc-500">
         {translate(lang, events.length === 1 ? "ev_count_one" : "ev_count_many", { n: String(events.length) })}
       </p>
 
