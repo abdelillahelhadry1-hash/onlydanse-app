@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+import { Analytics } from "@vercel/analytics/react";
 import LayoutClient from "@/app/components/LayoutClient";
 import { getLang } from "@/lib/i18n/server";
 import { SITE_URL } from "@/lib/site";
@@ -63,6 +64,7 @@ export default function RootLayout({
           }}
         />
         <LayoutClient initialLang={lang}>{children}</LayoutClient>
+        <Analytics />
       </body>
     </html>
   );
