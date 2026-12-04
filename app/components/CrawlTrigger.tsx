@@ -26,6 +26,7 @@ type State =
   | "searching"
   | "queued"
   | "none"
+  | "waited"
   | "unavailable"
   | "quiet";
 
@@ -76,17 +77,37 @@ function Trigger({ city, count }: { city: string; count: number }) {
   }, [city, count, state, router]);
 
   // Durable queued state: the worker runs on a schedule, so refresh the page
-  // data a few times instead of holding a request open.
+  // data every 20s for up to 5 minutes. Phones freeze timers while the tab is
+  // in the background, so also refresh as soon as the visitor comes back.
+  // When the time is up, say so honestly instead of promising more updates.
   useEffect(() => {
     if (state !== "queued") return;
-    let n = 0;
-    const id = window.setInterval(() => {
-      n += 1;
+    const started = Date.now();
+    const tick = () => {
+      if (Date.now() - started > 5 * 60 * 1000) { window.clearInterval(id); setState("waited"); return; }
       router.refresh();
-      if (n >= 8) window.clearInterval(id);
-    }, 45000);
-    return () => window.clearInterval(id);
+    };
+    const id = window.setInterval(tick, 20000);
+    const onVisible = () => { if (document.visibilityState === "visible") tick(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onVisible);
+    };
   }, [state, router]);
+
+  // Results arrived: the waiting message has done its job.
+  if ((state === "queued" || state === "searching" || state === "waited") && count >= 3) return null;
+
+  if (state === "waited") {
+    return (
+      <p className="mt-4 text-sm text-zinc-500">
+        {t("ct_waited", { city })}
+      </p>
+    );
+  }
 
   if (state === "queued") {
     return (
