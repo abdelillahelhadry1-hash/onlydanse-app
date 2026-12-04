@@ -15,7 +15,7 @@ export async function publishVenueNights(admin: any, venueId: string | null, dry
   const created: string[] = [];
   let skipped = 0;
   for (const r of rules ?? []) {
-    if (!r.venues?.city_id) continue; // a studio with no city cannot show in city search
+    if (!r.venues?.city_id && !r.is_online) continue; // a studio with no city cannot show in city search
     const nights = expandNights([{ weekday: r.weekday, start: String(r.start_local).slice(0, 5), end: r.end_local ? String(r.end_local).slice(0, 5) : null, statement: r.statement }], r.timezone, new Date(), 6);
     for (const n of nights) {
       const start = localToUtc(n.date, n.start_local, r.timezone);
@@ -30,9 +30,9 @@ export async function publishVenueNights(admin: any, venueId: string | null, dry
       if (dry) { created.push(`${n.date} ${n.start_local} ${r.title}`); continue; }
       const { data: ev } = await admin.from("events").upsert({
         name: `${r.title} at ${r.venues?.name ?? "venue"}`,
-        description: `Recurring weekly class or night at ${r.venues?.name ?? "this venue"}. ${r.statement}. Check with the venue before you go.`,
+        description: `Recurring weekly ${r.is_online ? "online " : ""}class or night at ${r.venues?.name ?? "this venue"}. ${r.statement}. Check with the venue before you go.`,
         start_time: start, end_time: end, timezone: r.timezone, external_url: url, source: "venue_schedule",
-        city_id: r.venues?.city_id, event_type_id: social?.id ?? null, venue_id: r.venue_id,
+        is_online: !!r.is_online, city_id: r.is_online ? null : r.venues?.city_id, event_type_id: social?.id ?? null, venue_id: r.venue_id,
       }, { onConflict: "external_url" }).select("id").single();
       if (ev) {
         await admin.from("event_styles").delete().eq("event_id", ev.id);

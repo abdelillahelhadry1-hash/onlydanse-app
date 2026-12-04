@@ -4,6 +4,7 @@ import type { Lang } from "./index";
 export const PAGE_DICTS_ONLINE: Record<Lang, Record<string, string>> = {
   en: {
     ev_online: "Online",
+    sd_class_online: "This class is online",
     ev_online_tab: "Online events",
     ev_nearby_tab: "Near you",
     ev_online_title: "Online dance events",
@@ -17,6 +18,7 @@ export const PAGE_DICTS_ONLINE: Record<Lang, Record<string, string>> = {
   },
   fr: {
     ev_online: "En ligne",
+    sd_class_online: "Ce cours est en ligne",
     ev_online_tab: "Événements en ligne",
     ev_nearby_tab: "Près de vous",
     ev_online_title: "Événements de danse en ligne",
@@ -30,6 +32,7 @@ export const PAGE_DICTS_ONLINE: Record<Lang, Record<string, string>> = {
   },
   pt: {
     ev_online: "Online",
+    sd_class_online: "Esta aula é online",
     ev_online_tab: "Eventos online",
     ev_nearby_tab: "Perto de si",
     ev_online_title: "Eventos de dança online",
@@ -43,6 +46,7 @@ export const PAGE_DICTS_ONLINE: Record<Lang, Record<string, string>> = {
   },
   es: {
     ev_online: "En línea",
+    sd_class_online: "Esta clase es en línea",
     ev_online_tab: "Eventos en línea",
     ev_nearby_tab: "Cerca de ti",
     ev_online_title: "Eventos de baile en línea",
@@ -56,6 +60,7 @@ export const PAGE_DICTS_ONLINE: Record<Lang, Record<string, string>> = {
   },
   zh: {
     ev_online: "线上",
+    sd_class_online: "这是线上课程",
     ev_online_tab: "线上活动",
     ev_nearby_tab: "附近",
     ev_online_title: "线上舞蹈活动",
@@ -69,6 +74,7 @@ export const PAGE_DICTS_ONLINE: Record<Lang, Record<string, string>> = {
   },
   ja: {
     ev_online: "オンライン",
+    sd_class_online: "オンラインのクラス",
     ev_online_tab: "オンラインイベント",
     ev_nearby_tab: "近くのイベント",
     ev_online_title: "オンラインのダンスイベント",
@@ -82,6 +88,7 @@ export const PAGE_DICTS_ONLINE: Record<Lang, Record<string, string>> = {
   },
   ko: {
     ev_online: "온라인",
+    sd_class_online: "온라인 수업",
     ev_online_tab: "온라인 이벤트",
     ev_nearby_tab: "내 주변",
     ev_online_title: "온라인 댄스 이벤트",
@@ -95,6 +102,7 @@ export const PAGE_DICTS_ONLINE: Record<Lang, Record<string, string>> = {
   },
   de: {
     ev_online: "Online",
+    sd_class_online: "Dieser Kurs findet online statt",
     ev_online_tab: "Online-Events",
     ev_nearby_tab: "In deiner Nähe",
     ev_online_title: "Online-Tanzevents",
