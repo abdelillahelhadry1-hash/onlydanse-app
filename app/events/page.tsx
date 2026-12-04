@@ -125,10 +125,20 @@ export default async function EventsPage({
 
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
-          <p className="text-lg font-semibold text-white">{translate(lang, onlineMode ? "ev_online_empty" : "ev_empty")}</p>
-          <p className="mt-2 text-sm text-zinc-500">
-            {translate(lang, "ev_empty_sub")}
-          </p>
+          {onlineMode && !query && !style_id && !event_type_id && !from && !to && !date ? (
+            <>
+              <p className="text-lg font-semibold text-white">{translate(lang, "ev_online_empty")}</p>
+              <p className="mt-2 text-sm text-zinc-500">{translate(lang, "ev_online_empty_sub")}</p>
+              <Link href="/dashboard" className="mt-6 inline-block rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-6 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                {translate(lang, "ev_online_publish")}
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="text-lg font-semibold text-white">{translate(lang, "ev_empty")}</p>
+              <p className="mt-2 text-sm text-zinc-500">{translate(lang, "ev_empty_sub")}</p>
+            </>
+          )}
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

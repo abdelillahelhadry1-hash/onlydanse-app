@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useLang } from "./LangProvider";
 import { ONLINE_ON } from "@/lib/flags";
 
@@ -70,6 +70,7 @@ export function saveCity(city: string) {
 
 export default function SearchBar({ hero = false }: SearchBarProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("");
   const [date, setDate] = useState("");
@@ -90,6 +91,25 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   // IP-autofilled guess does not (so detection re-runs next visit).
   const cityChosenManually = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // On the results page the bar mirrors the URL, so searching from the Online
+  // view stays in the Online view (and keeps the typed text and filters).
+  useEffect(() => {
+    if (pathname !== "/events") return;
+    let last = "\u0000";
+    const sync = () => {
+      if (window.location.search === last) return;
+      last = window.location.search;
+      const p = new URLSearchParams(last);
+      setOnline(p.get("online") === "1");
+      setQuery(p.get("query") ?? "");
+      setStyleId(p.get("style_id") ?? "");
+      setEventTypeId(p.get("event_type_id") ?? "");
+    };
+    sync();
+    const id = window.setInterval(sync, 400);
+    return () => window.clearInterval(id);
+  }, [pathname]);
 
   // Dance styles + event types for the dropdowns and query suggestions
   useEffect(() => {
