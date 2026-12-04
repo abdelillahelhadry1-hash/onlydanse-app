@@ -205,7 +205,7 @@ export default async function EventDetailPage({
             {event.end_time ? ` → ${formatEventDate(event.end_time, tz, isOnline)}` : ""}
           </p>
           <p className="text-zinc-400">
-            <span className="text-zinc-200 font-medium">{translate(lang, "ed_city")}</span>{" "}
+            {!isOnline && <span className="text-zinc-200 font-medium">{translate(lang, "ed_city")}</span>}{" "}
             {isOnline ? translate(lang, "ed_online_where") : event.cities?.formatted_name ?? "TBA"}
           </p>
           {!isOnline && (event.venues?.name || event.venues?.address) && (
