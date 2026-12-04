@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import GoingButton from "@/app/components/GoingButton";
+import { safeSlice } from "@/lib/seo";
 import AddToCalendar from "@/app/components/AddToCalendar";
 import { googleCalendarUrl, outlookCalendarUrl, mapsUrl } from "@/lib/calendar";
 import ShareButton from "@/app/components/ShareButton";
@@ -30,7 +31,7 @@ export async function generateMetadata(props: {
   const when = formatEventDate(event.start_time, event.cities?.timezone);
   const title = `${event.name}${city ? ` in ${city}` : ""} | OnlyDanse`;
   const description =
-    event.description?.slice(0, 160) ??
+    (event.description ? safeSlice(event.description, 160) : undefined) ??
     [event.name, city, when].filter(Boolean).join(" · ");
   const image = event.event_images?.[0]?.image_url ?? null;
   const canonical = `${SITE_URL}/events/${event.id}`;
@@ -93,8 +94,10 @@ export default async function EventDetailPage({
     name: event.name,
     startDate: event.start_time,
     url: `${SITE_URL}/events/${event.id}`,
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     ...(event.end_time ? { endDate: event.end_time } : {}),
-    ...(event.description ? { description: event.description.slice(0, 500) } : {}),
+    ...(event.description ? { description: safeSlice(event.description, 500) } : {}),
     ...(images.length ? { image: images } : {}),
     ...(event.external_url ? { sameAs: event.external_url } : {}),
     location: {
@@ -121,6 +124,7 @@ export default async function EventDetailPage({
             price: event.price_max ?? event.price_min ?? 0,
             priceCurrency: event.currency ?? "EUR",
             availability: "https://schema.org/InStock",
+            ...(event.created_at ? { validFrom: event.created_at } : {}),
             ...(event.external_url ? { url: event.external_url } : {}),
           },
         }

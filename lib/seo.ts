@@ -28,3 +28,10 @@ export function breadcrumbLd(items: { name: string; path: string }[]) {
     itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: `${SITE_URL}${it.path}` })),
   };
 }
+
+// Cut text to n characters without splitting an emoji (a plain slice can leave
+// half a surrogate pair, which makes the JSON-LD unparsable).
+export function safeSlice(text: string, n: number): string {
+  const out = Array.from(text).slice(0, n).join("");
+  return out.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+}

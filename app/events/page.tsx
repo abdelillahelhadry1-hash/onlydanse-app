@@ -14,7 +14,7 @@ import { pageMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 export async function generateMetadata({ searchParams }: { searchParams: { city?: string } }): Promise<Metadata> {
   const c = searchParams?.city?.trim();
-  const named = c && c.toLowerCase() !== "anywhere" ? c.split(",")[0].slice(0, 60) : null;
+  const named = c && c.toLowerCase() !== "anywhere" ? Array.from(c.split(",")[0]).slice(0, 60).join("") : null;
   return pageMeta({
     title: named ? `Dance events in ${named} | OnlyDanse` : "Dance events near you | OnlyDanse",
     description: named ? `Upcoming dance events in ${named}: socials, classes, workshops and festivals, by style and date.` : "Find upcoming salsa, bachata, kizomba and other dance events: socials, classes, workshops and festivals in your city.",
