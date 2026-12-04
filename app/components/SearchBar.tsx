@@ -315,7 +315,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   } w-full [&>option]:bg-[#151515] [&>option]:text-white`;
 
   return (
-    <div ref={containerRef} data-od-dates={JSON.stringify(dateParams())} className="relative w-full max-w-6xl mx-auto">
+    <div ref={containerRef} data-od-dates={JSON.stringify(dateParams())} className={`relative w-full max-w-6xl mx-auto ${hero ? "" : "px-4 sm:px-6"}`}>
       <div
         className={`flex flex-wrap lg:flex-nowrap items-stretch lg:items-center bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl lg:rounded-full shadow-2xl shadow-black/30 transition-all hover:bg-white/15 hover:border-white/30 ${
           hero ? "p-2" : "p-1.5"
@@ -355,6 +355,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           </select>
         </div>
 
+        {!online && (<>
         {/* Event type */}
         <div className="lg:w-32 flex-shrink-0 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
           <select
@@ -439,6 +440,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           </span>
         </button>
 
+        </>)}
       </div>
 
       {/* Search: its own button below the bar, not a zone inside it */}

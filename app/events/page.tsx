@@ -40,7 +40,12 @@ export default async function EventsPage({
     online?: string;
   };
 }) {
-  const { query, style_id, event_type_id, date, from, to } = searchParams;
+  const { query, style_id } = searchParams;
+  // Online view filters by dance style only; ended/cancelled online events are hidden inside getEvents.
+  const event_type_id = searchParams.online === "1" ? undefined : searchParams.event_type_id;
+  const date = searchParams.online === "1" ? undefined : searchParams.date;
+  const from = searchParams.online === "1" ? undefined : searchParams.from;
+  const to = searchParams.online === "1" ? undefined : searchParams.to;
   const onlineMode = searchParams.online === "1";
   const lang = getLang();
 
