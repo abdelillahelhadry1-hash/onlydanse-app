@@ -121,7 +121,14 @@ export async function getEvents(q: EventQuery) {
     .order("start_time", { ascending: true })
     .limit(q.limit ?? 60);
 
-  if (q.online) query = query.eq("is_online", true);
+  if (q.online) {
+    // Only active online events: not cancelled, and not ended (running now counts).
+    const nowIso = new Date().toISOString();
+    query = query
+      .eq("is_online", true)
+      .or("cancelled.is.null,cancelled.eq.false")
+      .or(`end_time.gte.${nowIso},and(end_time.is.null,start_time.gte.${nowIso})`);
+  }
   if (cityId) {
     // Metro-area search: events from the resolved city AND its greater area.
     // Each event keeps its own city, so cards/detail still show the exact
@@ -136,7 +143,7 @@ export async function getEvents(q: EventQuery) {
     query = query.or(`name.ilike.%${text}%,description.ilike.%${text}%`);
   }
 
-  const from = q.from ?? (q.upcomingOnly === false ? null : new Date().toISOString());
+  const from = q.from ?? (q.upcomingOnly === false || q.online ? null : new Date().toISOString());
   if (from) query = query.gte("start_time", from);
   if (q.to) query = query.lte("start_time", q.to);
 

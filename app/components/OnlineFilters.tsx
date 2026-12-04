@@ -59,28 +59,10 @@ export default function OnlineFilters({ styles, types }: { styles: Opt[]; types:
     "w-full rounded-xl border border-white/15 bg-[#14141F] px-3 py-2.5 text-sm text-white focus:outline-none focus:border-fuchsia-400/60 [&>option]:bg-[#14141F]";
 
   return (
-    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div className="mt-5 grid grid-cols-1 gap-3 sm:max-w-xs">
       <select aria-label={t("search_dance_style")} value={sp.get("style_id") ?? ""} onChange={(e) => push((p) => setOrDel(p, "style_id", e.target.value))} className={sel}>
         <option value="">{t("search_dance_style")}</option>
         {styles.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
-      <select aria-label={t("search_event_type")} value={sp.get("event_type_id") ?? ""} onChange={(e) => push((p) => setOrDel(p, "event_type_id", e.target.value))} className={sel}>
-        <option value="">{t("search_event_type")}</option>
-        {types.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
-      <select
-        aria-label={t("date_choose")}
-        value={when}
-        onChange={(e) =>
-          push((p) => {
-            const w = e.target.value as When;
-            for (const k of ["date", "from", "to", "when"]) p.delete(k);
-            if (w !== "any") { p.set("when", w); for (const [k, v] of dateParams(w)) p.set(k, v); }
-          })
-        }
-        className={sel}
-      >
-        {WHEN.map((w) => <option key={w} value={w}>{labels[w]}</option>)}
       </select>
     </div>
   );

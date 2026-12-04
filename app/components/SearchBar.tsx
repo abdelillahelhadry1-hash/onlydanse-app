@@ -355,6 +355,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           </select>
         </div>
 
+        {!online && (<>
         {/* Event type */}
         <div className="lg:w-32 flex-shrink-0 flex items-center gap-2 px-4 border-b lg:border-b-0 lg:border-r border-white/10">
           <select
@@ -439,6 +440,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           </span>
         </button>
 
+        </>)}
       </div>
 
       {/* Search: its own button below the bar, not a zone inside it */}
