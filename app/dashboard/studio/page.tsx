@@ -10,7 +10,7 @@ type V = { id: string; name: string; address: string | null; website: string | n
 type Stats = { followers: number; views_30d: number; upcoming: number };
 
 const STYLES = ["salsa", "bachata", "kizomba", "zouk", "tango", "swing", "hip-hop", "ballroom", "flamenco", "samba", "forro", "contemporary", "ballet", "other"];
-type Rule = { id: string; weekday: number; start_local: string; end_local: string | null; title: string; styles: string[] };
+type Rule = { id: string; weekday: number; start_local: string; end_local: string | null; title: string; styles: string[]; is_online?: boolean };
 
 function dayName(lang: string, d: number) {
   return new Intl.DateTimeFormat(lang, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + d)));
@@ -25,6 +25,7 @@ function Schedule({ venueId }: { venueId: string }) {
   const [title, setTitle] = useState("");
   const [style, setStyle] = useState("salsa");
   const [err, setErr] = useState(false);
+  const [online, setOnline] = useState(false);
   const publish = () => fetch("/api/studio/publish-classes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ venueId }) }).catch(() => {});
   const load = () =>
     supabaseBrowserClient().rpc("venue_weekly_schedule", { p_venue: venueId }).then(({ data }) => setRules((data as Rule[]) ?? []));
@@ -33,10 +34,11 @@ function Schedule({ venueId }: { venueId: string }) {
   async function add() {
     setErr(false);
     const { error } = await supabaseBrowserClient().rpc("add_my_class", {
-      p_venue: venueId, p_weekday: day, p_start: from, p_end: to || null, p_title: title, p_style: style,
+      p_venue: venueId, p_weekday: day, p_start: from, p_end: to || null, p_title: title, p_style: style, p_online: online,
     });
     if (error) return setErr(true);
     setTitle("");
+    setOnline(false);
     await publish();
     load();
   }
@@ -54,7 +56,7 @@ function Schedule({ venueId }: { venueId: string }) {
         {rules.map((r) => (
           <li key={r.id} className="flex items-center justify-between rounded-lg bg-black/30 px-3 py-2 text-sm text-zinc-200">
             <span>
-              {dayName(lang, r.weekday)} {r.start_local.slice(0, 5)}{r.end_local ? `–${r.end_local.slice(0, 5)}` : ""} · {r.title}
+              {dayName(lang, r.weekday)} {r.start_local.slice(0, 5)}{r.end_local ? `–${r.end_local.slice(0, 5)}` : ""} · {r.title}{r.is_online ? ` · ${t("ev_online")}` : ""}
             </span>
             <button onClick={() => remove(r.id)} className="text-xs text-rose-400 hover:text-rose-300">{t("sd_remove")}</button>
           </li>
@@ -71,6 +73,10 @@ function Schedule({ venueId }: { venueId: string }) {
         </select>
       </div>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("sd_class_title")} maxLength={80} className={`${field} mt-2 w-full`} />
+      <label className="mt-2 flex items-center gap-2 text-sm text-zinc-300">
+        <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} className="h-4 w-4 accent-fuchsia-500" />
+        {t("sd_class_online")}
+      </label>
       <button onClick={add} disabled={title.trim().length < 2} className="mt-2 rounded-full border border-white/20 px-4 py-1.5 text-sm text-white hover:bg-white/10 disabled:opacity-40">
         {t("sd_add")}
       </button>
