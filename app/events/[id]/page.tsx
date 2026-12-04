@@ -10,7 +10,7 @@ import { breadcrumbLd } from "@/lib/seo";
 import ViewPing from "@/app/components/ViewPing";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getEventById, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
+import { getEventById, eventStyles, eventTz, formatEventDate, formatEventPrice } from "@/lib/events";
 import { sourceCredit } from "@/lib/sourceCredit";
 import { SITE_URL } from "@/lib/site";
 import EventPrice from "@/app/components/EventPrice";
@@ -28,8 +28,8 @@ export async function generateMetadata(props: {
     return { title: "Event not found | OnlyDanse" };
   }
   const city = event.cities?.formatted_name ?? null;
-  const when = formatEventDate(event.start_time, event.cities?.timezone);
-  const title = `${event.name}${city ? ` in ${city}` : ""} | OnlyDanse`;
+  const when = formatEventDate(event.start_time, eventTz(event));
+  const title = `${event.name}${event.is_online ? " (online)" : city ? ` in ${city}` : ""} | OnlyDanse`;
   const description =
     (event.description ? safeSlice(event.description, 160) : undefined) ??
     [event.name, city, when].filter(Boolean).join(" · ");
@@ -132,8 +132,16 @@ export default async function EventDetailPage({
   };
 
   const evUrl = `${SITE_URL}/events/${event.id}`;
-  const where = [event.venues?.name, event.venues?.address, event.cities?.formatted_name].filter(Boolean).join(", ");
-  const mapLink = mapsUrl(event.venues, event.cities?.formatted_name);
+  const isOnline = !!event.is_online;
+  const tz = eventTz(event);
+  if (isOnline) {
+    jsonLd.eventAttendanceMode = "https://schema.org/OnlineEventAttendanceMode";
+    jsonLd.location = { "@type": "VirtualLocation", url: event.external_url ?? evUrl };
+  }
+  const where = isOnline
+    ? ["Online", event.external_url].filter(Boolean).join(": ")
+    : [event.venues?.name, event.venues?.address, event.cities?.formatted_name].filter(Boolean).join(", ");
+  const mapLink = isOnline ? null : mapsUrl(event.venues, event.cities?.formatted_name);
 
   return (
     <div className="pb-20">
@@ -169,8 +177,8 @@ export default async function EventDetailPage({
               <p className="mt-2 inline-block rounded-full bg-rose-500/20 px-3 py-1 text-xs font-semibold uppercase text-rose-300">{translate(lang, "og_cancelled")}</p>
             )}
             <p className="mt-1 text-zinc-200 [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]">
-              {event.cities?.formatted_name ?? translate(lang, "ed_tba")} ·{" "}
-              {formatEventDate(event.start_time, event.cities?.timezone)}
+              {isOnline ? translate(lang, "ev_online") : event.cities?.formatted_name ?? translate(lang, "ed_tba")} ·{" "}
+              {formatEventDate(event.start_time, tz, isOnline)}
             </p>
           </div>
         </div>
@@ -193,14 +201,14 @@ export default async function EventDetailPage({
 
         <div className="rounded-2xl border border-white/10 bg-[#14141F] p-5 space-y-3 text-sm">
           <p className="text-white font-medium">
-            {formatEventDate(event.start_time, event.cities?.timezone)}
-            {event.end_time ? ` → ${formatEventDate(event.end_time, event.cities?.timezone)}` : ""}
+            {formatEventDate(event.start_time, tz, isOnline)}
+            {event.end_time ? ` → ${formatEventDate(event.end_time, tz, isOnline)}` : ""}
           </p>
           <p className="text-zinc-400">
-            <span className="text-zinc-200 font-medium">{translate(lang, "ed_city")}</span>{" "}
-            {event.cities?.formatted_name ?? "TBA"}
+            {!isOnline && <span className="text-zinc-200 font-medium">{translate(lang, "ed_city")}</span>}{" "}
+            {isOnline ? translate(lang, "ed_online_where") : event.cities?.formatted_name ?? "TBA"}
           </p>
-          {(event.venues?.name || event.venues?.address) && (
+          {!isOnline && (event.venues?.name || event.venues?.address) && (
             <p className="text-zinc-400">
               <span className="text-zinc-200 font-medium">{translate(lang, "ed_venue")}</span>{" "}
               {event.venues?.name ?? ""}
@@ -238,7 +246,7 @@ export default async function EventDetailPage({
               rel="noopener noreferrer"
               className="mt-2 inline-block rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 px-6 py-2.5 text-sm font-bold text-white hover:opacity-90 transition"
             >
-              {translate(lang, "ed_tickets")}
+              {isOnline ? translate(lang, "ed_online_join") : translate(lang, "ed_tickets")}
             </a>
           )}
         </div>
@@ -251,7 +259,7 @@ export default async function EventDetailPage({
               {translate(lang, "mp_open")}
             </a>
           )}
-          <span className="basis-full text-xs text-zinc-500">{translate(lang, "ed_local_time", { city: event.cities?.formatted_name ?? "" })}</span>
+          <span className="basis-full text-xs text-zinc-500">{isOnline ? translate(lang, "ed_online_time", { tz: tz ?? "UTC" }) : translate(lang, "ed_local_time", { city: event.cities?.formatted_name ?? "" })}</span>
         </div>
 
         {images.length > 1 && (

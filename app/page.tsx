@@ -7,6 +7,7 @@ import { pickCity } from "@/lib/cityPref";
 import { getEvents } from "@/lib/events";
 import { supabaseRead } from "@/lib/supabaseRead";
 import SearchBar from "./components/SearchBar";
+import { ONLINE_ON } from "@/lib/flags";
 import HorizontalScroller from "./components/HorizontalScroller";
 import FeaturedEventCard from "./components/FeaturedEventCard";
 import CrawlTrigger from "./components/CrawlTrigger";
@@ -85,6 +86,7 @@ export default async function HomePage() {
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
     .filter((e) => !shownIds.has(e.id))
     .slice(0, 12);
+  const onlineEvents: any[] = ONLINE_ON ? await getEvents({ online: true, limit: 12 }) : [];
   const blogPosts = visiblePosts(false).slice(0, 3);
   const loc = cityLabel ?? null;
 
@@ -185,6 +187,15 @@ export default async function HomePage() {
           seeAllLabel={translate(lang, "see_all")}
         >
           {fresh.map((event: any) => (
+            <FeaturedEventCard key={event.id} event={event} />
+          ))}
+        </HorizontalScroller>
+      )}
+
+      {/* Online events (only when switched on and some exist) */}
+      {onlineEvents.length > 0 && (
+        <HorizontalScroller title={translate(lang, "ev_online_tab")} seeAllHref="/events?online=1" seeAllLabel={translate(lang, "see_all")}>
+          {onlineEvents.map((event: any) => (
             <FeaturedEventCard key={event.id} event={event} />
           ))}
         </HorizontalScroller>

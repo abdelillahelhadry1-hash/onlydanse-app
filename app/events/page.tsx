@@ -11,6 +11,8 @@ import { logCitySearch } from "@/lib/logCitySearch";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 import { pageMeta } from "@/lib/seo";
+import { ONLINE_ON } from "@/lib/flags";
+import Link from "next/link";
 import type { Metadata } from "next";
 export async function generateMetadata({ searchParams }: { searchParams: { city?: string } }): Promise<Metadata> {
   const c = searchParams?.city?.trim();
@@ -34,14 +36,16 @@ export default async function EventsPage({
     date?: string;
     from?: string;
     to?: string;
+    online?: string;
   };
 }) {
   const { query, style_id, event_type_id, date, from, to } = searchParams;
+  const onlineMode = searchParams.online === "1";
   const lang = getLang();
 
   // No city in the URL: fall back to the visitor's IP-detected city so the
   // results page automatically shows what is on near them.
-  const city = pickCity(searchParams.city) ?? undefined;
+  const city = onlineMode ? undefined : pickCity(searchParams.city) ?? undefined;
 
   await logCitySearch(searchParams.city);
 
@@ -54,6 +58,7 @@ export default async function EventsPage({
     style_id: style_id ?? null,
     event_type_id: event_type_id ?? null,
     city: city ?? null,
+    online: onlineMode,
   };
   const inRange = await getEvents({ ...filters, from: from ?? dayFrom, to: to ?? dayTo });
   // Nothing in the chosen dates (the default is "this week"): show the
@@ -73,8 +78,18 @@ export default async function EventsPage({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      {(ONLINE_ON || onlineMode) && (
+        <div className="mb-5 flex gap-2">
+          <Link href="/events" className={`rounded-full border px-4 py-1.5 text-sm ${!onlineMode ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>
+            {translate(lang, "ev_nearby_tab")}
+          </Link>
+          <Link href="/events?online=1" className={`rounded-full border px-4 py-1.5 text-sm ${onlineMode ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>
+            {translate(lang, "ev_online_tab")}
+          </Link>
+        </div>
+      )}
       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-        {styleName
+        {onlineMode ? translate(lang, "ev_online_title") : styleName
           ? cityLabel
             ? translate(lang, "ev_style_city", { style: styleName, city: cityLabel })
             : translate(lang, "ev_style_events", { style: styleName })
@@ -96,7 +111,7 @@ export default async function EventsPage({
 
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
-          <p className="text-lg font-semibold text-white">{translate(lang, "ev_empty")}</p>
+          <p className="text-lg font-semibold text-white">{translate(lang, onlineMode ? "ev_online_empty" : "ev_empty")}</p>
           <p className="mt-2 text-sm text-zinc-500">
             {translate(lang, "ev_empty_sub")}
           </p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ONLINE_ON } from "@/lib/flags";
 import Link from "next/link";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
 import OwnedPages from "@/app/components/OwnedPages";
@@ -74,6 +75,8 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
   const [cityPicks, setCityPicks] = useState<{ description: string }[]>([]);
   const [city, setCity] = useState<CityRow | null>(null);
   const [venueName, setVenueName] = useState("");
+  const [isOnline, setIsOnline] = useState(false);
+  const browserTz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
   // Studios this user owns: events at one of them are linked to its page.
   const [studios, setStudios] = useState<{ id: string; name: string; city_id: string | null }[]>([]);
   const [studioId, setStudioId] = useState("");
@@ -143,7 +146,7 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
     if (!userId) return;
     const { data } = await supabase
       .from("events")
-      .select("id, name, start_time, cancelled, cities:city_id(formatted_name)")
+      .select("id, name, start_time, cancelled, is_online, cities:city_id(formatted_name)")
       .eq("created_by", userId)
       .gte("start_time", new Date(Date.now() - 86400000).toISOString())
       .order("start_time", { ascending: true });
@@ -203,10 +206,10 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
     styleIdList?: string[];
     typeIdVal?: string | null;
   }): Promise<{ id?: string; error?: string }> {
-    if (!userId || !city) return { error: "missing user or city" };
+    if (!userId || (!city && !isOnline)) return { error: "missing user or city" };
 
-    let venueId: string | null = studioId || null;
-    if (!venueId && e.venueName?.trim()) {
+    let venueId: string | null = isOnline ? null : studioId || null;
+    if (!isOnline && !venueId && e.venueName?.trim() && city) {
       const { data: v } = await supabase
         .from("venues")
         .insert({ name: e.venueName.trim(), city_id: city.id })
@@ -222,14 +225,15 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
         description: e.description,
         start_time: e.startIso,
         end_time: e.endIso,
-        city_id: city.id,
+        city_id: isOnline ? null : city!.id,
+        is_online: isOnline,
         event_type_id: e.typeIdVal || null,
         price_min: e.priceMin,
         price_max: e.priceMax,
         currency: e.currency || "EUR",
         external_url: e.url,
         venue_id: venueId,
-        timezone: city.timezone,
+        timezone: isOnline ? browserTz : city!.timezone,
         source: "organizer",
         // organizer_id is a foreign key to the organizers directory (used by
         // crawled listings), not to auth users — ownership is created_by.
@@ -252,16 +256,21 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
     ev.preventDefault();
     setMessage(null);
     setPublishedUrl(null);
-    if (!name.trim() || !start || !city) {
+    if (!name.trim() || !start || (!isOnline && !city)) {
       setMessage({ kind: "err", text: t("og_required") });
       return;
     }
+    if (isOnline && !ticketUrl.trim()) {
+      setMessage({ kind: "err", text: t("og_online_link_req") });
+      return;
+    }
+    const tzUsed = isOnline ? browserTz : city!.timezone;
     setSaving(true);
     const r = await insertEvent({
       name,
       description: description.trim() || null,
-      startIso: zonedToUtc(start, city.timezone),
-      endIso: end ? zonedToUtc(end, city.timezone) : null,
+      startIso: zonedToUtc(start, tzUsed),
+      endIso: end ? zonedToUtc(end, tzUsed) : null,
       priceMin: priceMin ? Number(priceMin) : null,
       priceMax: priceMax ? Number(priceMax) : null,
       currency,
@@ -483,7 +492,17 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
             </select>
           </label>
 
-          <label className={labelCls}>
+          {ONLINE_ON && (
+            <label className="sm:col-span-2 flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-zinc-200">
+              <input type="checkbox" checked={isOnline} onChange={(e) => setIsOnline(e.target.checked)} className="mt-1 h-4 w-4" />
+              <span>
+                <span className="font-medium text-white">{t("og_online")}</span>
+                <span className="block text-xs text-zinc-400">{t("og_online_hint")}</span>
+              </span>
+            </label>
+          )}
+
+          <label className={`${labelCls} ${isOnline ? "hidden" : ""}`}>
             {t("og_city")}
             <input
               value={cityQuery}
@@ -515,7 +534,7 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
             )}
           </label>
 
-          {studios.length > 0 && (
+          {studios.length > 0 && !isOnline && (
             <label className={labelCls}>
               {t("og_studio_pick")}
               <select value={studioId} onChange={(e) => pickStudio(e.target.value)} className={inputCls}>
@@ -525,7 +544,7 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
             </label>
           )}
 
-          <label className={labelCls}>
+          <label className={`${labelCls} ${isOnline ? "hidden" : ""}`}>
             {t("og_venue")}
             <input value={venueName} onChange={(e) => { setVenueName(e.target.value); setStudioId(""); }} className={inputCls} placeholder={t("og_venue_ph")} />
           </label>
@@ -717,7 +736,7 @@ export default function OrganizerDashboard({ embedded = false }: { embedded?: bo
                     </Link>
                     {e.cancelled && <span className="ml-2 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-rose-300">{t("og_cancelled")}</span>}
                     <p className="text-xs text-zinc-500">
-                      {new Date(e.start_time).toLocaleString()} · {e.cities?.formatted_name ?? ""}
+                      {new Date(e.start_time).toLocaleString()} · {e.is_online ? t("ev_online") : e.cities?.formatted_name ?? ""}
                     </p>
                     <p className="text-xs text-zinc-400">
                       {stats[e.id]?.views ?? 0} {t("og_stat_views")} · {stats[e.id]?.saves ?? 0} {t("og_stat_saves")}

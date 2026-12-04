@@ -11,6 +11,7 @@ export type EventQuery = {
   to?: string | null;
   upcomingOnly?: boolean;
   limit?: number;
+  online?: boolean;
 };
 
 export const EVENT_SELECT = `
@@ -93,7 +94,9 @@ export async function getEvents(q: EventQuery) {
   const supabase = supabaseRead();
 
   let cityId = q.city_id ?? null;
-  if (!cityId && q.city) {
+  if (q.online) {
+    cityId = null;
+  } else if (!cityId && q.city) {
     cityId = await resolveCityId(q.city);
     if (!cityId) return [];
   }
@@ -115,6 +118,7 @@ export async function getEvents(q: EventQuery) {
     .order("start_time", { ascending: true })
     .limit(q.limit ?? 60);
 
+  if (q.online) query = query.eq("is_online", true);
   if (cityId) {
     // Metro-area search: events from the resolved city AND its greater area.
     // Each event keeps its own city, so cards/detail still show the exact
@@ -165,6 +169,11 @@ export async function getEventById(id: string) {
     return null;
   }
   return data;
+}
+
+// Timezone an event's times are shown in: online events carry their own.
+export function eventTz(event: any): string | null {
+  return event?.is_online ? event?.timezone ?? null : event?.cities?.timezone ?? event?.timezone ?? null;
 }
 
 export function eventImage(event: any): string | null {

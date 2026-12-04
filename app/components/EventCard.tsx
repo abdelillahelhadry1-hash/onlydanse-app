@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { eventImage, eventStyles, formatEventDate, formatEventPrice } from "@/lib/events";
+import { eventImage, eventStyles, eventTz, formatEventDate, formatEventPrice } from "@/lib/events";
 import SaveEventButton from "./SaveEventButton";
 import EventPrice from "./EventPrice";
 import { useLang } from "./LangProvider";
@@ -55,7 +55,7 @@ export default function EventCard({ event }: { event: any }) {
 
       <div className="p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-fuchsia-400">
-          {formatEventDate(event.start_time, event.cities?.timezone)}
+          {formatEventDate(event.start_time, eventTz(event), !!event.is_online)}
         </p>
         <h3 className="mt-1.5 font-semibold text-white leading-snug line-clamp-2">
           {(event as any).cancelled && <span className="mr-1.5 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase text-rose-300">{t("og_cancelled")}</span>}
@@ -63,7 +63,7 @@ export default function EventCard({ event }: { event: any }) {
         </h3>
         <p className="mt-1 text-sm text-zinc-500 line-clamp-1">
           {event.venues?.name ? `${event.venues.name} · ` : ""}
-          {event.cities?.formatted_name ?? "Location TBA"}
+          {event.is_online ? t("ev_online") : event.cities?.formatted_name ?? "Location TBA"}
         </p>
         {styles.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
