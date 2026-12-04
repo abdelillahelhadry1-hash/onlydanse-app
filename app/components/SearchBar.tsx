@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "./LangProvider";
+import { ONLINE_ON } from "@/lib/flags";
 
 function SearchIcon({ className }: { className?: string }) {
   return (
@@ -79,6 +80,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
   const [eventTypes, setEventTypes] = useState<Option[]>([]);
   const [styleId, setStyleId] = useState("");
   const [eventTypeId, setEventTypeId] = useState("");
+  const [online, setOnline] = useState(false);
   const [textSuggestions, setTextSuggestions] = useState<TextSuggestion[]>([]);
   const [citySuggestions, setCitySuggestions] = useState<CitySuggestion[]>([]);
   const { t } = useLang();
@@ -226,9 +228,11 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
     if (query.trim()) params.append("query", query.trim());
     if (styleId) params.append("style_id", styleId);
     if (eventTypeId) params.append("event_type_id", eventTypeId);
-    if (city.trim()) params.append("city", city.trim());
+    if (online) params.append("online", "1");
+    else if (city.trim()) params.append("city", city.trim());
 
-    for (const [k, v] of dateParams()) params.append(k, v);
+    // Online search: the default "This week" would hide most online events.
+    if (!(online && dateOpt === "week")) for (const [k, v] of dateParams()) params.append(k, v);
     // dateOpt === "any": no date filter
 
     router.push(`/events?${params.toString()}`);
@@ -425,6 +429,23 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
       >
         {t("search_button")}
       </button>
+
+      {ONLINE_ON && (
+        <div className="mt-3 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setOnline((v) => !v)}
+            aria-pressed={online}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+              online ? "border-fuchsia-400 bg-fuchsia-500/25 text-white" : "border-white/25 bg-white/10 text-white/90 hover:bg-white/15"
+            }`}
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+            {t("ev_online_tab")}
+            {online && <span aria-hidden>✓</span>}
+          </button>
+        </div>
+      )}
 
       {/* Query suggestions (styles + event types) */}
       {activeField === "query" && textSuggestions.length > 0 && (
