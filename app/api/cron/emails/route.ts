@@ -15,6 +15,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const MAX_PER_RUN = 80; // stay well inside Resend's free daily limit
 
+// Events added in the last 7 days go first in the weekly lists.
+const isNew = (e: any) => !!e.created_at && Date.now() - new Date(e.created_at).getTime() <= 7 * 86400e3;
+const newFirst = (a: any[]) => [...a.filter(isNew), ...a.filter((e) => !isNew(e))];
 const item = (e: any) => ({
   id: e.id,
   name: e.name,
@@ -147,14 +150,14 @@ export async function GET(req: Request) {
           });
           personalised = true;
         }
-        cityEvs = cityEvs.slice(0, 6);
+        cityEvs = newFirst(cityEvs).slice(0, 6);
       }
 
       const seenIds = new Set(followEvs.map((e: any) => e.id));
       const items = [...followEvs, ...cityEvs.filter((e: any) => !seenIds.has(e.id))];
       if (items.length === 0) { report.skipped++; continue; } // never send an empty update
       const heading = city ? et(lang, "dig_h", { city }) : et(lang, "dig_sub_follow");
-      const intro = followEvs.length ? et(lang, "dig_b_follow") : personalised ? et(lang, "dig_b_pref") : et(lang, "dig_b");
+      const intro = followEvs.length ? et(lang, "dig_b_follow") : cityEvs.some(isNew) ? et(lang, "dig_b_new") : personalised ? et(lang, "dig_b_pref") : et(lang, "dig_b");
       const cta = city
         ? { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }
         : { url: `${SITE}/dashboard#following`, label: et(lang, "browse") };
@@ -184,7 +187,7 @@ export async function GET(req: Request) {
       let evs = byCity.get(sb.city_id)!;
       const hasStyles = (sb.style_ids?.length ?? 0) > 0;
       if (hasStyles) evs = evs.filter((e: any) => (e.event_styles ?? []).some((x: any) => sb.style_ids.includes(x.style_id)));
-      evs = evs.slice(0, 6);
+      evs = newFirst(evs).slice(0, 6);
       if (evs.length === 0) { report.skipped++; continue; }
       const lang = normalizeLanguage(sb.language);
       const city = sb.cities?.formatted_name ?? sb.cities?.city_name ?? "";
@@ -194,7 +197,7 @@ export async function GET(req: Request) {
       }
       if (!live) { report.digests++; report.sample.push(`sub_digest:${sb.id}`); continue; }
       budget--;
-      const r = await sendEmail({ to: sb.email, subject: (test ? "[TEST] " : "") + et(lang, "dig_sub", { city }), html: layout({ lang, heading: et(lang, "dig_h", { city }), intro: et(lang, hasStyles ? "dig_b_pref" : "dig_b"), items: evs.map(item), cta: { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email: sb.email, marketing: true }), marketing: true });
+      const r = await sendEmail({ to: sb.email, subject: (test ? "[TEST] " : "") + et(lang, "dig_sub", { city }), html: layout({ lang, heading: et(lang, "dig_h", { city }), intro: et(lang, evs.some(isNew) ? "dig_b_new" : hasStyles ? "dig_b_pref" : "dig_b"), items: evs.map(item), cta: { url: `${SITE}/events?city=${encodeURIComponent(city)}`, label: et(lang, "browse") }, email: sb.email, marketing: true }), marketing: true });
       if (!r.ok) { report.errors++; continue; }
       if (!test) await supabase.from("email_log").insert({ email: sb.email, kind: "sub_digest", ref: week });
       report.digests++;
