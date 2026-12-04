@@ -233,6 +233,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
 
     // Online search: the default "This week" would hide most online events.
     if (!(online && dateOpt === "week")) for (const [k, v] of dateParams()) params.append(k, v);
+    if (online && ["today", "tomorrow", "weekend", "month"].includes(dateOpt)) params.append("when", dateOpt);
     // dateOpt === "any": no date filter
 
     router.push(`/events?${params.toString()}`);
