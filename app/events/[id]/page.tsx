@@ -34,6 +34,8 @@ export async function generateMetadata(props: {
     (event.description ? safeSlice(event.description, 160) : undefined) ??
     [event.name, city, when].filter(Boolean).join(" · ");
   const image = event.event_images?.[0]?.image_url ?? null;
+  // No event photo: fall back to the site image so shared links still get a preview.
+  const shareImage = image ?? `${SITE_URL}/blog/dance-outfits.png`;
   const canonical = `${SITE_URL}/events/${event.id}`;
   return {
     title,
@@ -45,13 +47,13 @@ export async function generateMetadata(props: {
       url: canonical,
       siteName: "OnlyDanse",
       type: "website",
-      ...(image ? { images: [{ url: image }] } : {}),
+      images: [{ url: shareImage }],
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      ...(image ? { images: [image] } : {}),
+      images: [shareImage],
     },
   };
 }
