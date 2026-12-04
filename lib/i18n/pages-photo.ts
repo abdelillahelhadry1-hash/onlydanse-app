@@ -3,6 +3,10 @@ import type { Lang } from "./index";
 
 export const PAGE_DICTS_PHOTO: Record<Lang, Record<string, string>> = {
   en: {
+    tm_photo_t: "Photos you upload",
+    tm_photo_p: "Photos you add to an event are public on OnlyDanse. You confirm that you took the photo or have the right to use it, and that it is not illegal, offensive or misleading. You keep your rights. You allow us to show the photo on OnlyDanse, in link previews and in emails about that event. We may remove a photo that breaks these rules, for example after a report. You can replace or remove your photo at any time from your event.",
+    pv_photo_t: "Photos you upload",
+    pv_photo_p: "When you upload an event photo, we store it with our storage provider (Supabase) in a folder linked to your account. Anyone with the photo's link can see it. The photo is only used on OnlyDanse, in link previews and in emails about that event. It is deleted from storage when you replace or remove it. Please do not upload photos of people who have not agreed to it.",
     ph_title: "Event photo",
     ph_upload: "Upload a photo",
     ph_replace: "Replace photo",
@@ -16,6 +20,10 @@ export const PAGE_DICTS_PHOTO: Record<Lang, Record<string, string>> = {
     rb_r7: "Problem with the photo",
   },
   fr: {
+    tm_photo_t: "Photos que vous importez",
+    tm_photo_p: "Les photos que vous ajoutez à un événement sont publiques sur OnlyDanse. Vous confirmez avoir pris la photo ou avoir le droit de l'utiliser, et qu'elle n'est ni illégale, ni choquante, ni trompeuse. Vous gardez vos droits. Vous nous autorisez à afficher la photo sur OnlyDanse, dans les aperçus de lien et dans les e-mails concernant cet événement. Nous pouvons retirer une photo qui ne respecte pas ces règles, par exemple après un signalement. Vous pouvez remplacer ou retirer votre photo à tout moment depuis votre événement.",
+    pv_photo_t: "Photos que vous importez",
+    pv_photo_p: "Quand vous importez une photo d'événement, nous la stockons chez notre prestataire de stockage (Supabase), dans un dossier lié à votre compte. Toute personne ayant le lien de la photo peut la voir. La photo sert uniquement sur OnlyDanse, dans les aperçus de lien et dans les e-mails concernant cet événement. Elle est supprimée du stockage quand vous la remplacez ou la retirez. N'importez pas de photos de personnes qui n'y ont pas consenti.",
     ph_title: "Photo de l'événement",
     ph_upload: "Importer une photo",
     ph_replace: "Remplacer la photo",
@@ -29,6 +37,10 @@ export const PAGE_DICTS_PHOTO: Record<Lang, Record<string, string>> = {
     rb_r7: "Problème avec la photo",
   },
   pt: {
+    tm_photo_t: "Fotos que envia",
+    tm_photo_p: "As fotos que adiciona a um evento são públicas no OnlyDanse. Confirma que tirou a foto ou tem o direito de a usar, e que não é ilegal, ofensiva nem enganosa. Mantém os seus direitos. Autoriza-nos a mostrar a foto no OnlyDanse, nas pré-visualizações de links e nos emails sobre esse evento. Podemos remover uma foto que não cumpra estas regras, por exemplo após uma denúncia. Pode substituir ou remover a sua foto a qualquer momento no seu evento.",
+    pv_photo_t: "Fotos que envia",
+    pv_photo_p: "Quando envia uma foto de evento, guardamo-la no nosso fornecedor de armazenamento (Supabase), numa pasta ligada à sua conta. Qualquer pessoa com o link da foto pode vê-la. A foto só é usada no OnlyDanse, nas pré-visualizações de links e nos emails sobre esse evento. É apagada do armazenamento quando a substitui ou remove. Não envie fotos de pessoas que não deram o seu consentimento.",
     ph_title: "Foto do evento",
     ph_upload: "Enviar uma foto",
     ph_replace: "Substituir a foto",
@@ -42,6 +54,10 @@ export const PAGE_DICTS_PHOTO: Record<Lang, Record<string, string>> = {
     rb_r7: "Problema com a foto",
   },
   es: {
+    tm_photo_t: "Fotos que subes",
+    tm_photo_p: "Las fotos que añades a un evento son públicas en OnlyDanse. Confirmas que hiciste la foto o tienes derecho a usarla, y que no es ilegal, ofensiva ni engañosa. Conservas tus derechos. Nos permites mostrar la foto en OnlyDanse, en las vistas previas de enlaces y en los correos sobre ese evento. Podemos retirar una foto que incumpla estas reglas, por ejemplo tras una denuncia. Puedes cambiar o quitar tu foto en cualquier momento desde tu evento.",
+    pv_photo_t: "Fotos que subes",
+    pv_photo_p: "Cuando subes una foto de evento, la guardamos con nuestro proveedor de almacenamiento (Supabase), en una carpeta vinculada a tu cuenta. Cualquiera que tenga el enlace de la foto puede verla. La foto solo se usa en OnlyDanse, en vistas previas de enlaces y en correos sobre ese evento. Se borra del almacenamiento cuando la cambias o la quitas. No subas fotos de personas que no hayan dado su consentimiento.",
     ph_title: "Foto del evento",
     ph_upload: "Subir una foto",
     ph_replace: "Cambiar la foto",
@@ -55,6 +71,10 @@ export const PAGE_DICTS_PHOTO: Record<Lang, Record<string, string>> = {
     rb_r7: "Problema con la foto",
   },
   zh: {
+    tm_photo_t: "你上传的照片",
+    tm_photo_p: "你添加到活动的照片会在 OnlyDanse 上公开显示。你确认照片由你拍摄或你有权使用,且不违法、不冒犯他人、不具误导性。你保留你的权利。你允许我们在 OnlyDanse、链接预览以及与该活动相关的邮件中展示这张照片。如果照片违反这些规则(例如被举报),我们可能会将其删除。你可以随时在活动中更换或删除照片。",
+    pv_photo_t: "你上传的照片",
+    pv_photo_p: "当你上传活动照片时,我们会将其存储在我们的存储服务商(Supabase)处,放在与你账号关联的文件夹中。任何拥有照片链接的人都可以查看。照片仅用于 OnlyDanse、链接预览以及与该活动相关的邮件。当你更换或删除照片时,它会从存储中删除。请不要上传未经本人同意的他人照片。",
     ph_title: "活动照片",
     ph_upload: "上传照片",
     ph_replace: "更换照片",
@@ -68,6 +88,10 @@ export const PAGE_DICTS_PHOTO: Record<Lang, Record<string, string>> = {
     rb_r7: "照片有问题",
   },
   ja: {
+    tm_photo_t: "アップロードする写真",
+    tm_photo_p: "イベントに追加した写真は OnlyDanse 上で公開されます。あなたがその写真を撮影した、または使用する権利があること、そして違法・不快・誤解を招く内容ではないことを確認したものとします。権利はあなたに残ります。あなたは、OnlyDanse、リンクのプレビュー、そのイベントに関するメールで写真を表示することを私たちに許可します。これらのルールに反する写真は、通報を受けた場合などに削除することがあります。写真はイベントからいつでも差し替え・削除できます。",
+    pv_photo_t: "アップロードする写真",
+    pv_photo_p: "イベントの写真をアップロードすると、ストレージ事業者(Supabase)のあなたのアカウントに紐づくフォルダに保存されます。写真のリンクを知っている人は誰でも見ることができます。写真は OnlyDanse、リンクのプレビュー、そのイベントに関するメールでのみ使用します。差し替えまたは削除すると、ストレージからも削除されます。同意を得ていない人物の写真はアップロードしないでください。",
     ph_title: "イベントの写真",
     ph_upload: "写真をアップロード",
     ph_replace: "写真を差し替える",
@@ -81,6 +105,10 @@ export const PAGE_DICTS_PHOTO: Record<Lang, Record<string, string>> = {
     rb_r7: "写真に問題がある",
   },
   ko: {
+    tm_photo_t: "올리는 사진",
+    tm_photo_p: "이벤트에 올린 사진은 OnlyDanse에서 공개됩니다. 직접 찍었거나 사용할 권리가 있는 사진이며, 불법적이거나 불쾌하거나 오해를 부르지 않는 사진임을 확인하는 것으로 간주합니다. 권리는 그대로 본인에게 있습니다. OnlyDanse, 링크 미리보기, 해당 이벤트 관련 이메일에 사진을 표시하는 것을 허용해 주신 것으로 봅니다. 이 규칙을 어긴 사진은 신고 등을 통해 삭제될 수 있습니다. 사진은 이벤트에서 언제든지 바꾸거나 삭제할 수 있습니다.",
+    pv_photo_t: "올리는 사진",
+    pv_photo_p: "이벤트 사진을 올리면 저장 서비스 제공업체(Supabase)에 내 계정과 연결된 폴더로 저장됩니다. 사진 링크를 아는 사람은 누구나 볼 수 있습니다. 사진은 OnlyDanse, 링크 미리보기, 해당 이벤트 관련 이메일에서만 사용됩니다. 사진을 바꾸거나 삭제하면 저장소에서도 삭제됩니다. 동의하지 않은 사람의 사진은 올리지 마세요.",
     ph_title: "이벤트 사진",
     ph_upload: "사진 올리기",
     ph_replace: "사진 바꾸기",
@@ -94,6 +122,10 @@ export const PAGE_DICTS_PHOTO: Record<Lang, Record<string, string>> = {
     rb_r7: "사진 문제",
   },
   de: {
+    tm_photo_t: "Fotos, die du hochlädst",
+    tm_photo_p: "Fotos, die du zu einer Veranstaltung hinzufügst, sind auf OnlyDanse öffentlich. Du bestätigst, dass du das Foto selbst gemacht hast oder es verwenden darfst und dass es nicht rechtswidrig, anstößig oder irreführend ist. Deine Rechte bleiben bei dir. Du erlaubst uns, das Foto auf OnlyDanse, in Link-Vorschauen und in E-Mails zu dieser Veranstaltung zu zeigen. Wir können ein Foto entfernen, das gegen diese Regeln verstößt, zum Beispiel nach einer Meldung. Du kannst dein Foto jederzeit in deiner Veranstaltung ersetzen oder entfernen.",
+    pv_photo_t: "Fotos, die du hochlädst",
+    pv_photo_p: "Wenn du ein Veranstaltungsfoto hochlädst, speichern wir es bei unserem Speicheranbieter (Supabase) in einem Ordner, der mit deinem Konto verknüpft ist. Jeder, der den Link zum Foto kennt, kann es sehen. Das Foto wird nur auf OnlyDanse, in Link-Vorschauen und in E-Mails zu dieser Veranstaltung verwendet. Es wird aus dem Speicher gelöscht, wenn du es ersetzt oder entfernst. Bitte lade keine Fotos von Personen hoch, die nicht zugestimmt haben.",
     ph_title: "Event-Foto",
     ph_upload: "Foto hochladen",
     ph_replace: "Foto ersetzen",

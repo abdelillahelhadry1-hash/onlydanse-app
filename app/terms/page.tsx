@@ -12,7 +12,7 @@ export default function TermsPage() {
     <LegalPage
       eyebrow={t("lg_eyebrow")}
       title={t("lg_terms_title")}
-      updated="28 November 2026"
+      updated="4 December 2026"
       draft
     >
       <LegalSection title={t("tm_s1_t")}>
@@ -58,6 +58,10 @@ export default function TermsPage() {
       <LegalSection title={t("tm_s9_t")}>
         <p>{t("tm_s9_p1")}</p>
       </LegalSection>
+      <LegalSection title={t("tm_photo_t")}>
+        <p>{t("tm_photo_p")}</p>
+      </LegalSection>
+
     </LegalPage>
   );
 }
