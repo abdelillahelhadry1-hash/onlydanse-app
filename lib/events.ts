@@ -112,9 +112,12 @@ export async function getEvents(q: EventQuery) {
     if (!typeId) return [];
   }
 
+  // Style filter as an inner join (aliased so the event's own style tags stay
+  // complete). The old two-step lookup built a URL with every matching event id,
+  // which broke once a style had several hundred events.
   let query = supabase
     .from("events")
-    .select(EVENT_SELECT)
+    .select(q.style_id ? `${EVENT_SELECT}, style_filter:event_styles!inner(style_id)` : EVENT_SELECT)
     .order("start_time", { ascending: true })
     .limit(q.limit ?? 60);
 
@@ -137,14 +140,7 @@ export async function getEvents(q: EventQuery) {
   if (from) query = query.gte("start_time", from);
   if (q.to) query = query.lte("start_time", q.to);
 
-  if (q.style_id) {
-    const { data: links } = await supabase
-      .from("event_styles")
-      .select("event_id")
-      .eq("style_id", q.style_id);
-    if (!links?.length) return [];
-    query = query.in("id", links.map((l) => l.event_id));
-  }
+  if (q.style_id) query = query.eq("style_filter.style_id", q.style_id);
 
   const { data, error } = await query;
   if (error) {
