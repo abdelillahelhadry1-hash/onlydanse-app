@@ -58,6 +58,8 @@ export function eventInCity(
   sourceUrl: string,
   radiusKm = DEFAULT_RADIUS_KM
 ): boolean {
+  // Online events have no place to be out of area.
+  if ((e as any).online) return true;
   // Hard rule for every source type: an event with coordinates far from the
   // city's coordinates is never right (a Brazil calendar tagged Braganca,
   // PT).
