@@ -15,7 +15,29 @@ export type ExtractedEvent = {
   currency: string | null;
   lat: number | null;
   lng: number | null;
+  // True only when the source itself marks the event as online.
+  online?: boolean;
 };
+
+// schema.org: OnlineEventAttendanceMode, or a VirtualLocation with no physical
+// place alongside it. "Mixed" (online AND in person) stays a normal city event.
+export function isOnlineJsonLd(item: any): boolean {
+  const mode = String(item?.eventAttendanceMode ?? "");
+  if (/MixedEventAttendanceMode/i.test(mode)) return false;
+  const locs = ([] as any[]).concat(item?.location ?? []);
+  const types = locs.map((l) => String(l?.["@type"] ?? "").toLowerCase());
+  const hasPlace = types.some((t) => t && t !== "virtuallocation");
+  if (hasPlace) return false;
+  if (/OnlineEventAttendanceMode/i.test(mode)) return true;
+  return types.length > 0 && types.every((t) => t === "virtuallocation");
+}
+
+// iCal LOCATION that is clearly an online room, not a place.
+export function isOnlineIcsLocation(loc: string | null | undefined): boolean {
+  const s = (loc ?? "").trim();
+  if (!s) return false;
+  return /^(online|virtual|zoom|live ?stream)\b/i.test(s) || /^https?:\/\/\S+$/i.test(s) || /(zoom\.us|meet\.google\.com|teams\.microsoft\.com)/i.test(s);
+}
 
 const EVENT_TYPES = new Set([
   "event",
@@ -156,6 +178,7 @@ export function extractEventsFromHtml(html: string, baseUrl: string): ExtractedE
               .filter(Boolean)
               .join(", ") || null;
 
+      const online = isOnlineJsonLd(item);
       const { price, currency } = extractPrice(item.offers);
       const org = Array.isArray(item.organizer) ? item.organizer[0] : item.organizer;
       const organizerName = org
@@ -176,8 +199,9 @@ export function extractEventsFromHtml(html: string, baseUrl: string): ExtractedE
         end: toIso(item.endDate),
         description: item.description ? clean(String(item.description))!.slice(0, 2000) : null,
         image: absoluteUrl(firstImage(item.image), baseUrl),
-        venueName: clean(flattenText(location)),
-        address: clean(addressText),
+        venueName: online ? null : clean(flattenText(location)),
+        address: online ? null : clean(addressText),
+        ...(online ? { online: true } : {}),
         organizerName: organizerName ? clean(organizerName)!.slice(0, 200) : null,
         price,
         currency,
@@ -270,8 +294,9 @@ export function extractEventsFromIcs(text: string, baseUrl: string): ExtractedEv
               ? clean(cur.DESCRIPTION.replace(/\\n/g, "\n").replace(/\\,/g, ","))!.slice(0, 2000)
               : null,
             image: null,
-            venueName: clean(cur.LOCATION ?? null),
-            address: clean(cur.LOCATION ?? null),
+            venueName: isOnlineIcsLocation(cur.LOCATION) ? null : clean(cur.LOCATION ?? null),
+            address: isOnlineIcsLocation(cur.LOCATION) ? null : clean(cur.LOCATION ?? null),
+            ...(isOnlineIcsLocation(cur.LOCATION) ? { online: true } : {}),
             organizerName: cur.ORGANIZER_CN
               ? cur.ORGANIZER_CN.slice(0, 200)
               : cur.ORGANIZER && !cur.ORGANIZER.toLowerCase().startsWith("mailto:")

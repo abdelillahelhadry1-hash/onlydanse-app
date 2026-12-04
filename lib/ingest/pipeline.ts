@@ -52,6 +52,7 @@ async function enrichEvent(e: ExtractedEvent): Promise<ExtractedEvent> {
     lng: match.lng ?? e.lng,
     price: match.price ?? e.price,
     currency: match.currency ?? e.currency,
+    online: match.online ?? e.online,
   };
 }
 
@@ -187,11 +188,13 @@ async function upsertEvent(
 
   // A source covers a whole area; the event itself belongs to its own city
   // (see eventCity.ts). Metro search then groups it back under the hub city.
-  const cityId = await resolveCityId(e);
-  e = await localizeAllDay(supabase, cityId, e);
+  // Online events (marked by the source) have no city and no venue.
+  const online = !!e.online;
+  const cityId: string | null = online ? null : await resolveCityId(e);
+  if (cityId) e = await localizeAllDay(supabase, cityId, e);
 
   const [venueId, organizerId] = await Promise.all([
-    resolveVenueId(supabase, cityId, e),
+    cityId ? resolveVenueId(supabase, cityId, e) : Promise.resolve(null),
     resolveOrganizerId(supabase, e.organizerName),
   ]);
 
@@ -221,6 +224,7 @@ async function upsertEvent(
         external_url: externalUrl,
         source: "ingest",
         city_id: cityId,
+        is_online: online,
         event_type_id: typeIds.get(typeSlug) ?? null,
         price_min: e.price,
         price_max: e.price,

@@ -56,7 +56,7 @@ export class EventDedupeIndex {
 // instead of inserting a twin.
 export async function findDuplicateEvent(
   supabase: any,
-  cityId: string,
+  cityId: string | null,
   name: string,
   startIso: string,
   excludeExternalUrl: string
@@ -64,10 +64,10 @@ export async function findDuplicateEvent(
   const dayStart = new Date(startIso);
   dayStart.setUTCHours(0, 0, 0, 0);
   const dayEnd = new Date(dayStart.getTime() + 86400000);
-  const { data } = await supabase
-    .from("events")
-    .select("id, name")
-    .eq("city_id", cityId)
+  // cityId null = online event: compare with other online events that day.
+  let sel = supabase.from("events").select("id, name");
+  sel = cityId ? sel.eq("city_id", cityId) : sel.eq("is_online", true);
+  const { data } = await sel
     .gte("start_time", dayStart.toISOString())
     .lt("start_time", dayEnd.toISOString())
     .neq("external_url", excludeExternalUrl)
