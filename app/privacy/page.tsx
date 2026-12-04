@@ -48,6 +48,7 @@ export default function PrivacyPage() {
         <p>{t("pv_s3_p1")}</p>
         <p>{t("pv_email")}</p>
         <p>{t("pv_city")}</p>
+        <p>{t("pv_analytics")}</p>
         <p>{t("pv_affiliate")}</p>
         <p>{t("pv_social_claim")}</p>
         <p>
