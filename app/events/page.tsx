@@ -73,6 +73,18 @@ export default async function EventsPage({
   const later = inRange.length === 0 && hadRange && city ? await getEvents({ ...filters, from: null, to: null }) : [];
   const widened = later.length > 0;
   const events = widened ? later : inRange;
+  // Dates were picked (the search box defaults to "This week") and there are more upcoming events outside them:
+  // say so and offer the full list, so a short list never looks like missing events.
+  const rangePicked = !!(searchParams.from || searchParams.to || searchParams.date) && !onlineMode;
+  let totalUpcoming = 0;
+  if (rangePicked && !widened && city && inRange.length > 0) {
+    totalUpcoming = (await getEvents({ ...filters, from: null, to: null, limit: 200 })).length;
+  }
+  const allHref = (() => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(searchParams)) if (v && !["from", "to", "date", "when"].includes(k)) p.set(k, String(v));
+    return `/events?${p.toString()}`;
+  })();
 
   let styleName: string | null = null;
   if (style_id) {
@@ -118,6 +130,14 @@ export default async function EventsPage({
       {onlineMode && <OnlineFilters styles={onlineStyles} types={onlineTypes} />}
       <p className="mt-4 text-sm text-zinc-500">
         {translate(lang, events.length === 1 ? "ev_count_one" : "ev_count_many", { n: String(events.length) })}
+        {totalUpcoming > events.length && (
+          <>
+            {" · "}{translate(lang, "ev_range_note")}{" "}
+            <Link href={allHref} className="font-medium text-[#ff6b86] hover:underline">
+              {translate(lang, "ev_range_all", { n: String(totalUpcoming) })}
+            </Link>
+          </>
+        )}
       </p>
 
       {city && <CrawlTrigger key={city.toLowerCase()} city={city} count={events.length} />}
