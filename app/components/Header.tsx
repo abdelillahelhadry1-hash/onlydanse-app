@@ -143,6 +143,7 @@ export default function Header() {
         </div>
 
         <div className="flex items-center gap-3">
+          <Link href="/support" className="hidden sm:inline-flex items-center gap-1 rounded-full border border-rose-400/40 px-3 py-1.5 text-sm font-medium text-rose-200 hover:border-rose-300 hover:text-white transition-colors"><span aria-hidden>♥</span>{t("sp_btn")}</Link>
           <LanguagePicker />
 
           {loggedIn && primaryRole && (
@@ -229,6 +230,7 @@ export default function Header() {
           <Link href="/festivals" className="block px-3 py-3">{t("nav_festivals")}</Link>
           <Link href="/studios" className="block px-3 py-3">{t("nav_studios")}</Link>
           <Link href="/blog" className="block px-3 py-3">{t("nav_blog")}</Link>
+          <Link href="/support" className="block px-3 py-3 text-rose-200">♥ {t("sp_btn")}</Link>
           {loggedIn && primaryRole && (
             <>
               <div className="my-2 border-t border-white/10" />
