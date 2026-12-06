@@ -106,14 +106,24 @@ export default async function EventsPage({
 
   const cityLabel = city ? await metroLabel(city) : null;
 
+  // The Near you / Online pills carry the search the visitor already made, so
+  // going Online and back lands on the same list (same dates, same city).
+  const keep = new URLSearchParams();
+  for (const k of ["city", "from", "to", "date", "when", "style_id", "event_type_id", "query"] as const) {
+    const v = (searchParams as Record<string, string | undefined>)[k];
+    if (v) keep.set(k, v);
+  }
+  const nearHref = keep.toString() ? `/events?${keep.toString()}` : "/events";
+  const onlineHref = keep.toString() ? `/events?online=1&${keep.toString()}` : "/events?online=1";
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       {(ONLINE_ON || onlineMode) && (
         <div className="mb-5 flex gap-2">
-          <Link href="/events" className={`rounded-full border px-4 py-1.5 text-sm ${!onlineMode ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>
+          <Link href={nearHref} className={`rounded-full border px-4 py-1.5 text-sm ${!onlineMode ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>
             {translate(lang, "ev_nearby_tab")}
           </Link>
-          <Link href="/events?online=1" className={`rounded-full border px-4 py-1.5 text-sm ${onlineMode ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>
+          <Link href={onlineHref} className={`rounded-full border px-4 py-1.5 text-sm ${onlineMode ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>
             {translate(lang, "ev_online_tab")}
           </Link>
         </div>
