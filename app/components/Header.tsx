@@ -143,7 +143,7 @@ export default function Header() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link href="/support" className="hidden sm:inline-flex items-center gap-1 rounded-full border border-rose-400/40 px-3 py-1.5 text-sm font-medium text-rose-200 hover:border-rose-300 hover:text-white transition-colors"><span aria-hidden>♥</span>{t("sp_btn")}</Link>
+          <Link href="/support" aria-label={t("sp_title")} className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 px-2.5 sm:px-3 py-1.5 text-sm font-medium text-rose-200 hover:border-rose-300 hover:text-white transition-colors"><span aria-hidden>♥</span><span className="hidden sm:inline">{t("sp_btn")}</span></Link>
           <LanguagePicker />
 
           {loggedIn && primaryRole && (
