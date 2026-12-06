@@ -13,6 +13,7 @@ import { translate } from "@/lib/i18n";
 import { pageMeta } from "@/lib/seo";
 import { ONLINE_ON } from "@/lib/flags";
 import OnlineFilters from "../components/OnlineFilters";
+import OnlineSchools from "../components/OnlineSchools";
 import Link from "next/link";
 import type { Metadata } from "next";
 export async function generateMetadata({ searchParams }: { searchParams: { city?: string } }): Promise<Metadata> {
@@ -182,6 +183,7 @@ export default async function EventsPage({
           ))}
         </div>
       )}
+      {onlineMode && <OnlineSchools styleName={styleName} />}
     </div>
   );
 }
