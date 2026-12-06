@@ -159,6 +159,7 @@ export default async function EventsPage({
         </p>
       )}
 
+      {onlineMode && events.length === 0 && <OnlineSchools styleName={styleName} />}
       {events.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141F] p-10 text-center">
           {onlineMode && !query && !style_id && !event_type_id && !from && !to && !date ? (
@@ -183,7 +184,7 @@ export default async function EventsPage({
           ))}
         </div>
       )}
-      {onlineMode && <OnlineSchools styleName={styleName} />}
+      {onlineMode && events.length > 0 && <OnlineSchools styleName={styleName} />}
     </div>
   );
 }
