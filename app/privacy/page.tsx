@@ -68,6 +68,7 @@ export default function PrivacyPage() {
 
       <LegalSection title={t("pv_s6_t")}>
         <p>{t("pv_s6_p1")}</p>
+        <p><a href="/delete-account" className="text-fuchsia-400 hover:text-fuchsia-300">{t("da_title")}</a></p>
       </LegalSection>
 
       <LegalSection title={t("pv_s7_t")}>

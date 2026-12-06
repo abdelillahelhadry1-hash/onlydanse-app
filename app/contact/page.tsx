@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLang } from "../components/LangProvider";
 
 // Canonical English values are sent to the API (they land in the email subject);
@@ -12,6 +12,8 @@ const TOPICS: [string, string][] = [
   ["I'm a studio", "ct_topic_studio"],
   ["I'm an organizer", "ct_topic_organizer"],
   ["Fix a listing", "ct_topic_fix"],
+  ["Delete my account", "ct_topic_delete"],
+  ["School listing", "ct_topic_school"],
   ["Something else", "ct_topic_other"],
 ];
 
@@ -23,6 +25,15 @@ export default function ContactPage() {
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [errorText, setErrorText] = useState("");
+
+  // Prefill from links such as /contact?topic=Delete%20my%20account
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const want = p.get("topic");
+    if (want && TOPICS.some(([v]) => v === want)) setTopic(want);
+    const about = p.get("about");
+    if (about) setMessage((m) => m || about.slice(0, 200) + "\n");
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

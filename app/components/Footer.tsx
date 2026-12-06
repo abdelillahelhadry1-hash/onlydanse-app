@@ -43,6 +43,7 @@ export default function Footer() {
           <ul className="space-y-2 text-zinc-500">
             <li><Link href="/terms" className="hover:text-white transition-colors">{t("footer_terms")}</Link></li>
             <li><Link href="/privacy" className="hover:text-white transition-colors">{t("footer_privacy")}</Link></li>
+            <li><Link href="/delete-account" className="hover:text-white transition-colors">{t("ct_topic_delete")}</Link></li>
             <li><Link href="/cookies" className="hover:text-white transition-colors">{t("footer_cookies")}</Link></li>
           </ul>
         </div>
