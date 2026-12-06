@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.onlydanse.app",
+      "sha256_cert_fingerprints": [
+        "1D:BE:9C:EE:41:F9:67:75:8B:16:91:96:01:32:32:29:38:0A:5F:55:32:7C:96:51:D2:23:EF:22:43:48:35:9A"
+      ]
+    }
+  }
+]
