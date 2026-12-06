@@ -316,6 +316,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
 
   return (
     <div ref={containerRef} data-od-dates={JSON.stringify(dateParams())} className={`relative w-full max-w-6xl mx-auto ${hero ? "" : "px-4 sm:px-6"}`}>
+      <div className="relative">
       <div
         className={`flex flex-wrap lg:flex-nowrap items-stretch lg:items-center bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl lg:rounded-full shadow-2xl shadow-black/30 transition-all hover:bg-white/15 hover:border-white/30 ${
           hero ? "p-2" : "p-1.5"
@@ -443,33 +444,6 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
         </>)}
       </div>
 
-      {/* Search: its own button below the bar, not a zone inside it */}
-      <button
-        onClick={handleSearch}
-        className={`mt-3 w-full bg-[#C62744] hover:bg-[#a01f38] text-white rounded-full font-semibold transition-all shadow-lg shadow-[#C62744]/50 ${
-          hero ? "px-8 py-3.5 text-base" : "px-6 py-3 text-sm"
-        }`}
-      >
-        {t("search_button")}
-      </button>
-
-      {ONLINE_ON && (
-        <div className="mt-3 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setOnline((v) => !v)}
-            aria-pressed={online}
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-              online ? "border-fuchsia-400 bg-fuchsia-500/25 text-white" : "border-white/25 bg-white/10 text-white/90 hover:bg-white/15"
-            }`}
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
-            {t("ev_online_tab")}
-            {online && <span aria-hidden>✓</span>}
-          </button>
-        </div>
-      )}
-
       {/* Query suggestions (styles + event types) */}
       {activeField === "query" && textSuggestions.length > 0 && (
         <div className="absolute top-full left-0 right-0 mt-2 bg-[#151515]/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden z-50">
@@ -549,6 +523,35 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
           ))}
         </div>
       )}
+      </div>
+
+      {/* Search: its own button below the bar, not a zone inside it */}
+      <button
+        onClick={handleSearch}
+        className={`mt-3 w-full bg-[#C62744] hover:bg-[#a01f38] text-white rounded-full font-semibold transition-all shadow-lg shadow-[#C62744]/50 ${
+          hero ? "px-8 py-3.5 text-base" : "px-6 py-3 text-sm"
+        }`}
+      >
+        {t("search_button")}
+      </button>
+
+      {ONLINE_ON && (
+        <div className="mt-3 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setOnline((v) => !v)}
+            aria-pressed={online}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+              online ? "border-fuchsia-400 bg-fuchsia-500/25 text-white" : "border-white/25 bg-white/10 text-white/90 hover:bg-white/15"
+            }`}
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+            {t("ev_online_tab")}
+            {online && <span aria-hidden>✓</span>}
+          </button>
+        </div>
+      )}
+
     </div>
   );
 }
