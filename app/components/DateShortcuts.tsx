@@ -11,7 +11,7 @@ export default function DateShortcuts() {
   const sp = useSearchParams();
   const hrefFor = (w: "tonight" | "weekend" | "week") => {
     const p = new URLSearchParams();
-    for (const k of ["city", "style_id", "event_type_id", "query"]) { const v = sp.get(k); if (v) p.set(k, v); }
+    for (const k of ["city", "style_id", "event_type_id", "query", "free"]) { const v = sp.get(k); if (v) p.set(k, v); }
     const now = new Date();
     let from = now, to = new Date(now);
     if (w === "tonight") {
@@ -26,13 +26,23 @@ export default function DateShortcuts() {
     p.set("from", from.toISOString()); p.set("to", to.toISOString()); p.set("w", w);
     return `/events?${p.toString()}`;
   };
+  const freeOn = sp.get("free") === "1";
+  const freeHref = () => {
+    const p = new URLSearchParams(sp.toString());
+    if (freeOn) p.delete("free"); else p.set("free", "1");
+    return `/events?${p.toString()}`;
+  };
   const cur = sp.get("w") ?? (sp.get("from") && !sp.get("date") ? "week" : "");
   const items: [("tonight" | "weekend" | "week"), string][] = [["tonight", t("ev_sc_tonight")], ["weekend", t("ev_sc_weekend")], ["week", t("ev_sc_week")]];
   return (
+    <div>
     <div className="mt-4 flex flex-wrap gap-2">
       {items.map(([w, label]) => (
         <Link key={w} href={hrefFor(w)} scroll={false} className={`rounded-full border px-4 py-1.5 text-sm ${cur === w ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>{label}</Link>
       ))}
+      <Link href={freeHref()} scroll={false} aria-pressed={freeOn} className={`rounded-full border px-4 py-1.5 text-sm ${freeOn ? "border-emerald-400/60 bg-emerald-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>{t("bn_free")}</Link>
+    </div>
+    {freeOn && <p className="mt-2 text-xs text-zinc-500">{t("bn_free_note")}</p>}
     </div>
   );
 }

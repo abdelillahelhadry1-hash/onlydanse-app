@@ -12,6 +12,7 @@ export type EventQuery = {
   upcomingOnly?: boolean;
   limit?: number;
   online?: boolean;
+  free?: boolean;
 };
 
 export const EVENT_SELECT = `
@@ -137,6 +138,8 @@ export async function getEvents(q: EventQuery) {
     query = query.in("city_id", metroIds);
   }
   if (typeId) query = query.eq("event_type_id", typeId);
+  // Free = the organizer lists a price of 0. Events with no price listed are not claimed as free.
+  if (q.free) query = query.eq("price_min", 0);
 
   const text = q.query?.trim();
   if (text) {

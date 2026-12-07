@@ -41,6 +41,7 @@ export default async function EventsPage({
     from?: string;
     to?: string;
     online?: string;
+    free?: string;
   };
 }) {
   const { query, style_id } = searchParams;
@@ -68,6 +69,7 @@ export default async function EventsPage({
     event_type_id: event_type_id ?? null,
     city: city ?? null,
     online: onlineMode,
+    free: searchParams.free === "1",
   };
   const inRange = await getEvents({ ...filters, from: from ?? dayFrom, to: to ?? dayTo });
   // Nothing in the chosen dates (the default is "this week"): show the
