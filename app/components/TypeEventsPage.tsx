@@ -53,8 +53,21 @@ export default async function TypeEventsPage({
     style_id: searchParams.style_id ?? null,
     from: searchParams.from ?? dayFrom,
     to: searchParams.to ?? dayTo,
-    limit: 48,
+    limit: typeSlug === "festival" ? 120 : 48,
   });
+
+  // Festivals read like a calendar: grouped under month headings with a jump row.
+  const byMonth = typeSlug === "festival";
+  const monthName = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...o, timeZone: "UTC" }).format(new Date(iso));
+  const groups: { key: string; label: string; short: string; items: any[] }[] = [];
+  if (byMonth) {
+    for (const e of events as any[]) {
+      const key = String(e.start_time).slice(0, 7);
+      let g = groups[groups.length - 1];
+      if (!g || g.key !== key) { g = { key, label: monthName(e.start_time, { month: "long", year: "numeric" }), short: monthName(e.start_time, { month: "short" }), items: [] }; groups.push(g); }
+      g.items.push(e);
+    }
+  }
 
   const cityLabel = city ? await metroLabel(city) : null;
 
@@ -89,11 +102,31 @@ export default async function TypeEventsPage({
               ? translate(lang, "tp_found_city", { n: String(events.length), city: cityLabel })
               : translate(lang, "tp_found", { n: String(events.length) })}
           </p>
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {events.map((event: any) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
+          {byMonth ? (
+            <>
+              <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+                {groups.map((g) => (
+                  <a key={g.key} href={`#m-${g.key}`} className="shrink-0 rounded-full border border-white/15 px-3.5 py-1.5 text-sm text-zinc-300 hover:bg-white/5">
+                    {g.short} {g.key.slice(2, 4)} <span className="text-zinc-500">· {g.items.length}</span>
+                  </a>
+                ))}
+              </div>
+              {groups.map((g) => (
+                <section key={g.key} id={`m-${g.key}`} className="scroll-mt-28">
+                  <h2 className="mt-8 mb-4 text-lg font-semibold capitalize text-white">{g.label}</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {g.items.map((event: any) => <EventCard key={event.id} event={event} />)}
+                  </div>
+                </section>
+              ))}
+            </>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {events.map((event: any) => (
+                <EventCard key={event.id} event={event} />
+              ))}
+            </div>
+          )}
           {city && (
             <p className="mt-6 text-sm text-zinc-500">
               <Link href="?city=anywhere" className="text-fuchsia-400 hover:text-fuchsia-300">
