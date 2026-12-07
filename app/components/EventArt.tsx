@@ -101,6 +101,7 @@ export default function EventArt({ styleSlug, name, className = "" }: { styleSlu
   const [a, b, base] = PALETTE[f];
   const id = `od-art-${f}`;
   return (
+    <div className="relative h-full w-full">
     <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" className={`h-full w-full ${className}`} role="img" aria-label={name ? `${name}` : "Dance event"}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
@@ -110,5 +111,8 @@ export default function EventArt({ styleSlug, name, className = "" }: { styleSlu
       <rect width="400" height="176" fill={`url(#${id})`} />
       <Motif f={f} />
     </svg>
+    <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(/dance/${f}.webp)` }} />
+    <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+    </div>
   );
 }
