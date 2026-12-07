@@ -5,6 +5,7 @@ import { getEvents } from "@/lib/events";
 import { normalizeLanguage } from "@/lib/languages";
 import { et, esc, layout, sendEmail, emailsEnabled, SITE } from "@/lib/email";
 import { formatEventDate } from "@/lib/events";
+import webpush from "web-push";
 
 // Daily job (Vercel Cron). Sends opted-in dancers (1) a reminder the day before
 // a saved event and (2) on Mondays a short "this week" update: new events from
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const supabase = supabaseAdmin();
   const live = (await emailsEnabled(supabase)) && url.searchParams.get("dry") !== "1";
-  const report = { live, reminders: 0, digests: 0, cancels: 0, skipped: 0, errors: 0, sample: [] as string[] };
+  const report = { live, reminders: 0, digests: 0, cancels: 0, pushes: 0, skipped: 0, errors: 0, sample: [] as string[] };
   let budget = MAX_PER_RUN;
 
   const { data: list } = await supabase.from("mailing_dancers").select("user_id,email");
@@ -126,6 +127,40 @@ export async function GET(req: Request) {
         const off = `<a href="${SITE}/dashboard#saved" style="color:#a51f58">${esc(et(lang, "can_off"))}</a>`;
         await deliverCancel(m, e, et(lang, "can_sub", { name: e.name }),
           layout({ lang, heading: et(lang, "can_h"), intro: et(lang, "can_b", { name: e.name, date: when }), items: [item(e)], cta: { url: `${SITE}/events/${e.id}`, label: et(lang, "cta") }, extra: off, email, marketing: false }));
+      }
+    }
+  }
+
+  // 4) Device notifications for the same cancelled saved events, only for people who switched them on
+  // (a push_subscriptions row exists). One per event per user, logged like emails.
+  {
+    const { data: cfg } = await supabase.from("push_config").select("key,value");
+    const pub = cfg?.find((c: any) => c.key === "vapid_public")?.value;
+    const priv = cfg?.find((c: any) => c.key === "vapid_private")?.value;
+    if (pub && priv) {
+      webpush.setVapidDetails("mailto:onlydanse1@gmail.com", pub, priv);
+      const { data: subs } = await supabase.from("push_subscriptions").select("user_id,endpoint,p256dh,auth");
+      const byUser = new Map<string, any[]>();
+      for (const s of (subs ?? []) as any[]) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
+      for (const [uid, devices] of Array.from(byUser.entries())) {
+        if (only) continue;
+        const { data: pf } = await supabase.from("profiles").select("language").eq("user_id", uid).maybeSingle();
+        const lang = normalizeLanguage((pf as any)?.language);
+        const { data: sv } = await supabase.from("saved_events").select("events(id,name,start_time,cancelled,cities:city_id(timezone))").eq("user_id", uid);
+        for (const row of (sv ?? []) as any[]) {
+          const e = row.events;
+          if (!e?.cancelled || e.start_time < new Date().toISOString()) continue;
+          const { data: done } = await supabase.from("email_log").select("id").eq("user_id", uid).eq("kind", "cancel_push").eq("ref", e.id).maybeSingle();
+          if (done) { report.skipped++; continue; }
+          if (!live) { report.sample.push(`cancel_push:${e.id}`); report.pushes++; continue; }
+          const payload = JSON.stringify({ title: et(lang, "can_sub", { name: e.name }), body: formatEventDate(e.start_time, e.cities?.timezone ?? "UTC", false), url: `${SITE}/events/${e.id}` });
+          let sent = false;
+          for (const d of devices) {
+            try { await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload); sent = true; }
+            catch (err: any) { if (err?.statusCode === 404 || err?.statusCode === 410) await supabase.from("push_subscriptions").delete().eq("endpoint", d.endpoint); else report.errors++; }
+          }
+          if (sent) { await supabase.from("email_log").insert({ user_id: uid, email: "push", kind: "cancel_push", ref: e.id }); report.pushes++; }
+        }
       }
     }
   }

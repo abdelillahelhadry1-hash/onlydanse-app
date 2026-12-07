@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabaseBrowserClient } from "@/lib/supabaseClient";
 import EventCard from "@/app/components/EventCard";
 import { useLang } from "@/app/components/LangProvider";
+import PushToggle from "@/app/components/PushToggle";
 
 // Events the signed-in user bookmarked with the heart. Loaded client-side
 // because saved_events is private to the user (RLS).
@@ -65,6 +66,7 @@ export default function SavedEvents() {
           </span>
         </label>
       )}
+      {alerts !== null && <PushToggle />}
       {pastCount > 0 && (
         <button type="button" onClick={() => setShowPast(!showPast)} className="mb-4 text-xs font-medium text-fuchsia-400 hover:text-fuchsia-300">
           {showPast ? t("db_hide_past") : `${t("db_show_past")} (${pastCount})`}
