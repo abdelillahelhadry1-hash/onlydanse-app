@@ -4,15 +4,9 @@ import Link from "next/link";
 import { eventImage, eventStyles, eventTz, formatEventDate, formatEventPrice } from "@/lib/events";
 import SaveEventButton from "./SaveEventButton";
 import EventPrice from "./EventPrice";
+import EventArt from "./EventArt";
 import { useLang } from "./LangProvider";
 
-const GRADIENTS = [
-  "from-rose-500/80 to-amber-400/80",
-  "from-fuchsia-500/80 to-indigo-500/80",
-  "from-amber-400/80 to-rose-500/80",
-  "from-violet-500/80 to-fuchsia-400/80",
-  "from-orange-500/80 to-pink-500/80",
-];
 
 export default function EventCard({ event }: { event: any }) {
   const { lang, t } = useLang();
@@ -21,7 +15,6 @@ export default function EventCard({ event }: { event: any }) {
   const image = eventImage(event);
   const styles = eventStyles(event);
   const price = formatEventPrice(event, lang);
-  const gradient = GRADIENTS[(event.name?.length ?? 0) % GRADIENTS.length];
 
   return (
     <div className="relative">
@@ -38,11 +31,7 @@ export default function EventCard({ event }: { event: any }) {
             className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
-          <div className={`h-full w-full bg-gradient-to-br ${gradient} flex items-center justify-center`}>
-            <span className="text-5xl font-black text-white/40">
-              {event.name?.[0]?.toUpperCase() ?? "?"}
-            </span>
-          </div>
+          <EventArt styleSlug={styles[0]?.slug} name={event.name} />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         {price && (
