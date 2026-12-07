@@ -10,13 +10,14 @@ import { breadcrumbLd } from "@/lib/seo";
 import ViewPing from "@/app/components/ViewPing";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getEventById, eventStyles, eventTz, formatEventDate, formatEventPrice } from "@/lib/events";
+import { getEvents, getEventById, eventStyles, eventTz, formatEventDate, formatEventPrice } from "@/lib/events";
 import { sourceCredit } from "@/lib/sourceCredit";
 import { SITE_URL } from "@/lib/site";
 import EventPrice from "@/app/components/EventPrice";
 import ReportButton from "@/app/components/ReportButton";
 import ClaimButton from "@/app/components/ClaimButton";
 import SaveEventButton from "@/app/components/SaveEventButton";
+import EventCard from "@/app/components/EventCard";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 
@@ -87,6 +88,13 @@ export default async function EventDetailPage({
     .filter(Boolean);
   const heroImage = images[0] ?? null;
   const styles = eventStyles(event);
+  // More of the same style in the same area (same venue first). Skipped when there is nothing to show.
+  const similar: any[] = event.city_id && styles[0]
+    ? (await getEvents({ city_id: event.city_id, style_id: styles[0].id, online: !!event.is_online, limit: 12 }))
+        .filter((e: any) => e.id !== event.id && !e.cancelled)
+        .sort((a: any, b: any) => Number(b.venue_id === event.venue_id && !!event.venue_id) - Number(a.venue_id === event.venue_id && !!event.venue_id))
+        .slice(0, 4)
+    : [];
   const price = formatEventPrice(event, lang);
   const credit = sourceCredit(event.external_url);
 
@@ -281,6 +289,13 @@ export default async function EventDetailPage({
             allowFullScreen
             src={`https://www.google.com/maps?q=${event.venues.lat},${event.venues.lng}&z=15&output=embed`}
           />
+        )}
+
+        {similar.length > 0 && (
+          <section className="pt-2">
+            <h2 className="mb-3 text-lg font-semibold text-white">{translate(lang, "bn_more")}</h2>
+            <div className="grid gap-4 sm:grid-cols-2">{similar.map((e: any) => <EventCard key={e.id} event={e} />)}</div>
+          </section>
         )}
 
         <div className="pt-2 border-t border-white/5 space-y-3">
