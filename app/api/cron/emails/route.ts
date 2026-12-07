@@ -5,7 +5,7 @@ import { getEvents } from "@/lib/events";
 import { normalizeLanguage } from "@/lib/languages";
 import { et, esc, layout, sendEmail, emailsEnabled, SITE } from "@/lib/email";
 import { formatEventDate } from "@/lib/events";
-import webpush from "web-push";
+import * as webpush from "web-push";
 
 // Daily job (Vercel Cron). Sends opted-in dancers (1) a reminder the day before
 // a saved event and (2) on Mondays a short "this week" update: new events from
