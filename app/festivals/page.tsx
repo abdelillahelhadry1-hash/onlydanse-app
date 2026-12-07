@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: { searchParams: { city?
 export default async function FestivalsPage({
   searchParams,
 }: {
-  searchParams: { query?: string; style_id?: string; city?: string; date?: string; from?: string; to?: string };
+  searchParams: { query?: string; style_id?: string; city?: string; date?: string; from?: string; to?: string; m?: string };
 }) {
   const lang = getLang();
   return (
