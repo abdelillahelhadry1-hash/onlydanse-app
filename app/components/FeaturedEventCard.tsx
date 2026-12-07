@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { eventImage, eventTz, formatEventDate } from "@/lib/events";
+import EventArt from "./EventArt";
+import { eventImage, eventStyles, eventTz, formatEventDate } from "@/lib/events";
 
 export default function FeaturedEventCard({ event }: { event: any }) {
   if (!event?.id) return null;
@@ -15,7 +16,7 @@ export default function FeaturedEventCard({ event }: { event: any }) {
         {image ? (
           <img src={image} alt={event.name} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-fuchsia-600/60 to-amber-500/60" />
+          <EventArt styleSlug={eventStyles(event)[0]?.slug} name={event.name} />
         )}
       </div>
       <div className="p-3.5">
