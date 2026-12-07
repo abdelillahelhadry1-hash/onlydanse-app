@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -14,6 +15,7 @@ import { pageMeta } from "@/lib/seo";
 import { ONLINE_ON } from "@/lib/flags";
 import OnlineFilters from "../components/OnlineFilters";
 import OnlineSchools from "../components/OnlineSchools";
+import DateShortcuts from "../components/DateShortcuts";
 import Link from "next/link";
 import type { Metadata } from "next";
 export async function generateMetadata({ searchParams }: { searchParams: { city?: string } }): Promise<Metadata> {
@@ -139,6 +141,7 @@ export default async function EventsPage({
           : translate(lang, "nav_events")}
       </h1>
       {onlineMode && <OnlineFilters styles={onlineStyles} types={onlineTypes} />}
+      {!onlineMode && city && <Suspense fallback={null}><DateShortcuts /></Suspense>}
       <p className="mt-4 text-sm text-zinc-500">
         {translate(lang, events.length === 1 ? "ev_count_one" : "ev_count_many", { n: String(events.length) })}
         {totalUpcoming > events.length && (
@@ -150,6 +153,10 @@ export default async function EventsPage({
           </>
         )}
       </p>
+
+      {!onlineMode && ["lisbon", "porto"].includes((cityLabel ?? "").toLowerCase()) && (
+        <p className="mt-3 text-sm"><Link href={`/weekend/${(cityLabel ?? "").toLowerCase()}`} className="font-medium text-fuchsia-300 hover:underline">{translate(lang, "wk_link", { city: cityLabel ?? "" })} →</Link></p>
+      )}
 
       {city && <CrawlTrigger key={city.toLowerCase()} city={city} count={events.length} />}
 

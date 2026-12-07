@@ -45,6 +45,9 @@ export async function metroLabel(city: string): Promise<string> {
     let n = 0;
     for (const [cid, c] of tally) if (c > n) { best = cid; n = c; }
     if (!best) return fallback;
+    // The city the visitor asked for keeps its own name when it is a real part
+    // of the metro (so "Porto" does not read "Vila Nova de Gaia").
+    if ((tally.get(id) ?? 0) >= 0.3 * n) return fallback;
     const { data: row } = await sb.from("cities").select("city_name").eq("id", best).maybeSingle();
     return row?.city_name ?? fallback;
   } catch {
