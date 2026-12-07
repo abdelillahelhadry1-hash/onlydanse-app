@@ -51,6 +51,7 @@ export default function PrivacyPage() {
         <p>{t("pv_analytics")}</p>
         <p>{t("pv_affiliate")}</p>
         <p>{t("pv_paypal")}</p>
+        <p>{t("pv_alerts")}</p>
         <p>{t("pv_social_claim")}</p>
         <p>
           {t("pv_s3_p2a")}<a href="/unsubscribe" className="text-fuchsia-400 hover:text-fuchsia-300">onlydanse.com/unsubscribe</a>{t("pv_s3_p2b")}
