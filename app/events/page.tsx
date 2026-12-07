@@ -6,7 +6,8 @@ import { headers } from "next/headers";
 import EventCard from "../components/EventCard";
 import CrawlTrigger from "../components/CrawlTrigger";
 import { pickCity, metroLabel } from "@/lib/cityPref";
-import { getEvents } from "@/lib/events";
+import { getEvents, eventTz, formatEventDate } from "@/lib/events";
+import EventsMapLoader from "../components/EventsMapLoader";
 import { supabaseRead } from "@/lib/supabaseRead";
 import { logCitySearch } from "@/lib/logCitySearch";
 import { getLang } from "@/lib/i18n/server";
@@ -42,6 +43,7 @@ export default async function EventsPage({
     to?: string;
     online?: string;
     free?: string;
+    view?: string;
   };
 }) {
   const { query, style_id } = searchParams;
@@ -114,11 +116,16 @@ export default async function EventsPage({
   // The Near you / Online pills carry the search the visitor already made, so
   // going Online and back lands on the same list (same dates, same city).
   const keep = new URLSearchParams();
-  for (const k of ["city", "from", "to", "date", "when", "style_id", "event_type_id", "query"] as const) {
+  for (const k of ["city", "from", "to", "date", "when", "style_id", "event_type_id", "query", "free"] as const) {
     const v = (searchParams as Record<string, string | undefined>)[k];
     if (v) keep.set(k, v);
   }
   const nearHref = keep.toString() ? `/events?${keep.toString()}` : "/events";
+  const mapMode = searchParams.view === "map" && !onlineMode;
+  const viewHref = (v: "list" | "map") => { const q = new URLSearchParams(keep); if (v === "map") q.set("view", "map"); return `/events?${q.toString()}`; };
+  const points = (events as any[])
+    .filter((e) => e.venues?.lat != null && e.venues?.lng != null)
+    .map((e) => ({ id: e.id, name: e.name, when: formatEventDate(e.start_time, eventTz(e), !!e.is_online), venue: e.venues?.name ?? "", lat: Number(e.venues.lat), lng: Number(e.venues.lng) }));
   const onlineHref = keep.toString() ? `/events?online=1&${keep.toString()}` : "/events?online=1";
 
   return (
@@ -187,11 +194,26 @@ export default async function EventsPage({
           )}
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {events.map((event: any) => (
-            <EventCard key={event.id} event={event} />
-          ))}
-        </div>
+        <>
+          {!onlineMode && (
+            <div className="mt-6 flex gap-2">
+              <Link href={viewHref("list")} className={`rounded-full border px-4 py-1.5 text-sm ${!mapMode ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>{translate(lang, "mp_list")}</Link>
+              <Link href={viewHref("map")} className={`rounded-full border px-4 py-1.5 text-sm ${mapMode ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>{translate(lang, "mp_map")}</Link>
+            </div>
+          )}
+          {mapMode ? (
+            <>
+              <EventsMapLoader points={points} t={{ near: translate(lang, "mp_near"), locating: translate(lang, "mp_locating"), denied: translate(lang, "mp_denied"), km: translate(lang, "mp_km", { d: "{d}" }), open: translate(lang, "mp_open") }} />
+              {events.length > points.length && <p className="mt-3 text-sm text-zinc-500">{translate(lang, "mp_nopin", { n: String(events.length - points.length) })}</p>}
+            </>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {events.map((event: any) => (
+                <EventCard key={event.id} event={event} />
+              ))}
+            </div>
+          )}
+        </>
       )}
       {onlineMode && events.length > 0 && <OnlineSchools styleName={styleName} />}
     </div>
