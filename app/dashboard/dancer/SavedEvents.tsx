@@ -11,6 +11,8 @@ export default function SavedEvents() {
   const { t } = useLang();
   const [all, setAll] = useState<any[] | null>(null);
   const [showPast, setShowPast] = useState(false);
+  const [alerts, setAlerts] = useState<boolean | null>(null);
+  const [alertErr, setAlertErr] = useState(false);
 
   useEffect(() => {
     const supabase = supabaseBrowserClient();
@@ -19,6 +21,8 @@ export default function SavedEvents() {
         setAll([]);
         return;
       }
+      const { data: pr } = await supabase.from("profiles").select("cancel_alerts_opt_in").eq("user_id", data.user.id).maybeSingle();
+      setAlerts(!!(pr as any)?.cancel_alerts_opt_in);
       const { data: rows } = await supabase
         .from("saved_events")
         .select(
@@ -28,6 +32,17 @@ export default function SavedEvents() {
       setAll((rows ?? []).map((r: any) => r.events).filter((e: any) => e?.id));
     });
   }, []);
+
+  async function toggleAlerts() {
+    const next = !alerts;
+    setAlertErr(false);
+    const sb = supabaseBrowserClient();
+    const { data } = await sb.auth.getUser();
+    if (!data.user) return;
+    const patch: any = { cancel_alerts_opt_in: next, cancel_alerts_consent_at: next ? new Date().toISOString() : null };
+    const { error } = await sb.from("profiles").update(patch).eq("user_id", data.user.id);
+    if (error) setAlertErr(true); else setAlerts(next);
+  }
 
   if (all === null) return null; // loading quietly
   const now = new Date();
@@ -40,6 +55,16 @@ export default function SavedEvents() {
         <h2 className="text-lg font-bold text-white">{t("db_saved_events")}</h2>
         {events.length > 0 && <p className="text-xs text-zinc-500">{t("db_n_saved", { n: String(events.length) })}</p>}
       </div>
+      {alerts !== null && (
+        <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-[#14141F] p-4">
+          <input type="checkbox" checked={alerts} onChange={toggleAlerts} className="mt-1 h-4 w-4 accent-fuchsia-500" />
+          <span>
+            <span className="block text-sm font-medium text-white">{t("ca_label")}</span>
+            <span className="mt-1 block text-xs text-zinc-500">{t("ca_help")}</span>
+            {alertErr && <span className="mt-1 block text-xs text-rose-400">!</span>}
+          </span>
+        </label>
+      )}
       {pastCount > 0 && (
         <button type="button" onClick={() => setShowPast(!showPast)} className="mb-4 text-xs font-medium text-fuchsia-400 hover:text-fuchsia-300">
           {showPast ? t("db_hide_past") : `${t("db_show_past")} (${pastCount})`}

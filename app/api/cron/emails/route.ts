@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getEvents } from "@/lib/events";
 import { normalizeLanguage } from "@/lib/languages";
-import { et, layout, sendEmail, emailsEnabled, SITE } from "@/lib/email";
+import { et, esc, layout, sendEmail, emailsEnabled, SITE } from "@/lib/email";
+import { formatEventDate } from "@/lib/events";
 
 // Daily job (Vercel Cron). Sends opted-in dancers (1) a reminder the day before
 // a saved event and (2) on Mondays a short "this week" update: new events from
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const supabase = supabaseAdmin();
   const live = (await emailsEnabled(supabase)) && url.searchParams.get("dry") !== "1";
-  const report = { live, reminders: 0, digests: 0, skipped: 0, errors: 0, sample: [] as string[] };
+  const report = { live, reminders: 0, digests: 0, cancels: 0, skipped: 0, errors: 0, sample: [] as string[] };
   let budget = MAX_PER_RUN;
 
   const { data: list } = await supabase.from("mailing_dancers").select("user_id,email");
@@ -70,6 +71,19 @@ export async function GET(req: Request) {
     kind === "reminder" ? report.reminders++ : report.digests++;
   }
 
+
+  async function deliverCancel(m: { user_id: string; email: string }, e: any, subject: string, html: string) {
+    if (budget <= 0) return;
+    const { data: done } = await supabase.from("email_log").select("id").eq("user_id", m.user_id).eq("kind", "cancel").eq("ref", e.id).maybeSingle();
+    if (done) { report.skipped++; return; }
+    if (!live) { report.sample.push(`cancel:${e.id}`); report.cancels++; return; }
+    budget--;
+    const r = await sendEmail({ to: m.email, subject, html, marketing: false });
+    if (!r.ok) { report.errors++; return; }
+    await supabase.from("email_log").insert({ user_id: m.user_id, email: m.email, kind: "cancel", ref: e.id });
+    report.cancels++;
+  }
+
   // 1) Reminders: saved events starting 16 to 40 hours from now.
   const from = new Date(Date.now() + 16 * 3600e3).toISOString();
   const to = new Date(Date.now() + 40 * 3600e3).toISOString();
@@ -84,6 +98,36 @@ export async function GET(req: Request) {
     const lang = normalizeLanguage(prof.get(m.user_id)?.language);
     await deliver(m, "reminder", e.id, et(lang, "rem_sub", { name: e.name }),
       layout({ lang, heading: et(lang, "rem_h"), intro: et(lang, "rem_b"), items: [item(e)], cta: { url: `${SITE}/events/${e.id}`, label: et(lang, "cta") }, email: m.email, marketing: true }));
+  }
+
+
+  // 3) Cancellation alerts: only dancers who switched them on (profiles.cancel_alerts_opt_in),
+  // only for events they saved, one email per event. Suppressed addresses are skipped.
+  {
+    const { data: optIns } = await supabase.from("profiles").select("user_id,language").eq("cancel_alerts_opt_in", true);
+    const only2 = only;
+    for (const p of (optIns ?? []) as any[]) {
+      if (budget <= 0) break;
+      const { data: u } = await supabase.auth.admin.getUserById(p.user_id);
+      const email = u?.user?.email;
+      if (!email || (only2 && email.toLowerCase() !== only2)) continue;
+      const { data: sup } = await supabase.from("email_suppressions").select("email").eq("email", email.toLowerCase()).maybeSingle();
+      if (sup) continue;
+      const { data: sv } = await supabase
+        .from("saved_events")
+        .select("events(id,name,start_time,cancelled,event_images(image_url),cities:city_id(formatted_name,timezone))")
+        .eq("user_id", p.user_id);
+      const lang = normalizeLanguage(p.language);
+      for (const row of (sv ?? []) as any[]) {
+        const e = row.events;
+        if (!e?.cancelled || e.start_time < new Date().toISOString()) continue;
+        const m = { user_id: p.user_id, email };
+        const when = formatEventDate(e.start_time, e.cities?.timezone ?? "UTC", false);
+        const off = `<a href="${SITE}/dashboard#saved" style="color:#a51f58">${esc(et(lang, "can_off"))}</a>`;
+        await deliverCancel(m, e, et(lang, "can_sub", { name: e.name }),
+          layout({ lang, heading: et(lang, "can_h"), intro: et(lang, "can_b", { name: e.name, date: when }), items: [item(e)], cta: { url: `${SITE}/events/${e.id}`, label: et(lang, "cta") }, extra: off, email, marketing: false }));
+      }
+    }
   }
 
   // 2) Weekly update, Mondays (UTC) or ?digest=1.
