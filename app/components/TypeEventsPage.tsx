@@ -14,6 +14,7 @@ type TabSearchParams = {
   date?: string;
   from?: string;
   to?: string;
+  m?: string;
 };
 
 // Shared body for the Classes / Workshops / Festivals tabs. The selected
@@ -53,7 +54,7 @@ export default async function TypeEventsPage({
     style_id: searchParams.style_id ?? null,
     from: searchParams.from ?? dayFrom,
     to: searchParams.to ?? dayTo,
-    limit: typeSlug === "festival" ? 120 : 48,
+    limit: typeSlug === "festival" ? 800 : 48,
   });
 
   // Festivals read like a calendar: grouped under month headings with a jump row.
@@ -69,6 +70,7 @@ export default async function TypeEventsPage({
     }
   }
 
+  const activeKey = groups.find((g) => g.key === searchParams.m)?.key ?? groups[0]?.key;
   const cityLabel = city ? await metroLabel(city) : null;
 
   return (
@@ -105,14 +107,19 @@ export default async function TypeEventsPage({
           {byMonth ? (
             <>
               <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-                {groups.map((g) => (
-                  <a key={g.key} href={`#m-${g.key}`} className="shrink-0 rounded-full border border-white/15 px-3.5 py-1.5 text-sm text-zinc-300 hover:bg-white/5">
-                    {g.short} {g.key.slice(2, 4)} <span className="text-zinc-500">· {g.items.length}</span>
-                  </a>
-                ))}
+                {groups.map((g) => {
+                  const q = new URLSearchParams();
+                  for (const [k, v] of Object.entries(searchParams)) if (v && k !== "m") q.set(k, String(v));
+                  q.set("m", g.key);
+                  return (
+                    <Link key={g.key} href={`?${q.toString()}`} scroll={false} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm ${g.key === activeKey ? "border-fuchsia-400/60 bg-fuchsia-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>
+                      {g.short} {g.key.slice(2, 4)} <span className="text-zinc-500">· {g.items.length}</span>
+                    </Link>
+                  );
+                })}
               </div>
-              {groups.map((g) => (
-                <section key={g.key} id={`m-${g.key}`} className="scroll-mt-28">
+              {groups.filter((g) => g.key === activeKey).map((g) => (
+                <section key={g.key}>
                   <h2 className="mt-8 mb-4 text-lg font-semibold capitalize text-white">{g.label}</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     {g.items.map((event: any) => <EventCard key={event.id} event={event} />)}
