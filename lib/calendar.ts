@@ -36,3 +36,16 @@ export function mapsUrl(venue: any, cityName?: string | null) {
   const text = [venue?.name, venue?.address, cityName].filter(Boolean).join(", ");
   return text ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}` : null;
 }
+
+// One calendar feed with many events, for "subscribe in your calendar app".
+export function icsFeed(events: any[], siteUrl: string, calName: string) {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OnlyDanse//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${esc(calName)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT12H", "X-PUBLISHED-TTL:PT12H"];
+  for (const ev of events) {
+    const { s, e } = calendarRange(ev);
+    const where = ev.is_online ? ["Online", ev.external_url].filter(Boolean).join(": ") : [ev.venues?.name, ev.venues?.address, ev.cities?.formatted_name].filter(Boolean).join(", ");
+    lines.push("BEGIN:VEVENT", `UID:${ev.id}@onlydanse.com`, `DTSTAMP:${stamp(new Date().toISOString())}`, `DTSTART:${s}`, `DTEND:${e}`,
+      `SUMMARY:${esc(ev.name)}`, `LOCATION:${esc(where)}`, `URL:${siteUrl}/events/${ev.id}`, `DESCRIPTION:${esc(`${siteUrl}/events/${ev.id}`)}`, "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}

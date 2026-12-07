@@ -32,6 +32,9 @@ export default function DateShortcuts() {
     if (freeOn) p.delete("free"); else p.set("free", "1");
     return `/events?${p.toString()}`;
   };
+  const cp = new URLSearchParams();
+  for (const k of ["city", "style_id", "event_type_id", "free"]) { const v = sp.get(k); if (v) cp.set(k, v); }
+  const calHref = `webcal://onlydanse.com/api/calendar?${cp.toString()}`;
   const cur = sp.get("w") ?? (sp.get("from") && !sp.get("date") ? "week" : "");
   const items: [("tonight" | "weekend" | "week"), string][] = [["tonight", t("ev_sc_tonight")], ["weekend", t("ev_sc_weekend")], ["week", t("ev_sc_week")]];
   return (
@@ -42,6 +45,7 @@ export default function DateShortcuts() {
       ))}
       <Link href={freeHref()} scroll={false} aria-pressed={freeOn} className={`rounded-full border px-4 py-1.5 text-sm ${freeOn ? "border-emerald-400/60 bg-emerald-500/15 text-white" : "border-white/15 text-zinc-300 hover:bg-white/5"}`}>{t("bn_free")}</Link>
     </div>
+    <a href={calHref} className="mt-2 inline-block text-xs text-zinc-400 underline decoration-white/20 underline-offset-2 hover:text-white">📅 {t("bn_cal")}</a>
     {freeOn && <p className="mt-2 text-xs text-zinc-500">{t("bn_free_note")}</p>}
     </div>
   );
