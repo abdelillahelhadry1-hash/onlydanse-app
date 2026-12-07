@@ -15,6 +15,7 @@ export default function Footer() {
             Only<span className="bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 bg-clip-text text-transparent">Danse</span>
           </p>
           <p className="mt-3 text-zinc-500">{t("footer_tagline")}</p>
+          <Link href="/support" className="mt-4 inline-flex items-center gap-1 rounded-full border border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-200 hover:border-rose-300 hover:text-white transition-colors"><span aria-hidden>♥</span>{t("sp_title")}</Link>
         </div>
 
         <div>
