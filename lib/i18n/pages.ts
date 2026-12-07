@@ -4,6 +4,7 @@
 import type { Lang } from "./index";
 import { PAGE_DICTS_ONLINE } from "./pages-online";
 import { PAGE_DICTS_DELETE } from "./pages-delete";
+import { PAGE_DICTS_WEEKEND } from "./pages-weekend";
 import { PAGE_DICTS_PHOTO } from "./pages-photo";
 import { PAGE_DICTS_ZH_JA } from "./pages-zh-ja";
 import { PAGE_DICTS_KO_DE } from "./pages-ko-de";
@@ -546,6 +547,9 @@ for (const [l, d] of Object.entries(PAGE_DICTS_PHOTO)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
 for (const [l, d] of Object.entries(PAGE_DICTS_DELETE)) {
+  PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
+}
+for (const [l, d] of Object.entries(PAGE_DICTS_WEEKEND)) {
   PAGE_DICTS[l as Lang] = { ...(PAGE_DICTS[l as Lang] ?? {}), ...d };
 }
 for (const [l, d] of Object.entries(PAGE_DICTS_ONLINE)) {

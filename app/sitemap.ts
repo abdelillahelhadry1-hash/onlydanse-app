@@ -18,6 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/about",
     "/contact",
     "/subscribe",
+    "/weekend/lisbon",
+    "/weekend/porto",
     "/blog",
   ].map((path) => ({
     url: `${SITE_URL}${path}`,
