@@ -48,7 +48,7 @@ export default async function WeekendPage({ params }: { params: { city: string }
         <ul className="mt-8 space-y-4">
           {picks.map((p: any) => {
             const ev = p.events;
-            const place = [ev.venues?.name, ev.venues?.address && ev.venues.address !== ev.venues.name ? ev.venues.address : null].filter(Boolean).join(" · ");
+            const place = [ev.venues?.name, ev.venues?.address && !ev.venues.address.includes(ev.venues.name) && !ev.venues.name.includes(ev.venues.address) ? ev.venues.address : null].filter(Boolean).join(" · ");
             return (
               <li key={p.id} className="rounded-2xl border border-white/10 bg-[#14141F] p-5">
                 <div className="flex flex-wrap items-center gap-2">
