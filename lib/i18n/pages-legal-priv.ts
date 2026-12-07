@@ -3,7 +3,7 @@ import type { Lang } from "./index";
 
 export const PAGE_DICTS_LEGAL_PRIV: Record<Lang, Record<string, string>> = {
   en: {
-    pv_alerts: "If you turn on cancellation alerts, we use your email address and the events you saved only to send you those alerts. You can turn them off at any time in your dashboard.",
+    pv_alerts: "If you turn on cancellation alerts, we use your email address and the events you saved only to send you those alerts. You can turn them off at any time in your dashboard. If you also turn on device notifications, we store your device's push address (provided by your browser) only to send you those notifications, and you can switch them off at any time.",
     pv_paypal: "Tips: if you choose to support OnlyDanse with a payment, it is processed by PayPal on a PayPal page or button. We never see or store your card or PayPal login. The PayPal button is loaded only on the Support page, and PayPal's own privacy policy applies to it. Tips are voluntary and do not unlock anything.",
     pv_email: "Email updates: only if you tick the unticked opt-in box at signup or in your profile, we email saved-event reminders, weekly city updates and occasional offers and deals from OnlyDanse and travel/dance partners. We record the consent time and source. Withdraw consent in your profile or through the unsubscribe link in every update. Account and claim-decision service emails are separate from marketing.",
     pv_city: "For signed-in members, weekly emails use your profile city first, then your latest searched city, then an approximate city supplied by our hosting service from your connection. For this purpose we save only the latest city names, not IP addresses, coordinates or a search history. Saved-event reminders use the event's own location and time. You can change your profile city or unsubscribe at any time.",
@@ -64,7 +64,7 @@ export const PAGE_DICTS_LEGAL_PRIV: Record<Lang, Record<string, string>> = {
     ck_s5_p1: "If we ever introduce non-essential cookies (for example analytics), we will update this policy and ask for your consent before setting them.",
   },
   fr: {
-    pv_alerts: "Si vous activez les alertes d'annulation, nous utilisons votre adresse e-mail et les événements que vous avez enregistrés uniquement pour vous envoyer ces alertes. Vous pouvez les désactiver à tout moment dans votre tableau de bord.",
+    pv_alerts: "Si vous activez les alertes d'annulation, nous utilisons votre adresse e-mail et les événements que vous avez enregistrés uniquement pour vous envoyer ces alertes. Vous pouvez les désactiver à tout moment dans votre tableau de bord. Si vous activez aussi les notifications sur l'appareil, nous conservons l'adresse push de votre appareil (fournie par votre navigateur) uniquement pour vous envoyer ces notifications, et vous pouvez les désactiver à tout moment.",
     pv_paypal: "Dons : si vous choisissez de soutenir OnlyDanse par un paiement, il est traité par PayPal sur une page ou un bouton PayPal. Nous ne voyons ni ne conservons jamais votre carte ou vos identifiants PayPal. Le bouton PayPal n'est chargé que sur la page Soutenir, et la politique de confidentialité de PayPal s'y applique. Les dons sont volontaires et ne débloquent rien.",
     pv_email: "Actualités par e-mail : uniquement si vous cochez la case de consentement, décochée par défaut à l'inscription ou dans votre profil, nous envoyons des rappels d'événements enregistrés, un résumé hebdomadaire de votre ville et des offres occasionnelles d'OnlyDanse et de partenaires voyage/danse. Nous enregistrons la date et la source du consentement. Retirez-le dans votre profil ou via le lien de désabonnement de chaque envoi. Les e-mails de service concernant votre compte ou une demande de gestion sont distincts du marketing.",
     pv_city: "Pour les membres connectés, les e-mails hebdomadaires utilisent d'abord la ville du profil, puis la dernière ville recherchée, puis une ville approximative fournie par notre hébergeur à partir de votre connexion. À cette fin, nous conservons uniquement les derniers noms de villes, ni adresses IP, ni coordonnées, ni historique des recherches. Les rappels utilisent le lieu et l'heure de l'événement enregistré. Vous pouvez changer votre ville ou vous désabonner à tout moment.",
@@ -125,7 +125,7 @@ export const PAGE_DICTS_LEGAL_PRIV: Record<Lang, Record<string, string>> = {
     ck_s5_p1: "Si nous introduisons un jour des cookies non essentiels (par exemple d'analyse), nous mettrons à jour cette politique et demanderons votre consentement avant de les déposer.",
   },
   pt: {
-    pv_alerts: "Se ativar os alertas de cancelamento, usamos o seu email e os eventos que guardou apenas para lhe enviar esses alertas. Pode desativá-los a qualquer momento no seu painel.",
+    pv_alerts: "Se ativar os alertas de cancelamento, usamos o seu email e os eventos que guardou apenas para lhe enviar esses alertas. Pode desativá-los a qualquer momento no seu painel. Se ativar também as notificações no dispositivo, guardamos o endereço push do seu dispositivo (fornecido pelo navegador) apenas para lhe enviar essas notificações, e pode desativá-las a qualquer momento.",
     pv_paypal: "Contribuições: se escolher apoiar o OnlyDanse com um pagamento, este é processado pelo PayPal numa página ou botão do PayPal. Nunca vemos nem guardamos o seu cartão ou os seus dados de acesso do PayPal. O botão do PayPal só é carregado na página Apoiar, e aplica-se a política de privacidade do próprio PayPal. As contribuições são voluntárias e não desbloqueiam nada.",
     pv_email: "Novidades por email: apenas se assinalar a caixa de consentimento, desmarcada por defeito no registo ou no perfil, enviamos lembretes de eventos guardados, novidades semanais da sua cidade e ofertas ocasionais do OnlyDanse e de parceiros de viagens/dança. Guardamos a data e a origem do consentimento. Pode retirá-lo no perfil ou pela ligação de cancelamento em cada envio. Os emails de serviço sobre a conta ou pedidos de gestão são separados do marketing.",
     pv_city: "Para membros com sessão iniciada, os emails semanais usam primeiro a cidade do perfil, depois a última cidade pesquisada e, por fim, uma cidade aproximada fornecida pelo alojamento a partir da ligação. Para este fim, guardamos apenas os nomes mais recentes das cidades, não endereços IP, coordenadas ou um histórico de pesquisas. Os lembretes usam o local e a hora do evento guardado. Pode alterar a cidade ou cancelar a subscrição a qualquer momento.",
@@ -186,7 +186,7 @@ export const PAGE_DICTS_LEGAL_PRIV: Record<Lang, Record<string, string>> = {
     ck_s5_p1: "Se alguma vez introduzirmos cookies não essenciais (por exemplo, de análise), atualizaremos esta política e pediremos o seu consentimento antes de os definir.",
   },
   es: {
-    pv_alerts: "Si activas las alertas de cancelación, usamos tu correo electrónico y los eventos que guardaste solo para enviarte esas alertas. Puedes desactivarlas en cualquier momento en tu panel.",
+    pv_alerts: "Si activas las alertas de cancelación, usamos tu correo electrónico y los eventos que guardaste solo para enviarte esas alertas. Puedes desactivarlas en cualquier momento en tu panel. Si activas también las notificaciones en el dispositivo, guardamos la dirección push de tu dispositivo (proporcionada por tu navegador) solo para enviarte esas notificaciones, y puedes desactivarlas en cualquier momento.",
     pv_paypal: "Aportaciones: si decides apoyar a OnlyDanse con un pago, lo procesa PayPal en una página o botón de PayPal. Nunca vemos ni guardamos tu tarjeta ni tus credenciales de PayPal. El botón de PayPal solo se carga en la página Apoyar, y se aplica la política de privacidad del propio PayPal. Las aportaciones son voluntarias y no desbloquean nada.",
     pv_email: "Novedades por correo: solo si marcas la casilla de consentimiento, desmarcada por defecto al registrarte o en tu perfil, enviamos recordatorios de eventos guardados, un resumen semanal de tu ciudad y ofertas ocasionales de OnlyDanse y sus socios de viajes/baile. Guardamos la fecha y el origen del consentimiento. Puedes retirarlo en tu perfil o mediante el enlace de baja de cada envío. Los correos de servicio sobre la cuenta o las solicitudes de gestión son independientes del marketing.",
     pv_city: "Para miembros con sesión iniciada, los correos semanales usan primero la ciudad del perfil, después la última ciudad buscada y, por último, una ciudad aproximada que nuestro alojamiento obtiene de la conexión. Para este fin solo guardamos los últimos nombres de ciudades, no direcciones IP, coordenadas ni un historial de búsquedas. Los recordatorios usan el lugar y la hora del evento guardado. Puedes cambiar tu ciudad o darte de baja cuando quieras.",
@@ -247,7 +247,7 @@ export const PAGE_DICTS_LEGAL_PRIV: Record<Lang, Record<string, string>> = {
     ck_s5_p1: "Si alguna vez introducimos cookies no esenciales (por ejemplo, de analítica), actualizaremos esta política y pediremos tu consentimiento antes de instalarlas.",
   },
   zh: {
-    pv_alerts: "如果你开启取消提醒，我们仅使用你的电子邮箱和你收藏的活动来向你发送这些提醒。你可以随时在你的仪表板中关闭。",
+    pv_alerts: "如果你开启取消提醒，我们仅使用你的电子邮箱和你收藏的活动来向你发送这些提醒。你可以随时在你的仪表板中关闭。 如果你还开启设备通知，我们会保存你设备的推送地址（由浏览器提供），仅用于向你发送这些通知，你可以随时关闭。",
     pv_paypal: "打赏：如果你选择用付款方式支持 OnlyDanse，付款由 PayPal 在其页面或按钮上处理。我们不会看到或保存你的银行卡或 PayPal 登录信息。PayPal 按钮仅在“支持我们”页面加载，适用 PayPal 自己的隐私政策。打赏完全自愿，不会解锁任何内容。",
     pv_email: "邮件更新：只有您在注册或个人资料中主动勾选默认未选中的同意框后，我们才会发送已收藏活动提醒、每周城市更新，以及 OnlyDanse 和旅行/舞蹈合作伙伴的不定期优惠。我们记录同意时间和来源。您可在个人资料中或通过每封更新邮件的退订链接撤回同意。账户和认领审核结果等服务邮件与营销邮件分开处理。",
     pv_city: "对于已登录会员，每周邮件依次使用个人资料城市、最近搜索的城市，最后是托管服务根据连接提供的大致城市。为此我们只保存最新的城市名称，不保存 IP 地址、坐标或搜索历史。收藏活动提醒使用活动本身的地点和时间。您可随时更改城市或退订。",
@@ -308,7 +308,7 @@ export const PAGE_DICTS_LEGAL_PRIV: Record<Lang, Record<string, string>> = {
     ck_s5_p1: "如果我们将来引入非必要 Cookie(例如分析类),我们会更新本政策,并在设置前征求您的同意。",
   },
   ja: {
-    pv_alerts: "中止通知をオンにした場合、お客様のメールアドレスと保存したイベントは、その通知を送る目的にのみ使用します。ダッシュボードでいつでもオフにできます。",
+    pv_alerts: "中止通知をオンにした場合、お客様のメールアドレスと保存したイベントは、その通知を送る目的にのみ使用します。ダッシュボードでいつでもオフにできます。 端末への通知もオンにした場合、ブラウザが提供する端末のプッシュ通知アドレスを、その通知を送る目的にのみ保存します。いつでもオフにできます。",
     pv_paypal: "チップ：支払いでOnlyDanseを応援する場合、決済はPayPalのページまたはボタン上でPayPalが処理します。カード情報やPayPalのログイン情報を当社が見たり保存したりすることはありません。PayPalボタンは「応援する」ページでのみ読み込まれ、PayPal自身のプライバシーポリシーが適用されます。チップは任意で、特典はありません。",
     pv_email: "メール配信：登録時またはプロフィールで、初期状態では未選択の同意欄にチェックした場合に限り、保存したイベントのリマインダー、毎週の都市別情報、OnlyDanse と旅行・ダンス関連パートナーからの不定期の特典を送ります。同意日時と取得元を記録します。プロフィールまたは各メールの配信停止リンクから同意を撤回できます。アカウントや掲載情報の管理申請結果に関するサービスメールはマーケティングとは別です。",
     pv_city: "ログイン中の会員向け週次メールでは、プロフィールの都市、最後に検索した都市、接続情報からホスティング事業者が提供するおおよその都市の順に使用します。この目的で保存するのは最新の都市名のみで、IP アドレス、座標、検索履歴は保存しません。保存イベントのリマインダーはイベント自体の場所と時刻を使います。都市の変更や配信停止はいつでも可能です。",
@@ -369,7 +369,7 @@ export const PAGE_DICTS_LEGAL_PRIV: Record<Lang, Record<string, string>> = {
     ck_s5_p1: "将来、分析用など必須ではない Cookie を導入する場合は、本ポリシーを更新し、設定前にお客様の同意を求めます。",
   },
   ko: {
-    pv_alerts: "취소 알림을 켜면 이메일 주소와 저장한 이벤트는 해당 알림을 보내는 데에만 사용합니다. 대시보드에서 언제든 끌 수 있습니다.",
+    pv_alerts: "취소 알림을 켜면 이메일 주소와 저장한 이벤트는 해당 알림을 보내는 데에만 사용합니다. 대시보드에서 언제든 끌 수 있습니다. 기기 알림도 켜면 브라우저가 제공하는 기기의 푸시 주소를 해당 알림을 보내는 데에만 저장하며, 언제든 끌 수 있습니다.",
     pv_paypal: "후원: 결제로 OnlyDanse를 후원하시는 경우, 결제는 PayPal 페이지 또는 버튼에서 PayPal이 처리합니다. 당사는 카드 정보나 PayPal 로그인 정보를 보거나 저장하지 않습니다. PayPal 버튼은 후원 페이지에서만 불러오며 PayPal 자체 개인정보처리방침이 적용됩니다. 후원은 자발적이며 어떤 혜택도 제공하지 않습니다.",
     pv_email: "이메일 업데이트: 가입 또는 프로필에서 기본값이 미선택인 동의란을 직접 선택한 경우에만 저장한 이벤트 알림, 주간 도시 소식, OnlyDanse 및 여행/댄스 파트너의 비정기 혜택을 보냅니다. 동의 시각과 출처를 기록합니다. 프로필이나 모든 업데이트 이메일의 구독 취소 링크로 동의를 철회할 수 있습니다. 계정이나 게시물 관리 신청 결과에 관한 서비스 이메일은 마케팅과 별개입니다.",
     pv_city: "로그인한 회원의 주간 이메일은 프로필 도시, 최근 검색 도시, 호스팅 서비스가 연결 정보에서 제공하는 대략적인 도시 순으로 사용합니다. 이 목적을 위해 최신 도시 이름만 저장하며 IP 주소, 좌표, 검색 기록은 저장하지 않습니다. 저장 이벤트 알림은 이벤트 자체의 장소와 시간을 사용합니다. 언제든 도시를 바꾸거나 구독을 취소할 수 있습니다.",
@@ -430,7 +430,7 @@ export const PAGE_DICTS_LEGAL_PRIV: Record<Lang, Record<string, string>> = {
     ck_s5_p1: "향후 분석 등 필수가 아닌 쿠키를 도입하는 경우, 본 정책을 업데이트하고 설정하기 전에 동의를 구하겠습니다.",
   },
   de: {
-    pv_alerts: "Wenn du Absage-Hinweise aktivierst, verwenden wir deine E-Mail-Adresse und die gespeicherten Veranstaltungen nur, um dir diese Hinweise zu senden. Du kannst sie jederzeit in deinem Dashboard ausschalten.",
+    pv_alerts: "Wenn du Absage-Hinweise aktivierst, verwenden wir deine E-Mail-Adresse und die gespeicherten Veranstaltungen nur, um dir diese Hinweise zu senden. Du kannst sie jederzeit in deinem Dashboard ausschalten. Wenn du außerdem Geräte-Benachrichtigungen aktivierst, speichern wir die Push-Adresse deines Geräts (vom Browser bereitgestellt) nur, um dir diese Benachrichtigungen zu senden. Du kannst sie jederzeit ausschalten.",
     pv_paypal: "Spenden: Wenn Sie OnlyDanse mit einer Zahlung unterstützen, wird diese von PayPal auf einer PayPal-Seite oder -Schaltfläche abgewickelt. Wir sehen oder speichern weder Ihre Karte noch Ihre PayPal-Zugangsdaten. Die PayPal-Schaltfläche wird nur auf der Unterstützen-Seite geladen; es gilt die Datenschutzerklärung von PayPal. Spenden sind freiwillig und schalten nichts frei.",
     pv_email: "E-Mail-Updates: Nur wenn du das standardmäßig leere Einwilligungsfeld bei der Anmeldung oder im Profil aktivierst, senden wir Erinnerungen an gespeicherte Events, wöchentliche Stadtnachrichten und gelegentliche Angebote von OnlyDanse und Reise-/Tanzpartnern. Wir speichern Zeitpunkt und Quelle der Einwilligung. Du kannst sie im Profil oder über den Abmeldelink in jeder Update-Mail widerrufen. Service-Mails zu Konto oder Verwaltungsanfragen sind vom Marketing getrennt.",
     pv_city: "Bei angemeldeten Mitgliedern verwenden Wochenmails zuerst die Profilstadt, dann die zuletzt gesuchte Stadt und zuletzt eine ungefähre Stadt, die unser Hostinganbieter aus der Verbindung ableitet. Dafür speichern wir nur die jeweils letzten Stadtnamen, keine IP-Adressen, Koordinaten oder Suchhistorie. Erinnerungen nutzen Ort und Zeit des gespeicherten Events. Du kannst deine Stadt jederzeit ändern oder dich abmelden.",
