@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { supabaseRead } from "./supabaseRead";
 
 export type EventQuery = {
@@ -91,7 +92,7 @@ export async function resolveCityId(city: string): Promise<string | null> {
   return data?.[0]?.id ?? null;
 }
 
-export async function getEvents(q: EventQuery) {
+async function getEventsUncached(q: EventQuery) {
   const supabase = supabaseRead();
 
   let cityId = q.city_id ?? null;
@@ -225,3 +226,12 @@ export function formatEventPrice(event: any, lang: Lang = "en"): string | null {
 
 // i18n imports live at the bottom to avoid cycle issues with ./i18n modules.
 import { translate, type Lang } from "./i18n";
+
+// Same lists, kept for 5 minutes in Next's data cache so crawler and repeat traffic
+// does not hit the database and burn function time on every request. The default
+// "from" (now) is rounded to 5 minutes so the cache key is stable.
+const getEventsCached = unstable_cache(async (q: EventQuery) => getEventsUncached(q), ["events-list-v1"], { revalidate: 300 });
+export async function getEvents(q: EventQuery) {
+  const from = q.from ?? (q.upcomingOnly === false || q.online ? null : new Date(Math.floor(Date.now() / 300000) * 300000).toISOString());
+  return getEventsCached({ ...q, from });
+}
