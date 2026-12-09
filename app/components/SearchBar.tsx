@@ -536,7 +536,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
       </button>
 
       {ONLINE_ON && (
-        <div className="mt-3 flex justify-center">
+        <div className="mt-3 flex flex-col items-center">
           <button
             type="button"
             onClick={() => setOnline((v) => !v)}
@@ -549,6 +549,7 @@ export default function SearchBar({ hero = false }: SearchBarProps) {
             {t("ev_online_tab")}
             {online && <span aria-hidden>✓</span>}
           </button>
+          {online && <p className="mt-2 w-full px-4 text-center text-xs text-white/60">{t("ev_online_hint")}</p>}
         </div>
       )}
 

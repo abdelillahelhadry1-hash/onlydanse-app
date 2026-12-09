@@ -45,7 +45,7 @@ export default function LanguagePicker() {
         onClick={() => setOpen(!open)}
         aria-label={t("language")}
         title={t("language")}
-        className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-white/10 transition-colors"
+        className="flex items-center gap-1 sm:gap-1.5 rounded-full border border-white/15 bg-white/5 px-2 sm:px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-white/10 transition-colors"
       >
         <GlobeIcon className="w-4 h-4" />
         <span className="uppercase text-xs tracking-wide">{lang}</span>
