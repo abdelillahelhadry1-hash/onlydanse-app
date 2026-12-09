@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLang } from "./LangProvider";
+import { INSTALL_BANNER_LIVE } from "@/lib/siteFlags";
 
 // Banner is on. Set NEXT_PUBLIC_PWA_BANNER=0 to hide it.
-const BANNER_ON = process.env.NEXT_PUBLIC_PWA_BANNER !== "0";
+const BANNER_ON = INSTALL_BANNER_LIVE && process.env.NEXT_PUBLIC_PWA_BANNER !== "0";
 const KEY = "od_pwa_dismissed";
 
 function ShareIcon() {
