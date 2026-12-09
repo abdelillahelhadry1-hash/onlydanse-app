@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { supabaseRead } from "@/lib/supabaseRead";
-import { posts } from "@/lib/blog/posts";
+import { posts, isLive } from "@/lib/blog/posts";
 
 export const revalidate = 3600;
 
@@ -79,7 +79,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const blogPages: MetadataRoute.Sitemap = posts
-    .filter((p) => p.status === "published")
+    .filter((p) => isLive(p))
     .map((p) => ({
       url: `${SITE_URL}/blog/${p.slug}`,
       lastModified: p.updated ?? p.date,

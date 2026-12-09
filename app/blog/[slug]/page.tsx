@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getLang } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
-import { getPost, posts, PREVIEW_KEY } from "@/lib/blog/posts";
+import { getPost, posts, isLive, PREVIEW_KEY } from "@/lib/blog/posts";
 import type { Block, Post } from "@/lib/blog/types";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 function visible(slug: string, preview: boolean): Post | undefined {
   const p = getPost(slug);
   if (!p) return undefined;
-  return p.status === "published" || preview ? p : undefined;
+  return isLive(p) || preview ? p : undefined;
 }
 
 export async function generateMetadata({

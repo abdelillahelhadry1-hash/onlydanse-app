@@ -1,7 +1,9 @@
 import type { Post } from "./types";
 import { morePosts } from "./posts-more";
+import { dailyPosts } from "./posts-daily";
 
 export const posts: Post[] = [
+  ...dailyPosts,
   ...morePosts,
   {
     slug: "how-to-choose-your-first-dance-shoes",
@@ -148,8 +150,13 @@ export function getPost(slug: string): Post | undefined {
 // listings, sitemap and search engines). Flip `status` to "published" to go live.
 export const PREVIEW_KEY = "od-preview-7f3k9q2xv8";
 
+// A published post goes live on its date (UTC). Future-dated posts stay hidden, so several can ship in one deploy.
+export function isLive(p: Post): boolean {
+  return p.status === "published" && p.date <= new Date().toISOString().slice(0, 10);
+}
+
 export function visiblePosts(includeDrafts: boolean): Post[] {
   return posts
-    .filter((p) => includeDrafts || p.status === "published")
+    .filter((p) => includeDrafts || isLive(p))
     .sort((a, b) => b.date.localeCompare(a.date));
 }

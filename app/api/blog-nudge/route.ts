@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { posts } from "@/lib/blog/posts";
+import { posts, isLive } from "@/lib/blog/posts";
 import { supabaseRead } from "@/lib/supabaseRead";
 
 // Picks one post for the page: by the event's dance styles when we know them,
@@ -13,7 +13,7 @@ const BY_STYLE: [RegExp, string][] = [
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const path = searchParams.get("path") ?? "/";
-  const pub = posts.filter((p) => p.status === "published");
+  const pub = posts.filter((p) => isLive(p));
   let slug: string | undefined;
   const m = path.match(/^\/events\/([0-9a-f-]{36})$/i);
   if (m) {
