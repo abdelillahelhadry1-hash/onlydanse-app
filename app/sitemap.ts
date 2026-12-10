@@ -62,6 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // Venues and organizers only when they have something upcoming: an empty page is a soft 404 for Google.
+  // Capped (1000 / 800) to keep crawler load on the Vercel CPU budget flat.
   const upcoming: any[] = [];
   for (let from = 0; from < 5000; from += 1000) {
     const { data: page } = await supabase
@@ -74,13 +75,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   const venueIds = Array.from(new Set(upcoming.map((r: any) => r.venue_id).filter(Boolean)));
   const orgIds = Array.from(new Set(upcoming.map((r: any) => r.organizer_id).filter(Boolean)));
-  const studioPages: MetadataRoute.Sitemap = venueIds.map((id) => ({
+  const studioPages: MetadataRoute.Sitemap = venueIds.slice(0, 1000).map((id) => ({
     url: `${SITE_URL}/studios/${id}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.5,
   }));
-  const instructorPages: MetadataRoute.Sitemap = orgIds.map((id) => ({
+  const instructorPages: MetadataRoute.Sitemap = orgIds.slice(0, 800).map((id) => ({
     url: `${SITE_URL}/instructors/${id}`,
     changeFrequency: "weekly",
     priority: 0.5,
