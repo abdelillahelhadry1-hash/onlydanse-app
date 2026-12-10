@@ -61,17 +61,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const { data: venues } = await supabase.from("venues").select("id, created_at").limit(5000);
-  const studioPages: MetadataRoute.Sitemap = (venues ?? []).map((v: any) => ({
-    url: `${SITE_URL}/studios/${v.id}`,
-    lastModified: v.created_at,
+  // Venues and organizers only when they have something upcoming: an empty page is a soft 404 for Google.
+  const upcoming: any[] = [];
+  for (let from = 0; from < 5000; from += 1000) {
+    const { data: page } = await supabase
+      .from("events")
+      .select("venue_id, organizer_id")
+      .gte("start_time", new Date().toISOString())
+      .range(from, from + 999);
+    upcoming.push(...(page ?? []));
+    if (!page || page.length < 1000) break;
+  }
+  const venueIds = Array.from(new Set(upcoming.map((r: any) => r.venue_id).filter(Boolean)));
+  const orgIds = Array.from(new Set(upcoming.map((r: any) => r.organizer_id).filter(Boolean)));
+  const studioPages: MetadataRoute.Sitemap = venueIds.map((id) => ({
+    url: `${SITE_URL}/studios/${id}`,
+    lastModified: now,
     changeFrequency: "weekly",
     priority: 0.5,
   }));
-
-  // Organizers/instructors that have at least one event listed.
-  const { data: orgEv } = await supabase.from("events").select("organizer_id").not("organizer_id", "is", null).limit(5000);
-  const orgIds = Array.from(new Set((orgEv ?? []).map((r: any) => r.organizer_id)));
   const instructorPages: MetadataRoute.Sitemap = orgIds.map((id) => ({
     url: `${SITE_URL}/instructors/${id}`,
     changeFrequency: "weekly",

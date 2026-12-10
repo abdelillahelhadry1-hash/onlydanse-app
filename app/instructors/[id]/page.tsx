@@ -19,9 +19,11 @@ export async function generateMetadata(props: {
   if (!organizer) return { title: "Organizer not found | OnlyDanse" };
   const title = `${organizer.name} | OnlyDanse`;
   const description = `Dance events organized by ${organizer.name} on OnlyDanse.`;
+  const thin = (await getEventsForOrganizer(organizer.id)).length === 0;
   return {
     title,
     description,
+    ...(thin ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: `${SITE_URL}/instructors/${organizer.id}` },
     openGraph: { title, description, siteName: "OnlyDanse", type: "profile", url: `${SITE_URL}/instructors/${organizer.id}`, images: [{ url: "/blog/dance-outfits.png", width: 1200, height: 630, alt: "OnlyDanse" }] },
     twitter: { card: "summary_large_image", title, description, images: ["/blog/dance-outfits.png"] },

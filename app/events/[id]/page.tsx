@@ -104,7 +104,7 @@ export default async function EventDetailPage({
     name: event.name,
     startDate: event.start_time,
     url: `${SITE_URL}/events/${event.id}`,
-    eventStatus: "https://schema.org/EventScheduled",
+    eventStatus: event.cancelled ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     ...(event.end_time ? { endDate: event.end_time } : {}),
     ...(event.description ? { description: safeSlice(event.description, 500) } : {}),
@@ -125,7 +125,7 @@ export default async function EventDetailPage({
         : {}),
     },
     ...(event.organizers?.name
-      ? { organizer: { "@type": "Organization", name: event.organizers.name } }
+      ? { organizer: { "@type": "Organization", name: event.organizers.name, url: event.organizers.id ? `${SITE_URL}/instructors/${event.organizers.id}` : SITE_URL } }
       : {}),
     ...(price
       ? {

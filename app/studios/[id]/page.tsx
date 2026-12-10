@@ -21,10 +21,17 @@ export async function generateMetadata(props: {
   if (!venue) return { title: "Venue not found | OnlyDanse" };
   const city = venue.cities?.formatted_name ?? null;
   const title = `${venue.name}${city ? `, ${city}` : ""} | OnlyDanse`;
+  // No upcoming events and no weekly schedule: thin page, keep it out of Google's index (avoids soft 404).
+  const [upcoming, weekly] = await Promise.all([
+    getEventsForVenue(venue.id),
+    supabaseRead().rpc("venue_weekly_schedule", { p_venue: venue.id }),
+  ]);
+  const thin = upcoming.length === 0 && !((weekly.data as any[] | null)?.length);
   const description = `Dance events at ${venue.name}${city ? ` in ${city}` : ""}${venue.address ? ` (${venue.address})` : ""}.`;
   return {
     title,
     description,
+    ...(thin ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: `${SITE_URL}/studios/${venue.id}` },
     openGraph: { title, description, siteName: "OnlyDanse", type: "website", url: `${SITE_URL}/studios/${venue.id}`, images: [{ url: "/blog/dance-outfits.png", width: 1200, height: 630, alt: "OnlyDanse" }] },
     twitter: { card: "summary_large_image", title, description, images: ["/blog/dance-outfits.png"] },
