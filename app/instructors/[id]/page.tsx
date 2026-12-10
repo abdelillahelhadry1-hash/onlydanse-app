@@ -88,6 +88,7 @@ export default async function InstructorDetailPage({
             <FollowButton targetType="organizer" targetId={organizer.id} />
           </div>
           <ListingClaim type="organizer" id={organizer.id} />
+          <a href={`/badge?u=${encodeURIComponent(`${SITE_URL}/instructors/${organizer.id}`)}`} className="mt-2 inline-block text-xs text-zinc-500 underline underline-offset-2 hover:text-zinc-300">{translate(getLang(), "bd_get")}</a>
         </div>
       </div>
 

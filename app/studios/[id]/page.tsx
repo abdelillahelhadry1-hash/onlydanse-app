@@ -101,6 +101,7 @@ export default async function VenueDetailPage({
             <FollowButton targetType="venue" targetId={venue.id} />
           </div>
           <ListingClaim type="venue" id={venue.id} />
+          <a href={`/badge?u=${encodeURIComponent(`${SITE_URL}/studios/${venue.id}`)}`} className="mt-2 inline-block text-xs text-zinc-500 underline underline-offset-2 hover:text-zinc-300">{translate(getLang(), "bd_get")}</a>
         </div>
       </div>
 
