@@ -4,6 +4,7 @@
 import { extractEventsFromHtml, extractEventsFromIcs, type ExtractedEvent } from "./extract";
 import { findDuplicateEvent, backfillEvent } from "./dedupe";
 import { detectStyleSlugs, detectTypeSlug, isBlockedEvent, isDanceEvent } from "./taxonomy";
+import { isBlockedListing } from "./blocklist";
 
 // Sources whose listings are dance events by construction.
 const DANCE_DIRECTORY_URL =
@@ -81,6 +82,7 @@ async function resolveVenueId(
   if (!e.venueName && !e.address) return null;
   const name = (e.venueName ?? e.address ?? "").trim().slice(0, 200);
   if (!name || name.length < 3) return null;
+  if (await isBlockedListing(supabase, "venue", cityId, name)) return null;
   const { data: existing } = await supabase
     .from("venues")
     .select("id")
@@ -122,6 +124,7 @@ async function resolveOrganizerId(
 ): Promise<string | null> {
   const name = organizerName?.trim().slice(0, 200) ?? "";
   if (!name || name.length < 2) return null;
+  if (await isBlockedListing(supabase, "organizer", null, name)) return null;
   const { data: existing } = await supabase
     .from("organizers")
     .select("id")
