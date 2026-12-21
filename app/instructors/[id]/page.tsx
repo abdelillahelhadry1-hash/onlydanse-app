@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -65,11 +66,11 @@ export default async function InstructorDetailPage({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd([{ name: "OnlyDanse", path: "/" }, { name: "Instructors", path: "/instructors" }, { name: organizer.name, path: `/instructors/${params.id}` }])) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd([{ name: "OnlyDanse", path: "/" }, { name: "Instructors", path: "/instructors" }, { name: organizer.name, path: `/instructors/${params.id}` }])) }}
       />
       <Link href="/instructors" className="text-sm text-fuchsia-400 hover:text-fuchsia-300">
         {translate(getLang(), "od_back")}

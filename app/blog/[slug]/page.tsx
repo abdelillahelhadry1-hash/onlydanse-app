@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -123,7 +124,7 @@ export default function BlogPost({
   return (
     <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
       {jsonLd.map((j, i) => (
-        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(j) }} />
+        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(j) }} />
       ))}
       <nav aria-label="Breadcrumb" className="text-sm text-zinc-500">
         <Link href={`/blog${q}`} className="hover:text-white">

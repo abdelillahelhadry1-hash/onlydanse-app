@@ -35,3 +35,8 @@ export function safeSlice(text: string, n: number): string {
   const out = Array.from(text).slice(0, n).join("");
   return out.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
 }
+
+// Keep structured data as JSON and prevent markup inside its script element.
+export function serializeJsonLd(value: unknown): string {
+  return (JSON.stringify(value) ?? "null").replace(/</g, "\\u003c");
+}

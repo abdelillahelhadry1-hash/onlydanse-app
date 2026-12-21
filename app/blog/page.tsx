@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getLang } from "@/lib/i18n/server";
@@ -52,7 +53,7 @@ export default function BlogIndex({ searchParams }: { searchParams: { preview?: 
   };
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">{translate(lang, "blog_title")}</h1>
       <p className="mt-2 text-zinc-400">{translate(lang, "blog_sub")}</p>
       {preview && (
