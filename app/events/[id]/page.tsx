@@ -11,7 +11,7 @@ import { breadcrumbLd } from "@/lib/seo";
 import ViewPing from "@/app/components/ViewPing";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getEvents, getEventById, eventStyles, eventTz, formatEventDate, formatEventPrice } from "@/lib/events";
+import { getEvents, getEventByIdForPage, eventStyles, eventTz, formatEventDate, formatEventPrice } from "@/lib/events";
 import { sourceCredit } from "@/lib/sourceCredit";
 import { SITE_URL } from "@/lib/site";
 import EventPrice from "@/app/components/EventPrice";
@@ -25,7 +25,7 @@ import { translate } from "@/lib/i18n";
 export async function generateMetadata(props: {
   params: { id: string };
 }): Promise<Metadata> {
-  const event = await getEventById(props.params.id);
+  const event = await getEventByIdForPage(props.params.id);
   if (!event) {
     return { title: "Event not found | OnlyDanse" };
   }
@@ -65,7 +65,7 @@ export default async function EventDetailPage({
 }: {
   params: { id: string };
 }) {
-  const event = await getEventById(params.id);
+  const event = await getEventByIdForPage(params.id);
 
   if (!event) {
     const lang0 = getLang();

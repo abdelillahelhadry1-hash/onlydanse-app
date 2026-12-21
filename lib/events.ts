@@ -161,8 +161,10 @@ async function getEventsUncached(q: EventQuery) {
   return (data ?? []).filter((e: any) => e?.id);
 }
 
-export async function getEventById(id: string) {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+const eventIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function getEventByIdUncached(id: string, rejectReadError = false) {
+  if (!eventIdPattern.test(id)) {
     return null;
   }
   const supabase = supabaseRead();
@@ -172,6 +174,7 @@ export async function getEventById(id: string) {
     .eq("id", id)
     .maybeSingle();
   if (error) {
+    if (rejectReadError) throw error;
     console.error("getEventById error:", error.message);
     return null;
   }
@@ -234,4 +237,16 @@ const getEventsCached = unstable_cache(async (q: EventQuery) => getEventsUncache
 export async function getEvents(q: EventQuery) {
   const from = q.from ?? (q.upcomingOnly === false || q.online ? null : new Date(Math.floor(Date.now() / 300000) * 300000).toISOString());
   return getEventsCached({ ...q, from });
+}
+
+// The event page can reuse the anonymous read for a short window. The event
+// API and calendar keep the original read path for consumers of schedule data.
+const getEventByIdCached = unstable_cache((id: string) => getEventByIdUncached(id, true), ["event-page-by-id-v1"], { revalidate: 120 });
+export function getEventById(id: string) {
+  return getEventByIdUncached(id);
+}
+export async function getEventByIdForPage(id: string) {
+  if (!eventIdPattern.test(id)) return null;
+  try { return await getEventByIdCached(id); }
+  catch (error) { console.error("getEventByIdForPage error:", error); return null; }
 }
