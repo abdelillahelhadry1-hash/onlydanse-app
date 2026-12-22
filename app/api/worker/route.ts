@@ -4,7 +4,6 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadTaxonomy, ingestSource } from "@/lib/ingest/pipeline";
 import { ensureSourcesForCity } from "@/lib/ingest/sources";
 import { resolveOrCreateCity } from "@/lib/cities";
-import { kickWorker } from "@/lib/kickWorker";
 
 // Demand worker. Called hourly by a GitHub Actions schedule (free). Claims
 // queued cities (most-requested first) under a lease, crawls their sources
@@ -88,21 +87,7 @@ export async function POST(req: Request) {
     report.push({ city_id: job.city_id, inserted, done, failure });
     if (!done) break;
   }
-  // If work is still due (an unfinished city or more queued cities), chain one
-  // more run so a burst of fresh-city searches drains within minutes instead
-  // of waiting for the hourly schedule. Failed jobs back off into the future,
-  // so the chain always ends.
-  try {
-    const { data: more } = await admin
-      .from("city_crawl_jobs")
-      .select("city_id")
-      .eq("status", "queued")
-      .lte("next_run_at", new Date().toISOString())
-      .limit(1);
-    if (more && more.length > 0) kickWorker();
-  } catch {
-    // chaining is best effort; the hourly schedule is the fallback
-  }
+  // Remaining work stays queued for the next scheduled run.
   // Backstop for studio weekly classes (they are also published the moment an
   // owner saves). Best effort: a failure here must not fail the crawl run.
   let nights: any = null;
