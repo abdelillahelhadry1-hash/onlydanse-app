@@ -38,6 +38,7 @@ function Trigger({ city, count }: { city: string; count: number }) {
   const router = useRouter();
   const { t } = useLang();
   const [state, setState] = useState<State>("idle");
+  const hasEnoughResults = count >= 3;
 
   useEffect(() => {
     const name = city.trim();
@@ -76,18 +77,22 @@ function Trigger({ city, count }: { city: string; count: number }) {
       .catch(() => setState("quiet"));
   }, [city, count, state, router]);
 
-  // Durable queued state: the worker runs on a schedule, so refresh the page
-  // data every 20s for up to 5 minutes. Phones freeze timers while the tab is
-  // in the background, so also refresh as soon as the visitor comes back.
-  // When the time is up, say so honestly instead of promising more updates.
+  // Check the page at most once per minute for five minutes, only if the
+  // visitor can see it and still needs results. Visibility events share the
+  // same limit, including a return after the browser freezes its timers.
   useEffect(() => {
-    if (state !== "queued") return;
+    if (state !== "queued" || hasEnoughResults) return;
     const started = Date.now();
+    const minIntervalMs = 60_000;
+    let lastRefresh = started;
     const tick = () => {
-      if (Date.now() - started > 5 * 60 * 1000) { window.clearInterval(id); setState("waited"); return; }
+      const now = Date.now();
+      if (now - started > 5 * minIntervalMs) { window.clearInterval(id); setState("waited"); return; }
+      if (document.visibilityState !== "visible" || now - lastRefresh < minIntervalMs) return;
+      lastRefresh = now;
       router.refresh();
     };
-    const id = window.setInterval(tick, 20000);
+    const id = window.setInterval(tick, minIntervalMs);
     const onVisible = () => { if (document.visibilityState === "visible") tick(); };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("pageshow", onVisible);
@@ -96,7 +101,7 @@ function Trigger({ city, count }: { city: string; count: number }) {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pageshow", onVisible);
     };
-  }, [state, router]);
+  }, [state, router, hasEnoughResults]);
 
   // Results arrived: the waiting message has done its job.
   if ((state === "queued" || state === "searching" || state === "waited") && count >= 3) return null;
